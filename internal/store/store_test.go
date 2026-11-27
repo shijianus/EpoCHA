@@ -108,7 +108,7 @@ func TestOpenAppliesPragmas(t *testing.T) {
 		"journal_mode": "wal",
 		"busy_timeout": "5000",
 		"foreign_keys": "1",
-		"synchronous":  "1",
+		"synchronous":  "2",
 		"user_version": "0",
 	} {
 		var got string

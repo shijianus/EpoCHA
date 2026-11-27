@@ -90,7 +90,7 @@ const (
 )
 
 // 驱动实测事实（ADR-007）：驱动名 "sqlite"，DSN 的 _pragma 参数在连接上生效。
-const dsnTemplate = "file:%s?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_pragma=synchronous(NORMAL)"
+const dsnTemplate = "file:%s?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_pragma=synchronous(FULL)"
 
 var (
 	ErrNotFound       = errors.New("store: 记录不存在")

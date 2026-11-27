@@ -1581,7 +1581,7 @@ verifier 与历史结果；`shape-grid-v1` 的旧池行（无 polarity 字段）
 
 ## 背景与问题
 
-- 现状：SQLite WAL + `synchronous=NORMAL`（实现自阶段 1，受 1 vCPU/1GB 目标机约束）。
+- 批准前基线（400be9b0）：SQLite WAL + `synchronous=NORMAL`（实现自阶段 1）。Batch 1 按本决策将 store.Open 切换为 WAL+FULL；读回与连接更换回归必须验证 synchronous=2。
 - NORMAL 下 WAL 提交不强制 fsync：进程崩溃由 SQLite 崩溃恢复兜底（账本不损坏），
   但**系统崩溃/断电**可能丢失"已返回 siteverify success"的最近若干提交。
 - 丢失语义的具体后果：调用方拿到 `success:true` 但账本行未持久 ⇒ 重放同一 token 得到

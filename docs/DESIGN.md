@@ -1527,6 +1527,8 @@ CF Worker/DO 仅在 §12 的重新评估结论为"做"时才实施，届时先�
 
 ## 19. 变更日志
 
+- 2026-11-27 Batch 1：ADR-035批准WAL+FULL实施方向，保留B-03至正式故障验收；QUESTION-TYPES校正七型历史FAIL、dispatch现状与业务侧非视觉替代方向。仅text-image-v3/progressive-target-v1为后续研发候选，生命周期/Widget不变。
+
 - 2026-11-27 **Firefox 交互与 5A 归属边界（ADR-039）**：原生媒体偏好、SRI、键盘/指针及交互题型补测；5A 共用按标签与完整 ID 清理，保留人工及正式架构门禁。
 
 - 2026-11-27：Phase 4 部署/运维与证据规范，见 ADR-038、docs/PHASE4-OPS.md；本轮不执行 Firefox、生产部署或正式 ARM64 原生验收。

@@ -1573,13 +1573,11 @@ verifier 与历史结果；`shape-grid-v1` 的旧池行（无 polarity 字段）
 
 五包（store/admin/api/pool/server）在 Windows + LockFileEx 诊断 overlay 下全绿（2026-11-22 记录，Go 1.27.3 pinned）；linux/arm64 交叉 vet 通过。真实 Linux flock、子进程互斥、race、容器互斥仍以 Linux 实测为准，未因 overlay 记为通过。五条 HTTP 层在途写用例 + store 层 `TestUpdateSiteRejectsRevokedActor`/`TestSetSiteEnabledRejectsRevokedActor` + siteverify 两方向线性化用例构成本决策的钉子。
 
-## ADR-035 2026-11-22（DRAFT 决策稿，未批准）：生产防重放账本的提交持久性目标（WAL + synchronous=FULL）
+## ADR-035 2026-11-22（2026-11-27批准实施方向；耐久性验收未完成）：生产防重放账本的提交持久性目标（WAL + synchronous=FULL）
 
 ### 状态
 
-**DRAFT — 未批准**。本稿只提出决策内容与验收计划；**不修改任何生产 SQL/PRAGMA**，
-不改 `synchronous=NORMAL` 现状，不把风险接受写成已批准。B-03（掉电时已提交状态丢失）
-沿 ADR-022/032 保持发布阻断。批准本 ADR 需要用户明确授权；未批准前生产批准继续为 false。
+**实施方向已批准，生产验收未完成**。2026-11-27用户明确批准权威库采用WAL+FULL及业务HTTP容量验证，授权Batch 1修改初始化PRAGMA。B-03沿ADR-022/032继续阻断，须在正式目标环境完成本节全部故障与掉电逐笔对账验收才能解除；production_approval/release_ready仍为false。
 
 ## 背景与问题
 
@@ -1590,7 +1588,7 @@ verifier 与历史结果；`shape-grid-v1` 的旧池行（无 polarity 字段）
   `timeout-or-duplicate` 之外的不一致；一次性消费与撤销/停用的持久性承诺在掉电窗口内不成立。
 - ADR-022/032 把这定为 B-03 发布阻断；ADR-033 §5 明确"不改 SQLite 耐久性"留待单独决策。
 
-## 建议决策（待批准后生效）
+## 已批准实施方向（2026-11-27）
 
 1. **生产防重放账本采用 `synchronous=FULL`**（WAL 模式不变）：
    每次提交 fsync WAL ⇒ 提交返回即已到持久介质（前提：存储栈自身正确实现 flush/fsync——
@@ -1602,7 +1600,7 @@ verifier 与历史结果；`shape-grid-v1` 的旧池行（无 polarity 字段）
 4. **配套不变量**：一次性消费四条保证（ADR-004）、提交后返回成功（红线 12）、
    fail-closed（提交失败一律拒绝）全部保持；本决策不改动任何 SQL 语义，只改持久性等级。
 
-## 验收计划（批准后执行，全部 NOT_RUN 现状）
+## 验收计划（逐项绑定候选证据；批准方向不等于验收通过）
 
 | 项 | 方法 | 通过判据 |
 |---|---|---|
@@ -1625,7 +1623,11 @@ verifier 与历史结果；`shape-grid-v1` 的旧池行（无 polarity 字段）
 
 - 本稿由 2026-11-20 授权的"验收可信性"工作流第八节要求产出（"先准备 ADR 决策稿……
   没有明确决策授权时，不悄悄修改现有持久性策略"）。
-- 2026-11-22：稿成；无批准动作。
+- 2026-11-22：稿成；当时无批准动作。
+- 2026-11-27：用户批准WAL+FULL实施方向，仅两个研发候选text-image-v3/progressive-target-v1；不改变题型生命周期。非视觉通道采用业务侧替代验证/人工支持，真实辅助技术、真机和盲测为上线前置条件（QUESTION-TYPES §10）。
+- 400be9b0的1C1G存储对照：最终4客户端NORMAL→FULL吞吐2315→1004闭环/秒、P95 5.904→8.012ms；较早同二进制轮1578→378、P95 9.404→20.439ms。时段/包装不同，性能存在波动；非HTTP容量验收。协调管理checkpoint仍不能消除中间消费状态掉电窗口，未协调原型还出现SQLITE_BUSY。
+- 基准证据目录 `C:/Users/Smart Kevin/epocha-m4-adr035-20261127T140048Z/`；最终SQLite归档SHA-256 `5f00b6aff0912b49df7cf2975d0abfee19a8921122ea8f26321588249358eeef`。Batch 1将另绑定最终提交HEAD的完整HTTP/PoW/题池测量；没有实测前不填写PASS。
+- 正式断电、磁盘满、只读挂载及撤销/停用/无障碍配额的掉电对账仍NOT_RUN；B-03不解除。
 
 ## ADR-036 2026-11-26：生产题型准入、代理信任与管理凭据存量门禁
 

@@ -28,8 +28,7 @@ if [[ "$GENERATOR" == "text-image-v2" && "$NORMALIZE" == "textimage" ]]; then
   NORMALIZE="textimage-v2"
 fi
 if [[ "$GENERATOR" == "text-image-v3" && "$NORMALIZE" == "textimage" ]]; then
-  # v3 的生产判分允许 1 个字符替换；evalocr 只做严格整串比较，
-  # 所以这里的数字是生产接受率的**下界**，脚本与报告都必须这样读。
+  # v3原生同时报告严格整串与Hamming<=1生产接受率，分母均为全部样本。
   NORMALIZE="textimage-v3"
 fi
 OUT="${EPOCHA_OCR_OUT:-$ROOT/eval-out/ocr-${GENERATOR}-$(date -u +%Y%m%dT%H%M%SZ)}"
@@ -112,7 +111,7 @@ run_eval() {
   (( rc == 0 )) || { cat "$OUT/report-$label-$key.txt"; fail "evalocr($label/$key) 退出码 $rc"; }
   {
     echo "== $label / $key =="
-    grep -E "样本量|工具失败|整串正确|严格通过率|有效样本通过率|字符级正确率|单张耗时" "$OUT/report-$label-$key.txt"
+    grep -E "样本量|工具失败|整串正确|严格通过率|生产接受率|有效样本通过率|字符级正确率|单张耗时" "$OUT/report-$label-$key.txt"
   } >>"$OUT/results.txt"
 }
 

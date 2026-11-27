@@ -38,10 +38,15 @@ type Config struct {
 	Lang                  string
 	Generators            []string
 	MaxGenerationAttempts int
+	SolverCommand         string
+	SolverTimeout         time.Duration
 	Baseline              BaselineInfo
 }
 
 func (c Config) normalized() Config {
+	if c.SolverTimeout <= 0 {
+		c.SolverTimeout = 5 * time.Second
+	}
 	if c.Challenges <= 0 {
 		c.Challenges = 1000
 	}
@@ -188,6 +193,17 @@ func Run(ctx context.Context, cfg Config, logf func(string, ...any)) (Summary, [
 	}
 	started := time.Now().UTC()
 	host := currentHost()
+	calibration := calibrateCPU(processCPUSeconds, 50*time.Millisecond)
+	controls := runControls(func(id string, public []byte) solver.Outcome {
+		if cfg.SolverCommand == "" {
+			return solver.CheckedSolve(id, public)
+		}
+		r := subprocessSolve(ctx, cfg.SolverCommand, id, public, cfg.SolverTimeout)
+		if r.Status != "" {
+			return solver.Outcome{ParseFailed: true, Note: r.Status}
+		}
+		return r.Outcome
+	})
 	key := make([]byte, 32)
 	if _, err := io.ReadFull(rand.Reader, key); err != nil {
 		return Summary{}, nil, fmt.Errorf("生成内存 mac key: %w", err)
@@ -254,39 +270,29 @@ func Run(ctx context.Context, cfg Config, logf func(string, ...any)) (Summary, [
 				records = append(records, rec)
 				break
 			}
-			rss0 := rssBytes()
 			var gc0, gc1 runtime.MemStats
 			runtime.ReadMemStats(&gc0)
 			estimate0 := runtimeUserEstimateSeconds()
-			user0, system0, cpuErr0 := processCPUSeconds()
-			t0 := time.Now()
-			out := solver.Solve(id, publicJSON)
-			wall := time.Since(t0)
-			user1, system1, cpuErr1 := processCPUSeconds()
+			var measured WorkerResult
+			if cfg.SolverCommand != "" {
+				measured = subprocessSolve(ctx, cfg.SolverCommand, id, publicJSON, cfg.SolverTimeout)
+			} else {
+				measured = measurePublic(id, publicJSON)
+			}
+			out := measured.Outcome
 			estimate1 := runtimeUserEstimateSeconds()
 			runtime.ReadMemStats(&gc1)
-			rss1 := rssBytes()
 			cpuStatus := "ok"
-			userMs, systemMs := (user1-user0)*1000, (system1-system0)*1000
-			if cpuErr0 != nil || cpuErr1 != nil {
+			userMs, systemMs := measured.UserMS, measured.SystemMS
+			cpuMs := userMs + systemMs
+			if !measured.CPUValid || calibration.Status != "PASS" {
 				cpuStatus = "unavailable"
-			} else if userMs < 0 || systemMs < 0 || math.IsNaN(userMs+systemMs) {
-				cpuStatus = "invalid_delta"
-			} else if userMs+systemMs == 0 {
+			} else if cpuMs <= 0 || cpuMs < calibration.MinPositiveMS*2 {
 				cpuStatus = "below_resolution"
 			}
-			if cpuStatus == "unavailable" || cpuStatus == "invalid_delta" {
-				userMs, systemMs = 0, 0
-			}
-			cpuMs := userMs + systemMs
-			wallMs := float64(wall.Nanoseconds()) / 1e6
-			if wallMs < 0 || math.IsNaN(wallMs) {
-				wallMs = 0
-			}
-			rss := rss1
-			if rss < rss0 {
-				rss = rss0
-			}
+			wallMs := measured.WallMS
+			rss := measured.RSSBytes
+
 			solved := false
 			gradeStarted := time.Now()
 			status := "wrong"
@@ -295,6 +301,12 @@ func Run(ctx context.Context, cfg Config, logf func(string, ...any)) (Summary, [
 				status = "parse_failed"
 			} else if out.GaveUp || out.Answer == "" {
 				status = "gave_up"
+			}
+			if out.Note == "contract_mismatch" {
+				status = "contract_mismatch"
+			}
+			if measured.Status != "" {
+				status = measured.Status
 			}
 			if !out.ParseFailed && !out.GaveUp && out.Answer != "" {
 				if canon, ok := g.NormalizeAnswer(out.Answer); !ok {
@@ -335,18 +347,25 @@ func Run(ctx context.Context, cfg Config, logf func(string, ...any)) (Summary, [
 				logf("%s: %d/%d solved=%d last_wall=%.3fms", id, len(genRecords), cfg.Challenges, countSolved(genRecords), wallMs)
 			}
 		}
+		for len(genRecords) < cfg.Challenges {
+			status := "missing"
+			if ctx.Err() != nil {
+				status = "interrupted"
+			}
+			rec := ChallengeRecord{Generator: id, Index: len(genRecords), Status: status, OSCPUStatus: "not_run"}
+			genRecords = append(genRecords, rec)
+			records = append(records, rec)
+		}
 		res.Total = len(genRecords)
 		res.Solved = countSolved(genRecords)
-		res = summarizeGenerator(res, genRecords)
 		validity := MeasurementValidity{
 			Expected:              cfg.Challenges,
 			MinimumValid:          minimumValidSamples(cfg.Challenges),
-			PositiveControlPassed: false,
-			ContractMatched:       true,
+			PositiveControlPassed: controls[id].passed(),
+			ContractMatched:       g.Version() == controls[id].ContractVersion && calibration.Status == "PASS",
 		}
 		res = applyMeasurementValidity(res, genRecords, validity)
-		res.Verdict = "BLOCKED"
-		res.Recommendation = "NONE"
+		res = summarizeGenerator(res, genRecords)
 		results = append(results, res)
 		logf("%s: measurement=%s verdict=%s rate=%.4f p95=%s(%.3fms)", id, res.MeasurementStatus, res.Verdict, res.SuccessRate, res.P95TimingBasis, res.P95CPUMs)
 
@@ -368,16 +387,18 @@ func Run(ctx context.Context, cfg Config, logf func(string, ...any)) (Summary, [
 			"entropy":                  "crypto/rand.Reader (fresh per challenge)",
 			"solver_input":             "public /api/challenge question DTO only (whitelist + base64 PNG)",
 			"solver_forbidden":         "verifier, DB answers, generator private seed, admin API",
-			"measurement_method":       "os-process-cpu-v2; wall-proxy when any sample has insufficient resolution",
+			"measurement_method":       "worker OS CPU and RSS; wall-proxy when any sample has insufficient resolution",
+			"harness_metrics":          "runtime estimate, GC and harness wall belong to parent; worker startup excluded from successful solver timing; timeout wall includes startup",
 			"measurement_validity": map[string]any{
 				"minimum_valid_samples":           minimumValidSamples(cfg.Challenges),
 				"expected_samples_per_generator":  cfg.Challenges,
-				"contract_match_positive_control": "NOT_RUN; this tool does not execute a separate positive-control harness",
+				"contract_match_positive_control": "executed public-only independent synthetic controls; see controls",
 				"invalid_attempts_retained":       true,
 			},
 			"cpu_unit_seconds":         "Windows FILETIME 100ns / Linux timeval 1us; unit is not effective resolution",
-			"cpu_effective_resolution": "not calibrated; per-sample zero/error marked and CPU p95 not used",
-			"requested":                cfg.Challenges * len(cfg.Generators), "completed": len(records),
+			"cpu_effective_resolution": calibration.MinPositiveMS,
+			"cpu_calibration":          calibration, "controls": controls, "solver_timeout": cfg.SolverTimeout.String(), "worker_process": cfg.SolverCommand != "",
+			"requested": cfg.Challenges * len(cfg.Generators), "completed": len(records),
 			"interrupted": runError != nil,
 		},
 		Criteria: Criteria{
@@ -496,12 +517,14 @@ func applyMeasurementValidity(result GeneratorResult, records []ChallengeRecord,
 			}
 			continue
 		}
-		if record.Status != "generation_error" && record.Status != "dto_error" && record.Status != "interrupted" {
+		if record.Status != "generation_error" && record.Status != "dto_error" && record.Status != "interrupted" && record.Status != "missing" && record.Status != "worker_error" {
 			valid++
 		}
 	}
 	result.ValidSamples = valid
-	result.ParseFailureRate = float64(parseFailed) / float64(len(records))
+	if len(records) > 0 {
+		result.ParseFailureRate = float64(parseFailed) / float64(len(records))
+	}
 
 	switch {
 	case !validity.ContractMatched || contractMismatch || !validity.PositiveControlPassed || valid == 0:
@@ -551,6 +574,9 @@ func summarizeGenerator(res GeneratorResult, recs []ChallengeRecord) GeneratorRe
 	parse, giveup := 0, 0
 	var cpuSum, wallSum float64
 	for _, r := range recs {
+		if r.OSCPUStatus == "not_run" {
+			continue
+		}
 		cpu = append(cpu, r.SolverCPUMs)
 		wall = append(wall, r.SolverWallMs)
 		rss = append(rss, float64(r.RSSBytes))
@@ -579,8 +605,10 @@ func summarizeGenerator(res GeneratorResult, recs []ChallengeRecord) GeneratorRe
 	res.MedianAssetBytes = int(median(assets))
 	res.P95AssetBytes = int(percentile(assets, 95))
 	sort.Float64s(assets)
-	res.MinAssetBytes = int(assets[0])
-	res.MaxAssetBytes = int(assets[len(assets)-1])
+	if len(assets) > 0 {
+		res.MinAssetBytes = int(assets[0])
+		res.MaxAssetBytes = int(assets[len(assets)-1])
+	}
 	res.MedianPayloadBytes = int(median(payloads))
 	if res.Solved > 0 {
 		res.MeanCPUPerSuccessMs = cpuSum / float64(res.Solved)

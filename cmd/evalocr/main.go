@@ -101,6 +101,18 @@ func measure(o *options) (int, error) {
 	if o.limit > 0 && o.limit < len(ground) {
 		ground = ground[:o.limit]
 	}
+	for _, sample := range ground {
+		if o.normalize == "textimage-v3" && (sample.Generator != generator.TextImageV3ID || sample.Version != "v3" || len(sample.Answer) != 6) {
+			return 1, errors.New("v3 production scoring requires matching generator/version metadata")
+		}
+		if sample.Generator == generator.TextImageV3ID && o.normalize != "textimage-v3" {
+			return 1, errors.New("v3 samples require production v3 normalizer")
+		}
+	}
+	norm, err := normalizer(o.normalize)
+	if err != nil {
+		return 1, err
+	}
 	// 先确认工具存在：这一步失败就是"未测"，不能伪装成一次 0% 的测量
 	bin, err := exec.LookPath(o.ocrCmd)
 	if err != nil {
@@ -154,10 +166,6 @@ func measure(o *options) (int, error) {
 		}
 		fmt.Printf("预测已写入 %s\n", o.out)
 	}
-	norm, err := normalizer(o.normalize)
-	if err != nil {
-		return 1, err
-	}
 	m, err := eval.Score(ground, preds, norm)
 	if err != nil {
 		return 1, err
@@ -174,6 +182,7 @@ func report(m eval.Metrics, o *options, bin string) {
 	fmt.Printf("工具失败        : %d\n", m.ToolFailures)
 	fmt.Printf("整串正确        : %d（答错 %d，畸形输出 %d）\n", m.Exact, m.Mismatched, m.Malformed)
 	fmt.Printf("严格通过率      : %.2f%%（= 正确 / 全部样本；缺测与失败都算不通过）\n", m.StrictAccuracy*100)
+	fmt.Printf("生产接受率      : %.2f%%（= 生产容差接受 %d / 全部 %d；失败/缺测仍计分母）\n", m.ProductionAccuracy*100, m.ProductionAccepted, m.Total)
 	fmt.Printf("有效样本通过率  : %.2f%%（= 正确 / 成功跑完的样本；剔除工具失败与未知文件）\n", m.ScoredAccuracy*100)
 	fmt.Printf("字符级正确率    : %.2f%%（只统计与答案等长的输出）\n", m.CharAccuracy*100)
 	if m.MSCount > 0 {
@@ -236,11 +245,7 @@ func normalizer(kind string) (eval.Normalizer, error) {
 		if err != nil {
 			return nil, fmt.Errorf("构造 v3 归一化器: %w", err)
 		}
-		// 这是必须写在结果前面的边界：生产 v3 允许最多 1 个字符替换，
-		// 而 eval.Score 只做严格整串比较。这里的 StrictAccuracy 是生产接受率的**下界**，
-		// 不是等价指标；要测生产接受率需要容差感知的评分器（目前没有）。
-		fmt.Println("注意：textimage-v3 的生产判分允许 1 个字符替换；本评分器只做严格整串比较，")
-		fmt.Println("      因此 StrictAccuracy 是生产接受率的下界，不是等价指标。")
+
 		return g.NormalizeAnswer, nil
 	case "none":
 		return nil, nil // 逐字节比较（eval.Score 的 nil 分支）

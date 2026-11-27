@@ -23,6 +23,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"strings"
+	"time"
 
 	"github.com/shijianus/EpoCHA/internal/m4baseline"
 )
@@ -33,22 +34,29 @@ func main() {
 }
 
 func run(args []string) int {
+	if len(args) == 2 && args[0] == "--solve-public" {
+		if err := m4baseline.ServePublicWorker(args[1], os.Stdin, os.Stdout); err != nil {
+			return 1
+		}
+		return 0
+	}
 	fs := flag.NewFlagSet("m4baseline", flag.ContinueOnError)
 	var (
-		challenges = fs.Int("challenges", 1000, "每个题型的独立 challenge 数")
-		difficulty = fs.Int("difficulty", 3, "难度档 1..5")
-		lang       = fs.String("lang", "zh-CN", "语言标记（题型忽略它，但保持与生产 Params 一致）")
-		gensFlag   = fs.String("generators", "", "逗号分隔的题型白名单；留空=全部 7 个")
-		outDir     = fs.String("out-dir", "", "全新 CSV/JSON 输出目录；默认模块外唯一临时目录")
-		csvPath    = fs.String("csv", "", "CSV 路径（默认 <out-dir>/m4-results.csv）")
-		jsonPath   = fs.String("json", "", "JSON 路径（默认 <out-dir>/m4-summary.json）")
-		oidFlag    = fs.String("baseline-oid", "", "基线 OID；留空则读 git rev-parse HEAD")
-		branchFlag = fs.String("baseline-branch", "", "基线分支；留空则读 git branch --show-current")
+		solverTimeout = fs.Duration("solver-timeout", 5*time.Second, "单题worker进程硬超时，1ms..60s")
+		challenges    = fs.Int("challenges", 1000, "每个题型的独立 challenge 数")
+		difficulty    = fs.Int("difficulty", 3, "难度档 1..5")
+		lang          = fs.String("lang", "zh-CN", "语言标记（题型忽略它，但保持与生产 Params 一致）")
+		gensFlag      = fs.String("generators", "", "逗号分隔的题型白名单；留空=全部 7 个")
+		outDir        = fs.String("out-dir", "", "全新 CSV/JSON 输出目录；默认模块外唯一临时目录")
+		csvPath       = fs.String("csv", "", "CSV 路径（默认 <out-dir>/m4-results.csv）")
+		jsonPath      = fs.String("json", "", "JSON 路径（默认 <out-dir>/m4-summary.json）")
+		oidFlag       = fs.String("baseline-oid", "", "基线 OID；留空则读 git rev-parse HEAD")
+		branchFlag    = fs.String("baseline-branch", "", "基线分支；留空则读 git branch --show-current")
 	)
 	if err := fs.Parse(args); err != nil {
 		return 1
 	}
-	if *challenges < 1 || *challenges > 100000 {
+	if *solverTimeout < time.Millisecond || *solverTimeout > 60*time.Second || *challenges < 1 || *challenges > 100000 {
 		fmt.Fprintln(os.Stderr, "m4baseline: --challenges 必须在 1..100000")
 		return 1
 	}
@@ -104,7 +112,12 @@ func run(args []string) int {
 	if identity.Dirty {
 		base.Status = "dirty"
 	}
+	executablePath, execErr := os.Executable()
+	if execErr != nil {
+		return 1
+	}
 	cfg := m4baseline.Config{
+		SolverCommand: executablePath, SolverTimeout: *solverTimeout,
 		Challenges: *challenges,
 		Difficulty: *difficulty,
 		Lang:       *lang,

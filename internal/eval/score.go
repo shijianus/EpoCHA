@@ -43,14 +43,16 @@ type Prediction struct {
 
 // Metrics 是一次评测的全部计数与耗时分布。
 type Metrics struct {
-	Total        int // ground truth 条数
-	Predicted    int // 有输出的条数（含失败）
-	ToolFailures int // Err 非空
-	Missing      int // ground truth 里有、预测里没有
-	Unknown      int // 预测里有、ground truth 里没有（不参与任何分母）
-	Exact        int // 归一化后完全一致
-	Mismatched   int // 有输出、非失败、格式合法但不等于 ground truth
-	Malformed    int // 有输出但**服务端会当畸形输入拒掉**（400），连"答错"都算不上
+	Total              int // ground truth 条数
+	Predicted          int // 有输出的条数（含失败）
+	ToolFailures       int // Err 非空
+	Missing            int // ground truth 里有、预测里没有
+	Unknown            int // 预测里有、ground truth 里没有（不参与任何分母）
+	Exact              int // 归一化后完全一致
+	Mismatched         int // 有输出、非失败、格式合法但不等于 ground truth
+	ProductionAccepted int
+	ProductionAccuracy float64
+	Malformed          int // 有输出但**服务端会当畸形输入拒掉**（400），连"答错"都算不上
 
 	// StrictAccuracy = Exact / Total；ScoredAccuracy = Exact / (Predicted − ToolFailures)。
 	// 分母为 0 时是 0（不是 1，也不是 NaN）。
@@ -82,6 +84,7 @@ func Score(ground []Sample, pred []Prediction, normalize Normalizer) (Metrics, e
 		normalize = func(s string) (string, bool) { return s, true }
 	}
 	truth := make(map[string]string, len(ground))
+	tolerances := make(map[string]int, len(ground))
 	for _, s := range ground {
 		if s.File == "" {
 			return Metrics{}, fmt.Errorf("eval: ground truth 有空文件名")
@@ -93,6 +96,12 @@ func Score(ground []Sample, pred []Prediction, normalize Normalizer) (Metrics, e
 		if !ok {
 			// ground truth 自己畸形说明**样本集**坏了（生成器与评测集不同步），必须炸在这里。
 			return Metrics{}, fmt.Errorf("eval: ground truth 答案畸形 %q=%q", s.File, s.Answer)
+		}
+		if s.Generator == "text-image-v3" {
+			if s.Version != "v3" || len(want) != 6 {
+				return Metrics{}, fmt.Errorf("eval: unsupported v3 contract")
+			}
+			tolerances[s.File] = 1
 		}
 		truth[s.File] = want
 	}
@@ -127,6 +136,17 @@ func Score(ground []Sample, pred []Prediction, normalize Normalizer) (Metrics, e
 		default:
 			m.Mismatched++
 		}
+		if valid && len(want) == len(got) {
+			distance := 0
+			for i := range want {
+				if want[i] != got[i] {
+					distance++
+				}
+			}
+			if distance <= tolerances[p.File] {
+				m.ProductionAccepted++
+			}
+		}
 		if valid && len(want) == len(got) && len(want) > 0 {
 			charTotal += len(want)
 			for i := 0; i < len(want); i++ {
@@ -140,6 +160,7 @@ func Score(ground []Sample, pred []Prediction, normalize Normalizer) (Metrics, e
 
 	if m.Total > 0 {
 		m.StrictAccuracy = float64(m.Exact) / float64(m.Total)
+		m.ProductionAccuracy = float64(m.ProductionAccepted) / float64(m.Total)
 	}
 	if scored := m.Predicted - m.ToolFailures; scored > 0 {
 		m.ScoredAccuracy = float64(m.Exact) / float64(scored)

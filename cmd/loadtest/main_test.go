@@ -166,8 +166,8 @@ func TestFlowClassifiesServerRejectionAtVerify(t *testing.T) {
 	}
 }
 
-func TestFlowRefusesQuestionSites(t *testing.T) {
-	// pow_question 需要答案（图片题还要 OCR）。工具必须明确拒绝，而不是"答案留空照样提交"。
+func TestFlowRefusesUnsupportedQuestion(t *testing.T) {
+	// Unsupported public contracts must not be submitted with an empty answer.
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"token":"chal.x","mode":"pow_question","question":{"task":"1+2"},"pow":{"algo":"sha256-prefix","bits":4,"seed":"AAAAAAAAAAAAAAAAAAAAAA"}}`))
@@ -175,7 +175,7 @@ func TestFlowRefusesQuestionSites(t *testing.T) {
 	defer srv.Close()
 	c := &client{base: srv.URL, http: &http.Client{Timeout: 5 * time.Second}}
 	_, stage, err := c.flow(context.Background(), "s", "sec")
-	if err == nil || stage != "challenge" {
+	if err == nil || stage != "question" {
 		t.Fatalf("题目站点应被拒绝，得到 stage=%q err=%v", stage, err)
 	}
 	if !strings.Contains(err.Error(), "pow_question") {

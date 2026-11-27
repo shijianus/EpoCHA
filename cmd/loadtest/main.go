@@ -29,6 +29,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/shijianus/EpoCHA/internal/m4baseline/solver"
 	"github.com/shijianus/EpoCHA/internal/pow"
 )
 
@@ -180,7 +181,7 @@ func (c *client) post(ctx context.Context, path string, body []byte, contentType
 // --- 一次闭环 ---
 
 type stageTimings struct {
-	challenge, pow, redeem, verify time.Duration
+	challenge, question, pow, redeem, verify time.Duration
 }
 
 // flow 跑一次 challenge→PoW→redeem→siteverify。返回值 stage 标记失败发生在哪一段。
@@ -197,9 +198,21 @@ func (c *client) flow(ctx context.Context, siteKey, secret string) (stageTimings
 	if ch.Token == "" || ch.Pow.Algo == "" {
 		return t, "challenge", errors.New("challenge 响应缺少 token/pow")
 	}
+	answer := ""
 	if len(ch.Question) > 0 && string(ch.Question) != "null" {
-		// 题目负载需要答案（图片题还要 OCR），不属于"服务端三段时延"的测量范围。
-		return t, "challenge", errors.New("该站点是 pow_question：本工具只测 pow_only 形状负载")
+		var q struct {
+			Generator string `json:"generator"`
+		}
+		if json.Unmarshal(ch.Question, &q) != nil {
+			return t, "question", errors.New("pow_question invalid public DTO")
+		}
+		q0 := time.Now()
+		result := solver.CheckedSolve(q.Generator, ch.Question)
+		t.question = time.Since(q0)
+		if result.ParseFailed || result.GaveUp || result.Answer == "" {
+			return t, "question", errors.New("pow_question has no supported public-input solution")
+		}
+		answer = result.Answer
 	}
 	if ch.Pow.Algo != pow.Algo {
 		return t, "challenge", fmt.Errorf("未知 PoW 算法 %q", ch.Pow.Algo)
@@ -218,7 +231,7 @@ func (c *client) flow(ctx context.Context, siteKey, secret string) (stageTimings
 
 	t1 := time.Now()
 	var rr redeemResp
-	rbody, _ := json.Marshal(map[string]string{"token": ch.Token, "pow_nonce": nonce})
+	rbody, _ := json.Marshal(map[string]string{"token": ch.Token, "pow_nonce": nonce, "answer": answer})
 	if err := c.post(ctx, "/api/redeem", rbody, "application/json", &rr); err != nil {
 		return t, "redeem", err
 	}
@@ -293,6 +306,7 @@ type summary struct {
 	Redeem      []time.Duration
 	Verify      []time.Duration
 	Pow         []time.Duration
+	Question    []time.Duration
 
 	wall         time.Duration
 	throughputPS float64
@@ -350,6 +364,7 @@ func drive(ctx context.Context, c *client, o *options, now func() time.Time) *su
 		s.Redeem = append(s.Redeem, r.t.redeem)
 		s.Verify = append(s.Verify, r.t.verify)
 		s.Pow = append(s.Pow, r.t.pow)
+		s.Question = append(s.Question, r.t.question)
 	}
 	s.wall = now().Sub(start)
 	if s.wall > 0 {
@@ -441,8 +456,8 @@ func (s *summary) print(w io.Writer, o *options) {
 		return
 	}
 	line := func(name string, ds []time.Duration) {
-		fmt.Fprintf(w, "%-10s n=%d p50=%s p95=%s max=%s\n", name, len(ds),
-			pct(ds, 0.50).Round(time.Microsecond), pct(ds, 0.95).Round(time.Microsecond),
+		fmt.Fprintf(w, "%-10s n=%d p50=%s p95=%s p99=%s max=%s\n", name, len(ds),
+			pct(ds, 0.50).Round(time.Microsecond), pct(ds, 0.95).Round(time.Microsecond), pct(ds, 0.99).Round(time.Microsecond),
 			maxOf(ds).Round(time.Microsecond))
 	}
 	fmt.Fprintf(w, "负载形状 concurrency=%d requests=%d base=%s（凭据不回显）\n", o.concurrency, o.requests, o.base)
@@ -453,11 +468,17 @@ func (s *summary) print(w io.Writer, o *options) {
 	}
 	fmt.Fprintf(w, "wall=%s flows=%d ok=%d 吞吐=%.2f 闭环/秒\n",
 		s.wall.Round(time.Millisecond), s.Flows, s.OK, s.throughputPS)
+	errorRate := 0.0
+	if s.Flows > 0 {
+		errorRate = 100 * float64(s.Flows-s.OK) / float64(s.Flows)
+	}
+	fmt.Fprintf(w, "error_rate=%.2f%% latency_population=successful_complete_flows\n", errorRate)
 	line("challenge", s.Challenge)
 	line("redeem", s.Redeem)
 	line("siteverify", s.Verify)
 	// pow-tool 是**本工具进程内**代算 PoW 的耗时，不是浏览器里真人的解题时间（DESIGN §13 的边界）。
 	line("pow-tool", s.Pow)
+	line("question-tool", s.Question)
 	if len(s.StageErrors) > 0 {
 		fmt.Fprintf(w, "失败类别：%s\n", s.errClasses())
 	}

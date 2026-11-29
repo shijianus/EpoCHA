@@ -1,4 +1,6 @@
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
+// Historical R002 bank harness. Its selector-based /play UI was rejected and is no longer served.
+// Current R003 entry acceptance is check-entry.sh; do not count this historical suite as rerun.
 import {createHmac,timingSafeEqual} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {strict as assert} from 'node:assert';

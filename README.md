@@ -1,6 +1,6 @@
 # EpoCHA · Foundation 01
 
-> **当前版本已升级为 API 公测题库。** 首页 `/` 展示 12 个独立题型与实时生成素材；`/play` 使用同一 `/widget.js` 嵌入组件。每级 12 种，三个等级 36 个配置；另有文字辅助通道。参见 [API 重构设计](docs/API-REBUILD.md)。以下 Foundation 01 描述是历史保留记录，不再描述当前运行版本。
+> **当前逐题重做，首先验收第一题。** `/play` 仅展示截图样式的横框：点击 → 加载环 → 服务端成功后勾选，无弹窗；外部 SDK 使用完全相同的组件。首页保留旧版素材与失败记录。详见 [R003](docs/DECISIONS.md) 和 [第一题验收](docs/ENTRY-ACCEPTANCE.md)。旧题库的通用选项形式已被用户否定，旧工程检查不等于需求验收。下文 Foundation 01 为历史记录。
 
 当前 Linux 启动用 `bash start.sh`，发布前完整检查用 `bash deploy-api.sh`，停服用 `bash stop.sh`。源码在 Windows 编辑，Linux 上编译和运行。构建使用已批准的 Go 1.27.3、modernc SQLite v1.46.1、x/image v0.36.0，不引入其它依赖。
 

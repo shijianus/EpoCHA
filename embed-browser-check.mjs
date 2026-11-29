@@ -19,12 +19,13 @@ try{
   for(let i=0;i<100;i++){if(child.exitCode!==null)throw Error('isolated service failed');try{if((await fetch(api+'/healthz')).ok)break}catch{}await new Promise(r=>setTimeout(r,100));}
   ws=new WebSocket('ws://127.0.0.1:9223/session');await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true})});ws.addEventListener('message',event=>{const p=JSON.parse(event.data);const t=pending.get(p.id);if(!t)return;pending.delete(p.id);clearTimeout(t.timer);if(p.type==='error')t.reject(Error(p.error));else t.resolve(p.result)});
   const session=await cmd('session.new',{capabilities:{alwaysMatch:{}}});({context:top}=await cmd('browsingContext.create',{type:'tab'}));ctx=top;
+  await cmd('script.addPreloadScript',{functionDeclaration:"()=>{const original=window.fetch;window.fetch=async(...args)=>{if(String(args[0])==='/api/challenge')await new Promise(r=>setTimeout(r,1400));return original(...args)}}"});
   await cmd('browsingContext.navigate',{context:top,url:app,wait:'complete'});await until("!!window.widget",top);await click('.epocha-entry',top);
   for(let i=0;i<100;i++){const tree=await cmd('browsingContext.getTree',{root:top,maxDepth:1});const sub=tree.contexts[0].children?.[0];if(sub?.url.startsWith(api+'/frame')){ctx=sub.context;break}await new Promise(r=>setTimeout(r,100))}
-  await until("document.getElementById('task')&&!document.getElementById('task').hidden");assert.notEqual(ctx,top);result.push('cross-origin iframe loaded');
+  assert.notEqual(ctx,top);assert.equal(await evaluate("document.querySelector('iframe').hidden&&!document.querySelector('dialog')",top),true);result.push('cross-origin hidden iframe loaded without popup');
   await evaluate("(()=>{const f=document.querySelector('iframe');const channel=new URL(f.src).searchParams.get('channel');window.postMessage({channel,action:'success',response:'forged',expires:Math.floor(Date.now()/1000)+120},location.origin)})()",top);
   assert.equal(await evaluate('widget.getResponse()',top),'');result.push('forged postMessage rejected');
-  await until("!document.getElementById('submit').disabled");await click('#submit');ctx=top;await until("window.saved!==null",top);const response=await evaluate('window.saved',top);
+  ctx=top;await until("window.saved!==null",top);const response=await evaluate('window.saved',top);
   const verify=async s=>(await fetch(api+'/siteverify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret:s,response})})).json();assert.equal((await verify('incorrect')).success,false);assert.equal((await verify(secret)).success,true);assert.equal((await verify(secret)).success,false);result.push('external business verify, wrong secret and replay');
   await evaluate('widget.reset()',top);assert.equal(await evaluate('widget.getResponse()',top),'');result.push('reset clears response');
   await evaluate('widget.destroy()',top);assert.equal(await evaluate("document.querySelector('.epocha-embed')===null",top),true);result.push('destroy removes component');

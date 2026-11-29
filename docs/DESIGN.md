@@ -1,5 +1,7 @@
 # EpoCHA — 从零开始的基础验证框
 
+> 2026-11-29 最新范围：第一题按截图在横框内完成、不弹窗，详见 DECISIONS R003。以下 Foundation 01 与 API 题库文档保留为历史。
+
 > Foundation 01 历史记录保留。当前 API 公测设计见 [API-REBUILD](API-REBUILD.md)、[题目筛选](QUESTION-SELECTION.md)、[接入](API-INTEGRATION.md)。2026-11-29 用户授权从独立界面原型推进为完整 API 框架。
 
 日期：2026-11-29。授权：用户要求全部重新设计、保留旧成果与失败记录，并先在指定 VPS 交付基础框。

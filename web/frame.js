@@ -2,6 +2,7 @@
 (()=>{
   const $=id=>document.getElementById(id);const params=new URLSearchParams(location.search);const origin=params.get("origin"),channel=params.get("channel");
   const config={site_key:params.get("site"),origin,level:params.get("level")||"easy",type:params.get("type")||"entry",mode:params.get("mode")||"visual"};
+  const inline=params.get("inline")==="1"&&config.type==="entry"&&config.mode==="visual";
   let q=null,answers=[],pow="",generation=0,controller=null,heartbeat=0,holding=false,complete=false,expiry=0,busy=false,pulseBusy=false;
   const post=(action,extra={})=>{if(origin&&channel)parent.postMessage({channel,action,...extra},origin)};
   new ResizeObserver(()=>post("resize",{height:document.body.offsetHeight})).observe(document.body);
@@ -34,5 +35,17 @@
   $("refresh").addEventListener("click",load);$("close").addEventListener("click",()=>{++generation;cleanup();post("close")});$("access").addEventListener("click",()=>{$("ways").hidden=!$("ways").hidden;post("resize",{height:document.body.offsetHeight})});
   for(const mode of ["visual","accessible"])$(mode).addEventListener("click",()=>{config.mode=mode;load()});
   window.addEventListener("blur",()=>{if(q?.type==="hold")setHold(false)});document.addEventListener("visibilitychange",()=>{if(document.hidden&&q?.type==="hold")setHold(false)});window.addEventListener("pagehide",()=>{++generation;cleanup()});document.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();++generation;cleanup();post("close")}});
-  if(!origin||!channel||window.parent===window){$("instruction").textContent="请从应用打开验证组件";$("loading").hidden=true;return;}load();
+  async function inlineEntry(){
+    const run=++generation;cleanup();
+    try{
+      q=await api("/api/challenge",config);if(run!==generation)return;
+      if(q.type!=="entry"||q.mode!=="visual")throw Error("Unexpected challenge");
+      expiry=setTimeout(()=>{++generation;cleanup();post("error")},Math.max(0,q.expires*1000-Date.now()));
+      await work(q.pow,run);if(run!==generation)return;
+      const result=await api("/api/redeem",{challenge:q.challenge,origin,proof:pow,answer:"continue"});
+      if(run!==generation)return;cleanup();post("success",result);
+    }catch(error){if(run===generation&&error.name!=="AbortError"){cleanup();post("error")}}
+  }
+  if(!origin||!channel||window.parent===window){$("instruction").textContent="请从应用打开验证组件";$("loading").hidden=true;return;}
+  if(inline){document.body.hidden=true;inlineEntry()}else load();
 })();

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="EpoCHA 全新基础验证框 · 交互预览">
+  <meta name="application-name" content="epocha-foundation-20261129">
+  <title>EpoCHA · 从一个框开始</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="page-head">
+    <a class="wordmark" href="/" aria-label="EpoCHA 首页"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v5H9v3h8v4H9v3h10v3H5z"/></svg><span>EpoCHA</span></a>
+    <div class="preferences">
+      <button id="language" class="quiet language" aria-label="Switch to English">EN</button>
+      <button id="theme" class="quiet theme" aria-label="切换深色" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.4 8.4 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2Z"/></svg></button>
+    </div>
+  </header>
+
+  <main>
+    <div class="intro"><p class="eyebrow" data-copy="eyebrow">从一个框开始</p><h1 data-copy="greeting">你好，人类。</h1><p class="intro-copy" data-copy="intro">一个小动作，一次简单的确认。</p></div>
+    <section class="verification" aria-label="验证框体验">
+      <button id="entry" class="entry" aria-expanded="false" aria-controls="challenge">
+        <span class="checkbox" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span>
+        <span id="entry-label">我不是机器人</span>
+        <span class="entry-brand" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h14v5H9v3h8v4H9v3h10v3H5z"/></svg><span>EpoCHA</span></span>
+      </button>
+
+      <section id="challenge" class="challenge" aria-labelledby="instruction" hidden>
+        <header class="challenge-head"><div><p data-copy="lead">完成下方的小动作</p><h2 id="instruction" data-copy="instruction">按住圆环</h2></div><button id="close" class="close icon-button" aria-label="关闭验证框"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></header>
+        <div class="stage" id="stage" data-state="ready">
+          <span class="stage-tag" data-copy="example">交互示意</span>
+          <button id="hold" class="hold" aria-describedby="hint" aria-label="按住圆环，或按住空格键">
+            <svg class="ring" viewBox="0 0 144 144" aria-hidden="true"><circle class="ring-track" cx="72" cy="72" r="62"/><circle id="progress" class="ring-progress" cx="72" cy="72" r="62" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg>
+            <span class="hold-face"><svg id="hold-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v7m-4-5v7m8-5v6m4-3v5c0 4-3 7-7 7h-1c-2 0-4-1-5-3l-4-6c-1-2 1-3 2-2l3 3V5c0-2 4-2 4 0m0 2c0-2 4-2 4 0m0 3c0-2 4-2 4 0"/></svg><span id="hold-label">按住</span></span>
+          </button>
+          <p id="hint" class="hint">让圆环走完一圈</p>
+          <p class="keyboard-hint" data-copy="keyboard">也可以按住空格键</p>
+        </div>
+        <footer class="challenge-footer"><button id="reset" class="icon-button reset" aria-label="重新开始"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></svg></button><span class="footer-brand">EpoCHA</span><button id="verify" class="verify" disabled data-copy="verify">确认</button></footer>
+      </section>
+
+      <div id="completed" class="completed" hidden><p data-copy="done">体验完成</p><button id="again" class="again" data-copy="again">再试一次 <span aria-hidden="true">↗</span></button></div>
+      <p id="live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+    </section>
+    <p class="preview-note" data-copy="boundary">界面原型，不提供身份验证。</p>
+  </main>
+  <footer class="page-foot"><span data-copy="version">基础框 / 01</span><span>2026</span></footer>
+</body>
+</html>

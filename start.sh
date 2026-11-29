@@ -5,6 +5,7 @@ source_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 task_root=$(dirname -- "$source_dir")
 export PATH=/data/home/epocha-dev-20261127T094500Z-init/toolchains/go/bin:$PATH
 export GOTOOLCHAIN=local
+export GOPROXY=off GOMODCACHE=/data/home/epocha-dev-20261127T094500Z-init/gomod
 cd "$source_dir"
 if [[ -f "$task_root/service.pid" ]]; then
   existing_pid=$(cat "$task_root/service.pid")
@@ -17,11 +18,12 @@ if ss -H -ltn 'sport = :8500' | grep -q .; then
   echo 'Port 8500 is already in use. No process was changed.' >&2
   exit 1
 fi
-mkdir -p "$task_root/releases" "$task_root/evidence"
-release=$(mktemp -d "$task_root/releases/foundation-XXXXXXXX")
+mkdir -p "$task_root/releases" "$task_root/evidence" "$task_root/data" "$task_root/private"
+release=$(mktemp -d "$task_root/releases/api-XXXXXXXX")
 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$release/epocha-foundation" .
 sha256sum "$release/epocha-foundation" > "$release/SHA256SUMS"
-nohup "$release/epocha-foundation" -listen 0.0.0.0:8500 > "$release/service.log" 2>&1 < /dev/null &
+if [[ ! -e "$task_root/private/config.json" ]]; then "$release/epocha-foundation" -init -config "$task_root/private/config.json"; fi
+nohup "$release/epocha-foundation" -listen 0.0.0.0:8500 -config "$task_root/private/config.json" -db "$task_root/data/api.db" > "$release/service.log" 2>&1 < /dev/null &
 service_pid=$!
 for attempt in {1..30}; do
   if ! kill -0 "$service_pid" 2>/dev/null; then cat "$release/service.log" >&2; exit 1; fi

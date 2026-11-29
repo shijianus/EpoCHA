@@ -1,5 +1,15 @@
 # EpoCHA · Foundation 01
 
+> **当前版本已升级为 API 公测题库。** 首页 `/` 展示 12 个独立题型与实时生成素材；`/play` 使用同一 `/widget.js` 嵌入组件。每级 12 种，三个等级 36 个配置；另有文字辅助通道。参见 [API 重构设计](docs/API-REBUILD.md)。以下 Foundation 01 描述是历史保留记录，不再描述当前运行版本。
+
+当前 Linux 启动用 `bash start.sh`，发布前完整检查用 `bash deploy-api.sh`，停服用 `bash stop.sh`。源码在 Windows 编辑，Linux 上编译和运行。构建使用已批准的 Go 1.27.3、modernc SQLite v1.46.1、x/image v0.36.0，不引入其它依赖。
+
+私密配置在部署根 `private/config.json`，SQLite 在 `data/api.db`，均不入源码仓库。初次配置由二进制 `-init -config PATH` 以 O_EXCL + 0600 生成，内容不打印；应用通过 -provision-site 创建独立 site_key 与 secret；secret 写入指定 0600 交付文件，验证服务仅保存 secret_digest。配置 origins / accessible，可选 types / levels 限制。请勿复用公测站点 secret 作为真实应用凭据。响应 success 表示挑战完成与一次性凭证有效，不是抗 AI 认证。
+
+公开入口：https://8500-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/ ，测试界面为同域 `/play`。
+
+---
+
 2026-11-29 全新基础验证框。独立源代码、独立服务、独立公开入口。
 
 先读 [设计](docs/DESIGN.md)、[决策](docs/DECISIONS.md) 和 [历史教训](docs/LESSONS.md)。这是交互界面原型，不能用于身份验证，也不签发任何 token。

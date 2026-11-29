@@ -2,19 +2,24 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"embed"
+	"encoding/base64"
+	"encoding/json"
 	"flag"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
 )
 
-//go:embed web/index.html web/app.css web/app.js web/icon.svg
+//go:embed web/*
 var assets embed.FS
 
 type limiter struct {
@@ -45,7 +50,15 @@ func newHandler() http.Handler {
 	}
 	routes := make(map[string]resource, 4)
 	for _, spec := range []struct{ path, file, mime string }{
-		{"/", "web/index.html", "text/html; charset=utf-8"},
+		{"/", "web/bank.html", "text/html; charset=utf-8"},
+		{"/play", "web/play.html", "text/html; charset=utf-8"},
+		{"/frame", "web/frame.html", "text/html; charset=utf-8"},
+		{"/widget.js", "web/widget.js", "text/javascript; charset=utf-8"},
+		{"/embed.css", "web/embed.css", "text/css; charset=utf-8"},
+		{"/frame.js", "web/frame.js", "text/javascript; charset=utf-8"},
+		{"/site.js", "web/site.js", "text/javascript; charset=utf-8"},
+		{"/site.css", "web/site.css", "text/css; charset=utf-8"},
+		{"/frame.css", "web/frame.css", "text/css; charset=utf-8"},
 		{"/app.css", "web/app.css", "text/css; charset=utf-8"},
 		{"/app.js", "web/app.js", "text/javascript; charset=utf-8"},
 		{"/icon.svg", "web/icon.svg", "image/svg+xml"},
@@ -58,12 +71,16 @@ func newHandler() http.Handler {
 	}
 	routes["/healthz"] = resource{[]byte("foundation-preview\n"), "text/plain; charset=utf-8"}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+		ancestors := "frame-ancestors 'none'"
+		if r.URL.Path == "/frame" {
+			ancestors = "frame-ancestors https: http://localhost:* http://127.0.0.1:*"
+		}
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; "+ancestors)
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
 		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("X-Epocha-Preview", "foundation-20261129")
+		w.Header().Set("X-Epocha-Preview", "api-bank-20261129")
 		if !l.allow() {
 			w.Header().Set("Retry-After", "1")
 			w.WriteHeader(http.StatusTooManyRequests)
@@ -90,8 +107,84 @@ func newHandler() http.Handler {
 
 func main() {
 	listen := flag.String("listen", "0.0.0.0:8500", "preview HTTP listener")
+	configPath := flag.String("config", "", "private JSON configuration file")
+	initOnly := flag.Bool("init", false, "create a private initial demo configuration and exit")
+	dbPath := flag.String("db", "", "SQLite path")
+	base := flag.String("base", "https://8500-agrbyynqio6qojnhjiwwmbvrce.instabox.tech", "public origin for initial demo configuration")
+	provision := flag.String("provision-site", "", "create a new site offline")
+	siteOrigin := flag.String("site-origin", "", "exact origin for the new site")
+	secretOut := flag.String("secret-out", "", "new private credential handoff file")
+	accessible := flag.Bool("accessible", false, "allow text accessibility route on new site")
 	flag.Parse()
-	s := &http.Server{Addr: *listen, Handler: newHandler(), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
+	if *configPath == "" {
+		log.Fatal("private configuration is required")
+	}
+	if *initOnly {
+		if err := initConfig(*configPath, *base); err != nil {
+			log.Fatal("configuration creation failed")
+		}
+		log.Print("private configuration created; values are not printed")
+		return
+	}
+	cfg, err := readConfig(*configPath)
+	if err != nil {
+		log.Fatal("invalid private configuration")
+	}
+	key, err := base64.RawURLEncoding.DecodeString(cfg.Master)
+	if err != nil || len(key) != 32 {
+		log.Fatal("invalid key material")
+	}
+	if *dbPath == "" {
+		log.Fatal("database path required")
+	}
+	lock, err := lockDirectory(filepath.Dir(*dbPath))
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer lock.Close()
+	e, err := openEngine(*dbPath, key)
+	if err != nil {
+		log.Fatal("database unavailable")
+	}
+	defer e.db.Close()
+	if *provision != "" {
+		if err := provisionSite(e, &cfg, *configPath, *provision, *siteOrigin, *secretOut, *accessible); err != nil {
+			log.Fatal("site creation failed; any credential handoff file has been retained")
+		}
+		log.Print("site created; credentials are in the requested private handoff file")
+		return
+	}
+	if err = e.syncSites(cfg.Sites); err != nil {
+		log.Fatal("invalid site configuration")
+	}
+	var demoFound bool
+	for _, site := range cfg.Sites {
+		if site.ID == cfg.DemoSite {
+			demoFound = true
+		}
+	}
+	if !demoFound {
+		log.Fatal("demo site is not configured")
+	}
+	static := newHandler()
+	demoSecret := base64.RawURLEncoding.EncodeToString(e.digest("demo-client", cfg.DemoSite))
+	api := newAPIHandler(e, cfg.Base, cfg.DemoSite, demoSecret)
+	limit := newLimiter()
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/siteverify" {
+			if !limit.allow() {
+				w.Header().Set("Retry-After", "1")
+				sendJSON(w, 429, map[string]string{"error": "rate-limited"})
+				return
+			}
+			ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+			defer cancel()
+			api.ServeHTTP(w, r.WithContext(ctx))
+			return
+		}
+		static.ServeHTTP(w, r)
+	})
+	s := &http.Server{Addr: *listen, Handler: handler, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go func() {
@@ -104,4 +197,58 @@ func main() {
 	if err := s.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)
 	}
+}
+
+type siteConfig struct {
+	ID         string   `json:"site_key"`
+	Digest     string   `json:"secret_digest"`
+	Origins    []string `json:"origins"`
+	Accessible bool     `json:"accessible"`
+	Types      []string `json:"types,omitempty"`
+	Levels     []string `json:"levels,omitempty"`
+}
+type configuration struct {
+	Master   string       `json:"master"`
+	Base     string       `json:"base"`
+	DemoSite string       `json:"demo_site"`
+	Sites    []siteConfig `json:"sites"`
+}
+
+func initConfig(path, base string) error {
+	if !validOrigin(base) {
+		return errRejected
+	}
+	key := make([]byte, 32)
+	if _, err := rand.Read(key); err != nil {
+		return err
+	}
+	e := &engine{master: key}
+	demo := "epocha-public-trial"
+	secret := base64.RawURLEncoding.EncodeToString(e.digest("demo-client", demo))
+	cfg := configuration{Master: base64.RawURLEncoding.EncodeToString(key), Base: base, DemoSite: demo, Sites: []siteConfig{{ID: demo, Digest: base64.RawURLEncoding.EncodeToString(e.digest("secret", secret)), Origins: []string{base}, Accessible: true}}}
+	b, _ := json.MarshalIndent(cfg, "", "  ")
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	if _, err = f.Write(b); err != nil {
+		return err
+	}
+	return f.Sync()
+}
+func readConfig(path string) (configuration, error) {
+	var cfg configuration
+	st, err := os.Stat(path)
+	if err != nil || !st.Mode().IsRegular() || st.Mode().Perm()&0077 != 0 || st.Size() > 65536 {
+		return cfg, errRejected
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return cfg, err
+	}
+	if json.Unmarshal(b, &cfg) != nil || !validOrigin(cfg.Base) || len(cfg.Sites) < 1 || len(cfg.Sites) > 32 {
+		return cfg, errRejected
+	}
+	return cfg, nil
 }

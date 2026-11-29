@@ -9,6 +9,9 @@ for port in 9223 18510 18511; do
 done
 browser_root=/data/home/epocha-dev-20261127T094500Z-init/browser-root
 profile=$(mktemp -d "$task_root/evidence/inline-firefox-profile-XXXXXX")
+if [[ "${ENTRY_REDUCED:-0}" == 1 ]]; then
+  printf '%s\n' 'user_pref("ui.prefersReducedMotion", 1);' > "$profile/user.js"
+fi
 LD_LIBRARY_PATH="$browser_root/usr/lib/x86_64-linux-gnu:$browser_root/usr/lib/firefox-esr" \
   "$browser_root/usr/lib/firefox-esr/firefox-esr" --headless --no-remote --profile "$profile" --remote-debugging-port 9223 > "$profile/browser.log" 2>&1 &
 browser_pid=$!

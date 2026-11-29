@@ -39,6 +39,8 @@ const widget = EpoCHA.mount("#verification", {
 
 历史题型和 `mode: "accessible"` 的题面分支仍保留，未纳入这次 UI 验收；第一题本身无需看图或声音，可用空格/Enter，不需切换到历史文字选择题。
 
+R004 精修：默认条尺寸 315×76；方框收起 70ms、加载弧渐淡、绿勾绘制 400ms。加载最短展示 800ms，须同时满足真实 API 成功与响应未过期；回调和 getResponse 不会提前暴露等待中的响应。reset/destroy 会取消等待；减少动态效果偏好取消动画和最低展示时间。这个展示延迟不提高人机判定强度。
+
 ## 服务端
 
 `POST /siteverify`，JSON 或表单编码：secret、response，可选 remoteip。remoteip 不作为信任或评分依据。正常结果示例：

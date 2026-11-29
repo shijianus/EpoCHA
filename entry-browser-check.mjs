@@ -14,7 +14,7 @@ await writeFile(out+'/config.json',JSON.stringify({master:master.toString('base6
 const fixture=createServer((req,res)=>{
   if(req.url==='/init.js'){
     res.setHeader('Content-Type','text/javascript');
-    res.end(`window.saved='';window.successes=0;window.expired=0;window.opts={siteKey:'qa',onSuccess(r){saved=r;successes++},onExpire(){saved='';expired++}};window.widget=EpoCHA.mount('#slot',opts);`);
+    res.end(`window.saved='';window.successes=0;window.expired=0;window.receivedAt=0;window.completedAt=0;addEventListener('message',e=>{if(e.origin==='${api}'&&e.data?.action==='success')receivedAt=performance.now()});window.opts={siteKey:'qa',onSuccess(r){saved=r;successes++;completedAt=performance.now()},onExpire(){saved='';expired++}};window.widget=EpoCHA.mount('#slot',opts);`);
   }else{
     res.setHeader('Content-Type','text/html');
     res.end(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="${api}/widget.js" defer></script><script src="/init.js" defer></script><body style="margin:0;padding:22px 17px"><div id="slot"></div></body></html>`);
@@ -37,11 +37,20 @@ try{
   ws.addEventListener('message',event=>{const p=JSON.parse(event.data);if(p.method==='log.entryAdded'&&p.params.level==='error')errors.push(p.params.text);const t=pending.get(p.id);if(t){pending.delete(p.id);clearTimeout(t.timer);p.type==='error'?t.reject(Error(p.error+': '+p.message)):t.resolve(p.result)}});
   const session=await cmd('session.new',{capabilities:{alwaysMatch:{}}});({context:top}=await cmd('browsingContext.create',{type:'tab'}));
   await cmd('session.subscribe',{events:['log.entryAdded'],contexts:[top]});
+  if(process.env.ENTRY_REDUCED==='1'){
+    await fresh();await check('native reduced motion preference active',"matchMedia('(prefers-reduced-motion: reduce)').matches");
+    await evaluate('window.startedAt=performance.now();widget.open()');await check('reduced motion loader does not rotate',"document.querySelector('.epocha-spinner').getAnimations().length===0");
+    await until('successes===1');await check('reduced motion has complete static check',"getComputedStyle(document.querySelector('.epocha-tick path')).strokeDashoffset==='0px'&&document.querySelector('.epocha-tick path').getAnimations().length===0");
+    await check('reduced motion does not impose presentation wait',"completedAt>=receivedAt&&completedAt-receivedAt<150");
+    const response=await evaluate('saved');const r=await (await fetch(api+'/siteverify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret,response})})).json();assert.equal(r.success,true);results.push('reduced motion still requires real siteverify');
+    await screenshot('reduced-motion-success');
+  }else{
   // Only the test driver adds latency, so the screenshot can observe a genuine pending API request.
-  await cmd('script.addPreloadScript',{functionDeclaration:"()=>{const original=window.fetch;window.fetch=async(...args)=>{if(String(args[0])==='/api/challenge')await new Promise(r=>setTimeout(r,1400));return original(...args)}}"});
+  const latency=await cmd('script.addPreloadScript',{functionDeclaration:"()=>{const original=window.fetch;window.fetch=async(...args)=>{if(String(args[0])==='/api/challenge')await new Promise(r=>setTimeout(r,1400));return original(...args)}}"});
   for(const width of [1280,375,320]){
     await cmd('browsingContext.setViewport',{context:top,viewport:{width,height:width===1280?700:667},devicePixelRatio:1});await fresh();
-    await check(width+' exact bar geometry',"(()=>{const r=document.querySelector('.epocha-entry').getBoundingClientRect();return r.width===Math.min(292,innerWidth-34)&&r.height===70})()");
+    await check(width+' measured reference geometry',"(()=>{const r=document.querySelector('.epocha-entry').getBoundingClientRect();return r.width===Math.min(315,innerWidth-34)&&r.height===76})()");
+    await check(width+' reference internal alignment',"(()=>{const b=document.querySelector('.epocha-entry').getBoundingClientRect(),c=document.querySelector('.epocha-checkbox').getBoundingClientRect(),t=document.querySelector('.epocha-entry-label').getBoundingClientRect(),logo=document.querySelector('.epocha-brand svg').getBoundingClientRect();return c.width===27&&c.height===27&&Math.abs(c.left-b.left-15)<1&&Math.abs(t.left-b.left-55)<1&&logo.width===32&&logo.height===32&&getComputedStyle(document.querySelector('.epocha-entry-label')).fontSize==='16px'})()");
     await check(width+' reference label and surface',"document.querySelector('.epocha-entry-label').textContent===\"I'm not a robot\"&&getComputedStyle(document.querySelector('.epocha-entry')).backgroundColor==='rgb(249, 249, 249)'");
     await check(width+' no popup or choices',"!document.querySelector('dialog,select,.choice')");
     await check(width+' no overflow',"document.documentElement.scrollWidth<=innerWidth");
@@ -51,8 +60,16 @@ try{
     await evaluate('window.firstFrame=document.querySelector("iframe");widget.open();widget.open()');
     await check(width+' duplicate starts ignored',"document.querySelector('iframe')===firstFrame&&document.querySelectorAll('iframe').length===1");
     await screenshot(width+'-loading');
+    await new Promise(r=>setTimeout(r,850));await check(width+' animation cannot bypass pending API',"successes===0&&widget.getResponse()===''&&document.querySelector('.epocha-entry').dataset.state==='loading'");
     await until('successes===1');await check(width+' success without popup',"!document.querySelector('iframe,dialog')&&document.querySelector('.epocha-entry').dataset.state==='verified'&&widget.getResponse()===saved");
-    await check(width+' fixed label after success',"document.querySelector('.epocha-entry-label').textContent===\"I'm not a robot\"");await screenshot(width+'-success');
+    await check(width+' fixed label after success',"document.querySelector('.epocha-entry-label').textContent===\"I'm not a robot\"");
+    await check(width+' check draws progressively',"(()=>{const p=document.querySelector('.epocha-tick path');return p&&p.getAnimations().some(a=>a.effect.getTiming().duration===400)})()");
+    if(width===1280){
+      await evaluate("window.checkAnimation=document.querySelector('.epocha-tick path').getAnimations()[0];checkAnimation.pause()");
+      for(const ms of [0,120,280,400]){await evaluate(`checkAnimation.currentTime=${ms}`);await screenshot('check-'+ms+'ms')}
+      await evaluate('checkAnimation.play()');
+    }
+    await new Promise(r=>setTimeout(r,450));await screenshot(width+'-success');
     const response=await evaluate('saved');const verify=async s=>(await fetch(api+'/siteverify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret:s,response})})).json();
     assert.equal((await verify('incorrect')).success,false);assert.equal((await verify(secret)).success,true);assert.equal((await verify(secret)).success,false);results.push(width+' real siteverify, wrong secret nonconsumption and replay');
   }
@@ -66,10 +83,15 @@ try{
   await evaluate("opts.siteKey='qa'");await click();await until('successes===1');results.push('retry uses real API successfully');
   await fresh();await click();await evaluate('widget.destroy()');await new Promise(r=>setTimeout(r,1800));await check('destroy cancels pending work',"!document.querySelector('.epocha-embed,iframe,dialog')&&successes===0&&widget.getResponse()===''");
   const external=(await fetch(api+'/api/challenge',{method:'POST',headers:{Origin:api,'Content-Type':'application/json'},body:JSON.stringify({site_key:'qa',origin:'https://unregistered.example',type:'entry',level:'easy',mode:'visual'})}));assert.equal(external.status,400);results.push('unregistered origin rejected');
+  await cmd('script.removePreloadScript',{script:latency.script});
+  await fresh();await evaluate('window.startedAt=performance.now();widget.open()');await until('receivedAt>0');await check('fast API waits for reference loading cadence',"receivedAt-startedAt<700&&successes===0&&widget.getResponse()===''&&document.querySelector('.epocha-entry').dataset.state==='loading'");await until('successes===1');await check('success requires API and minimum presentation time',"completedAt>=receivedAt&&completedAt-startedAt>=790");
+  for(const action of ['reset','destroy']){await fresh();await evaluate('widget.open()');await until('receivedAt>0');await evaluate(`widget.${action}()`);await new Promise(r=>setTimeout(r,950));await check(action+' cancels pending successful presentation',"successes===0&&widget.getResponse()===''")}
+  await fresh();await evaluate('widget.open()');await until('receivedAt>0');await evaluate('window.realNow=Date.now;Date.now=()=>realNow()+130000');await until("document.querySelector('.epocha-entry').dataset.state==='expired'");await evaluate('Date.now=realNow');await check('pending response rechecks expiry before success',"successes===0&&widget.getResponse()===''");
   if(process.env.PREVIEW_URL){
     await cmd('browsingContext.navigate',{context:top,url:process.env.PREVIEW_URL+'/',wait:'complete'});await until("document.querySelectorAll('.question-card').length===13");await check('home preserves materials and uses real entry SDK',"!!document.querySelector('#bank-entry .epocha-entry')&&document.querySelectorAll('.card-bottom a').length===1");
     await cmd('browsingContext.setViewport',{context:top,viewport:{width:375,height:667},devicePixelRatio:1});
-    await cmd('browsingContext.navigate',{context:top,url:process.env.PREVIEW_URL+'/play',wait:'complete'});await until("!!document.querySelector('.epocha-entry')");await check('public play no selectors',"!document.querySelector('select,dialog')");await screenshot('public-idle');await click();await screenshot('public-loading');await until("document.querySelector('.epocha-entry').dataset.state==='verified'");await screenshot('public-success');await click('#business-submit');await until("document.getElementById('business-status').textContent.startsWith('提交成功')");results.push('public HTTPS play and business verification');
+    await cmd('browsingContext.navigate',{context:top,url:process.env.PREVIEW_URL+'/play',wait:'complete'});await until("!!document.querySelector('.epocha-entry')");await check('public play no selectors',"!document.querySelector('select,dialog')");await screenshot('public-idle');await click();await new Promise(r=>setTimeout(r,200));await screenshot('public-loading');await until("document.querySelector('.epocha-entry').dataset.state==='verified'");await new Promise(r=>setTimeout(r,450));await screenshot('public-success');await click('#business-submit');await until("document.getElementById('business-status').textContent.startsWith('提交成功')");results.push('public HTTPS play and business verification');
+  }
   }
   assert.equal(errors.length,0,'browser console errors');
   await writeFile(out+'/results.json',JSON.stringify({status:'PASS',checks:results.length,results,errors,browser:session.capabilities.browserName,version:session.capabilities.browserVersion,scope:'First inline entry, Linux Firefox, real server and cross-origin SDK',not_run:['screen reader hardware','physical phone','human resistance evaluation']},null,2));

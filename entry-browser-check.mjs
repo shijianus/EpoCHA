@@ -39,12 +39,25 @@ try{
   await cmd('session.subscribe',{events:['log.entryAdded'],contexts:[top]});
   if(process.env.ENTRY_REDUCED==='1'){
     await fresh();await check('native reduced motion preference active',"matchMedia('(prefers-reduced-motion: reduce)').matches");
-    await evaluate('window.startedAt=performance.now();widget.open()');await check('reduced motion loader does not rotate',"document.querySelector('.epocha-spinner').getAnimations().length===0");
+    await evaluate('window.startedAt=performance.now();widget.open()');await check('reduced motion loader does not rotate',"document.querySelector('.epocha-spinner').getAnimations({subtree:true}).length===0&&getComputedStyle(document.querySelector('.epocha-spinner-cover')).opacity==='0'");
     await until('successes===1');await check('reduced motion has complete static check',"getComputedStyle(document.querySelector('.epocha-tick path')).strokeDashoffset==='0px'&&document.querySelector('.epocha-tick path').getAnimations().length===0");
     await check('reduced motion does not impose presentation wait',"completedAt>=receivedAt&&completedAt-receivedAt<150");
     const response=await evaluate('saved');const r=await (await fetch(api+'/siteverify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret,response})})).json();assert.equal(r.success,true);results.push('reduced motion still requires real siteverify');
     await screenshot('reduced-motion-success');
   }else{
+  // Keep the real challenge pending while sampling motion against measurements from the reference.
+  const spinnerLatency=await cmd('script.addPreloadScript',{functionDeclaration:"()=>{const original=window.fetch;window.fetch=async(...args)=>{if(String(args[0])==='/api/challenge')await new Promise(r=>setTimeout(r,10000));return original(...args)}}"});
+  await cmd('browsingContext.setViewport',{context:top,viewport:{width:375,height:300},devicePixelRatio:1});await fresh();await click();
+  await check('spinner has independently moving arc and cover',"!!document.querySelector('.epocha-spinner-arc .epocha-spinner-cover')");
+  const phaseSamples=[];
+  for(const [ms,angle,coverAngle,opacity] of [[0,0,45,1],[125,67.5,67.5,.875],[250,135,90,.75],[375,190,112.5,.625],[500,245,135,.5],[625,301.875,157.5,.375],[750,358.75,180,.25],[1000,472.5,225,0],[1500,700,135,.5],[1875,810,67.5,.875]]){
+    const phase=JSON.parse(await evaluate(`JSON.stringify((()=>{const e=document.querySelector('.epocha-spinner');for(const a of e.getAnimations({subtree:true})){a.pause();a.currentTime=${ms}}const r=getComputedStyle(document.querySelector('.epocha-spinner-arc')),c=getComputedStyle(document.querySelector('.epocha-spinner-cover'));return {ms:${ms},ring:r.transform,cover:c.transform,opacity:Number(c.opacity),width:r.width,border:r.borderTopWidth,scale:getComputedStyle(e).scale}})())`));
+    const expectedMatrix=degrees=>[Math.cos(degrees*Math.PI/180),Math.sin(degrees*Math.PI/180),-Math.sin(degrees*Math.PI/180),Math.cos(degrees*Math.PI/180)];
+    for(const [value,degrees] of [[phase.ring,angle],[phase.cover,coverAngle]]){const actual=value.match(/matrix\(([^)]+)\)/)?.[1].split(',').map(Number);assert(actual,'phase transform must exist');expectedMatrix(degrees).forEach((v,i)=>assert(Math.abs(v-actual[i])<.002,`reference angle at ${ms}ms`))}
+    assert(Math.abs(phase.opacity-opacity)<.002,`reference opacity at ${ms}ms`);assert.equal(phase.width,'36px');assert.equal(phase.border,'6px');assert.equal(phase.scale,'0.75');phaseSamples.push(phase);results.push(`spinner matches reference phase ${ms}ms`);await screenshot('spinner-'+ms+'ms');
+  }
+  await writeFile(out+'/spinner-phases.json',JSON.stringify(phaseSamples,null,2));
+  await evaluate('widget.reset();widget.open()');await check('retry restarts arc and cover phase',"document.querySelector('.epocha-spinner').getAnimations({subtree:true}).every(a=>a.currentTime<150)");await evaluate('widget.reset()');await cmd('script.removePreloadScript',{script:spinnerLatency.script});
   // Only the test driver adds latency, so the screenshot can observe a genuine pending API request.
   const latency=await cmd('script.addPreloadScript',{functionDeclaration:"()=>{const original=window.fetch;window.fetch=async(...args)=>{if(String(args[0])==='/api/challenge')await new Promise(r=>setTimeout(r,1400));return original(...args)}}"});
   for(const width of [1280,375,320]){

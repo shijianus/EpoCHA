@@ -4,6 +4,8 @@
 
 > 精修索引：DECISIONS R004 记录影片逐帧与原页面实测，修正为 315×76、渐淡加载弧和 400ms 画勾；验收见 ENTRY-DETAIL-ACCEPTANCE.md。
 
+> 加载动画修正：DECISIONS R005 改为分段转速的半圆弧与独立旋转/淡出的遮罩，取代固定渐变；验收见 SPINNER-ACCEPTANCE.md。
+
 > Foundation 01 历史记录保留。当前 API 公测设计见 [API-REBUILD](API-REBUILD.md)、[题目筛选](QUESTION-SELECTION.md)、[接入](API-INTEGRATION.md)。2026-11-29 用户授权从独立界面原型推进为完整 API 框架。
 
 日期：2026-11-29。授权：用户要求全部重新设计、保留旧成果与失败记录，并先在指定 VPS 交付基础框。

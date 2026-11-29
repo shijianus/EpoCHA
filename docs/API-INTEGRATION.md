@@ -41,6 +41,8 @@ const widget = EpoCHA.mount("#verification", {
 
 R004 精修：默认条尺寸 315×76；方框收起 70ms、加载弧渐淡、绿勾绘制 400ms。加载最短展示 800ms，须同时满足真实 API 成功与响应未过期；回调和 getResponse 不会提前暴露等待中的响应。reset/destroy 会取消等待；减少动态效果偏好取消动画和最低展示时间。这个展示延迟不提高人机判定强度。
 
+R005 加载细化：半圆蓝弧分段变速，另有半圆遮罩独立转动和淡出，取代 R004 的固定渐变；重新开始时从零相位播放。API 契约与上述时序边界不变。
+
 ## 服务端
 
 `POST /siteverify`，JSON 或表单编码：secret、response，可选 remoteip。remoteip 不作为信任或评分依据。正常结果示例：

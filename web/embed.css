@@ -8,12 +8,16 @@
 .epocha-brand{position:absolute;right:16px;top:13px;width:54px;height:48px;display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:none}
 .epocha-brand svg{display:block;width:32px;height:32px;margin-bottom:4px;flex:none}
 .epocha-brand small{font:10px/12px Roboto,Helvetica,Arial,sans-serif;color:#555}
-.epocha-spinner{position:absolute;left:0;top:0;width:27px;height:27px;border-radius:50%;opacity:0;background:conic-gradient(from 30deg,transparent 0deg 90deg,#c9ddfc 130deg,#4d90fe 265deg,transparent 270deg);mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#000 calc(100% - 4px));pointer-events:none}
+.epocha-spinner{position:absolute;left:0;top:.5px;width:26px;height:26px;scale:.75;opacity:0;pointer-events:none}
+.epocha-spinner-arc{position:absolute;left:-4px;top:-4px;width:36px;height:36px;border:6px solid transparent;border-top-color:#4d90fe;border-right-color:#4d90fe;border-radius:50%;background:#f9f9f9}
+.epocha-spinner-cover{position:absolute;left:-7px;top:-7px;width:38px;height:19px;border-radius:38px 38px 0 0;background:#f9f9f9;transform-origin:19px 19px;transform:rotate(45deg)}
 .epocha-tick{position:absolute;left:-2px;top:-2px;width:31px;height:31px;opacity:0;overflow:visible;pointer-events:none}
 .epocha-tick path{fill:none;stroke:#008000;stroke-width:2.2;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:1;stroke-dashoffset:1}
 .epocha-entry[data-state=loading]{cursor:progress}
 .epocha-entry[data-state=loading] .epocha-checkbox{animation:epocha-collapse 70ms ease-in-out forwards}
-.epocha-entry[data-state=loading] .epocha-spinner{opacity:1;animation:epocha-spin 2.5s linear infinite,epocha-appear 120ms ease-out both}
+.epocha-entry[data-state=loading] .epocha-spinner{opacity:1}
+.epocha-entry[data-state=loading] .epocha-spinner-arc{animation:epocha-spin 2.5s linear infinite}
+.epocha-entry[data-state=loading] .epocha-spinner-cover{animation:epocha-uncover 1s linear infinite alternate}
 .epocha-entry[data-state=verified]{cursor:default}
 .epocha-entry[data-state=verified] .epocha-checkbox{opacity:0}
 .epocha-entry[data-state=verified] .epocha-tick{opacity:1}
@@ -28,8 +32,8 @@
 .epocha-dialog iframe{display:block;border:0;width:100%;min-height:310px;background:#fff}
 .epocha-dialog:not([open]){display:none}
 @keyframes epocha-collapse{to{transform:scale(.25);opacity:0}}
-@keyframes epocha-appear{from{opacity:0}to{opacity:1}}
-@keyframes epocha-spin{to{transform:rotate(1080deg)}}
+@keyframes epocha-spin{0%{transform:rotate(0deg)}10%{transform:rotate(135deg)}20%{transform:rotate(245deg)}60%{transform:rotate(700deg)}75%{transform:rotate(810deg)}100%{transform:rotate(1080deg)}}
+@keyframes epocha-uncover{from{transform:rotate(45deg);opacity:1}to{transform:rotate(225deg);opacity:0}}
 @keyframes epocha-draw{to{stroke-dashoffset:0}}
-@media(prefers-reduced-motion:reduce){.epocha-checkbox{transition:none}.epocha-entry[data-state=loading] .epocha-checkbox{animation:none;opacity:0}.epocha-entry[data-state=loading] .epocha-spinner{animation:none}.epocha-entry[data-state=verified] .epocha-tick path{animation:none;stroke-dashoffset:0}}
-@media(forced-colors:active){.epocha-entry{border-color:ButtonText}.epocha-checkbox{border-color:ButtonText}.epocha-spinner{background:Highlight;forced-color-adjust:none}.epocha-tick path{stroke:Highlight}}
+@media(prefers-reduced-motion:reduce){.epocha-checkbox{transition:none}.epocha-entry[data-state=loading] .epocha-checkbox{animation:none;opacity:0}.epocha-entry[data-state=loading] .epocha-spinner-arc,.epocha-entry[data-state=loading] .epocha-spinner-cover{animation:none}.epocha-entry[data-state=loading] .epocha-spinner-cover{opacity:0}.epocha-entry[data-state=verified] .epocha-tick path{animation:none;stroke-dashoffset:0}}
+@media(forced-colors:active){.epocha-entry{border-color:ButtonText}.epocha-checkbox{border-color:ButtonText}.epocha-spinner-arc{background:Canvas;border-top-color:Highlight;border-right-color:Highlight;forced-color-adjust:none}.epocha-spinner-cover{background:Canvas;forced-color-adjust:none}.epocha-tick path{stroke:Highlight}}

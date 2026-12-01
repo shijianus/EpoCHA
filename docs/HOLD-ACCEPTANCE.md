@@ -1,0 +1,39 @@
+# EpoCanvas 第二题 · R006 · 2026-12-01
+
+用户已接受第一题，本轮只增加第二题：截图样式的变速长按。入口 `/play/hold`，别名 `/play?type=hold`。第一题 `/play` 和首页不改，旧素材、失败记录、服务 8496 继续保留。
+
+## 交付
+
+- 白色 440×546 卡片、品牌行、应用胶囊、固定英文标题、扫描插图、辅助按钮、226×40 长按按钮；按下后为蓝色胶囊、浅色移动光区与白色短划线。原生 SVG 定制 EpoCanvas 标志与插图。
+- 复用既有服务器 challenge/hold/redeem/siteverify。服务器计算变速进度，浏览器只插值显示已收到的数值。中途松手回退，满格锁定，自动兑换，不要求精准松手或另点提交。
+- `/hold.js` 提供 EpoCHA.mountHold；公测页直接使用同一组件。支持鼠标、触摸事件、空格、Enter、焦点丢失释放、辅助说明及减少动态选项。取消/重试/过期/销毁清凭证，心跳串行，旧消息隔离。
+
+## 第一题冻结
+
+`TestFirstQuestionFrozen` 固定 c7476da 的九个 SHA-256：widget.js、embed.css、frame.js、frame.html、frame.css、play.html、site.js、site.css、bank.html。包含首页和第一题的完整界面文件，任意字节变化会失败。新静态路由测试另检查 `/play` 与 `/play?type=entry` 返回原文件。共享后端仅增加静态资源挂载和 hold 路由别名，未修改 hold、PoW、token、数据库或判定逻辑。
+
+## 实测记录
+
+所有源码在 Windows 编辑。Go 构建/格式检查/vet/单测/race 与真实 Firefox 测试在指定 Linux VPS 执行；无新增依赖、无 Windows 运行时依赖。生产构建 CGO_ENABLED=0。工具链沿用 Go 1.27.3、Node 24.14.0、Firefox 153.8.0。
+
+先红：新增路由/冻结/变速边界测试在实现前执行，`TestHoldPublicRoutes` 因 `/play/hold:404` 失败；冻结与服务器变速/断流检查通过。原有 `TestHoldProgressReleaseAndLatch` 覆盖未满拒绝、松手回退、满格锁定。
+
+PASS：`make check`（格式、vet、单测、race -count=1、生产 JS 语法）；首次本轮 race 64.999 秒。构建候选后，Linux Firefox 31 项真实交互通过，证据 `evidence/hold-d5sK44/results.json`。
+
+31 项包含截图几何、图形加载、鼠标长按/回退/晚释放、真实非匀速进度采样、串行请求、错误 secret 不消费/正确核验/重放拒绝、375/320px 无横向溢出、空格暂停/Enter 完成、过期/重试、失焦释放、辅助对话框/减少动态、触摸事件、错误来源/channel/旧窗口消息、reset/destroy、错误站点、返回取消、延迟请求中松手、测试页同组件与真实业务核验。progress.json 留有服务器公开进度的采样，不含答案或凭证。
+
+测试过程中保留三次失败证据：hold-rNDzo5 在截图耗时后仍用截图前进度比较回退，hold-WqRYjP 假定延迟请求在固定 1.6 秒内已归零，hold-jPnAeb 的隔离 demo 凭据未按服务规则派生。分别修正测试采样时点、用有界条件等待、隔离凭据生成；没有为测试放宽服务端验证。
+
+参考与实测截图存在字体光栅和自绘图形差异，不把它称作像素完全一致；静态参考没有提供 Outlook 的动态时间参数。NOT_RUN：真人/辅助硬件、真机手机、抗 AI 效果、Chrome/WebKit 一致性、Outlook 速度曲线逐帧测量。触摸事件的浏览器检查不是真手机验收。响应 assurance 仍为 interaction-and-work。
+
+## 公网发布与最终回归
+
+PASS：`bash deploy-api.sh` 的格式/vet/单测/race/JS 语法检查；本次 race 58.209 秒，完整日志 `evidence/hold-deploy-20261201.log`。发布二进制为 `releases/api-bro7GiSL/epocha-foundation`，SHA-256 `5ad5cb00a625b38a04beb3ba3b19392f5bd2bd76221f64f447ca57d951014fed`。
+
+PASS：发布后第二题 31 项，`evidence/hold-TNdO90/results.json`，其中 test page 路径直接访问公网 HTTPS，按住至完成后点 Verify result 得到服务端核验成功。桌面/窄屏/按住中截图在同目录。Windows 工作区副本位于 `artifacts/hold-20261201/`。
+
+PASS：第一题完整 69 项回归及原跨站 SDK 7 项，共 76 项；`evidence/inline-entry-3yV5xk/results.json` 与 `evidence/hold-entry-regression-20261201.log`。第一题的圆弧/遮罩相位、成功节奏、原公网业务核验均保留。最终两题相关浏览器检查合计 107 项通过，不叠加计数候选重复运行。
+
+公开 `/play`、`/play/hold`、`/play?type=hold`、`/hold.js`、`/epocanvas-logo.svg` 均 HTTP 200；公网原六个 JS/CSS 资源与冻结源文件哈希相等。九个冻结源文件测试全部通过，旧服务 8496 仍监听。
+
+本模块未配置 VPS 重启后的自动启动。此次只交付第二题，未改变旧题库的验收状态。

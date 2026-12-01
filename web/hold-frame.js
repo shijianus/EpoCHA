@@ -1,0 +1,113 @@
+"use strict";
+(()=>{
+  const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
+  const origin=params.get("origin"),channel=params.get("channel"),button=$("hold-button"),card=$("card");
+  const config={site_key:params.get("site"),origin,level:params.get("level")||"easy",type:"hold",mode:"visual"};
+  let valid=false,generation=0,controller,question,proof="",timer=0,expiry=0,inFlight=false,queued=false,down=false,complete=false,redeeming=false,pointer=null,heldKey=null,value=0,announced=0,fillAnimation,glowAnimation;
+  const post=(action,data={})=>{if(valid)parent.postMessage({channel,action,...data},origin);};
+  function state(s,message="") {card.dataset.state=s;$("feedback").textContent=message;button.setAttribute("aria-pressed",String(down));}
+  function stop(){clearTimeout(timer);clearTimeout(expiry);controller?.abort();down=false;pointer=null;heldKey=null;button.setAttribute("aria-pressed","false");inFlight=false;queued=false;}
+  function fail(message,expired=false){++generation;stop();question=null;state(expired?"expired":"error",message);button.disabled=false;$("button-label").textContent="Try again";button.setAttribute("aria-label","Try verification again");post(expired?"reset":"error");}
+  async function api(path,body){
+    const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),credentials:"omit",signal:controller.signal});
+    if(!response.ok)throw Error(response.status===429?"Please wait a moment, then try again.":"Verification is unavailable. Please try again.");
+    return response.json();
+  }
+  function paint(next){
+    const reduced=card.dataset.reduced==="true"||matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const oldFill=getComputedStyle($("fill")).width,oldGlow=getComputedStyle($("glow")).transform;
+    fillAnimation?.cancel();glowAnimation?.cancel();
+    fillAnimation=$("fill").animate([{width:oldFill},{width:next+"%"}],{duration:reduced?0:180,fill:"forwards",easing:"linear"});
+    glowAnimation=$("glow").animate([{transform:oldGlow},{transform:"translateX("+(button.clientWidth*next/100)+"px)"}],{duration:reduced?0:180,fill:"forwards",easing:"linear"});
+    value=next;$("progress").setAttribute("aria-valuenow",String(Math.round(next)));
+    const step=Math.floor(next/25);if(down&&step>announced&&step<4){announced=step;$("announcement").textContent="Keep holding. "+step*25+" percent complete.";}
+  }
+  async function work(spec,run){
+    const enc=new TextEncoder();
+    for(let n=0;n<10000000;n++){
+      if(run!==generation)return;
+      const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(spec.nonce+":"+n)));
+      let bits=spec.bits,ok=true;
+      for(const byte of hash){if(bits>=8){if(byte!==0){ok=false;break}bits-=8}else{if(bits&&byte>>(8-bits)!==0)ok=false;break}}
+      if(ok){if(run===generation){proof=String(n);finish(run)}return;}
+      if(n%128===0)await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    throw Error("Preparation took too long. Please try again.");
+  }
+  async function finish(run){
+    if(run!==generation||!complete||!proof||redeeming)return;
+    redeeming=true;state("checking","Complete. You can let go whenever you're ready.");button.disabled=true;
+    try{
+      const result=await api("/api/redeem",{challenge:question.challenge,origin,proof,answer:"continue"});
+      if(run!==generation)return;
+      if(typeof result.response!=="string"||!Number.isInteger(result.expires))throw Error("Verification is unavailable. Please try again.");
+      stop();state("verified");$("instruction").textContent="Verification complete.";button.setAttribute("aria-label","Verification complete");$("announcement").textContent="Verification complete. You can release the button.";
+      post("success",result);
+      expiry=setTimeout(()=>fail("Verification expired. Please try again.",true),Math.max(0,result.expires*1000-Date.now()));
+    }catch(error){if(run===generation&&error.name!=="AbortError")fail(error.message);}
+  }
+  async function pulse(){
+    clearTimeout(timer);if(!question||complete)return;
+    if(inFlight){queued=true;return;}
+    const run=generation;inFlight=true;queued=false;
+    try{
+      const result=await api("/api/hold",{challenge:question.challenge,origin,down});
+      if(run!==generation)return;
+      if(!Number.isFinite(result.progress)||result.progress<0||result.progress>100||result.complete!==(result.progress===100))throw Error("Verification is unavailable. Please try again.");
+      paint(result.progress);
+      if(result.complete){complete=true;down=false;button.setAttribute("aria-pressed","false");state("checking","Complete. You can let go whenever you're ready.");finish(run);}
+      else if(!down&&value===0){state("ready");$("button-label").textContent="Press and hold";}
+    }catch(error){if(run===generation&&error.name!=="AbortError")fail(error.message);}
+    finally{
+      if(run===generation){inFlight=false;if(!complete&&question){if(queued){queued=false;pulse()}else if(down||value>0)timer=setTimeout(pulse,200);}}
+    }
+  }
+  function hold(pressed){
+    if(!question||complete||redeeming||pressed===down)return;
+    down=pressed;
+    if(pressed){state("holding");$("announcement").textContent="Keep holding until verification is complete.";}
+    else{state(value>0?"paused":"ready");$("button-label").textContent="Press and hold";$("announcement").textContent="Paused. Hold again to continue.";}
+    pulse();
+  }
+  function release(){pointer=null;heldKey=null;hold(false);}
+  async function load(){
+    const run=++generation;stop();controller=new AbortController();question=null;proof="";complete=false;redeeming=false;value=0;announced=0;
+    paint(0);post("reset");state("loading","Preparing verification…");button.disabled=true;button.setAttribute("aria-label","Press and hold");$("button-label").textContent="Press and hold";$("instruction").textContent="Press and hold the button.";$("announcement").textContent="";
+    try{
+      const result=await api("/api/challenge",config);if(run!==generation)return;
+      if(result.type!=="hold"||result.mode!=="visual")throw Error("Verification is unavailable. Please try again.");
+      question=result;button.disabled=false;state("ready");
+      expiry=setTimeout(()=>fail("Verification expired. Please try again.",true),Math.max(0,result.expires*1000-Date.now()));
+      work(result.pow,run).catch(error=>{if(run===generation&&error.name!=="AbortError")fail(error.message);});
+    }catch(error){if(run===generation&&error.name!=="AbortError")fail(error.message);}
+  }
+  button.addEventListener("pointerdown",event=>{
+    if(!event.isPrimary||event.button!==0||pointer!==null||heldKey!==null||!question||complete)return;
+    event.preventDefault();button.focus();pointer=event.pointerId;button.setPointerCapture(pointer);hold(true);
+  });
+  for(const name of ["pointerup","pointercancel","lostpointercapture"])button.addEventListener(name,event=>{if(event.pointerId===pointer)release();});
+  button.addEventListener("keydown",event=>{
+    if(![" ","Enter"].includes(event.key))return;event.preventDefault();
+    if(!event.repeat&&!question){load();return;}
+    if(!event.repeat&&heldKey===null&&pointer===null){heldKey=event.key;hold(true);}
+  });
+  button.addEventListener("keyup",event=>{if([" ","Enter"].includes(event.key)){event.preventDefault();if(event.key===heldKey)release();}});
+  button.addEventListener("click",()=>{if(!question)load();});
+  button.addEventListener("blur",release);window.addEventListener("blur",release);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)release();});
+  function cancel(){++generation;stop();question=null;button.disabled=true;post("cancel");}
+  $("back").addEventListener("click",cancel);
+  $("access").addEventListener("click",()=>{release();$("help").showModal();});
+  $("help-close").addEventListener("click",()=>$("help").close());
+  $("help").addEventListener("close",()=>$("access").focus());
+  $("reduce-motion").checked=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("reduce-motion").addEventListener("change",()=>{card.dataset.reduced=String($("reduce-motion").checked);paint(value);});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("help").open){event.preventDefault();cancel();}});
+  window.addEventListener("message",event=>{if(event.source===parent&&event.origin===origin&&event.data?.channel===channel&&event.data.action==="expired")fail("Verification expired. Please try again.",true);});
+  window.addEventListener("pagehide",()=>{++generation;stop();});
+  try{valid=!!channel&&channel.length<100&&new URL(origin).origin===origin&&["https:","http:"].includes(new URL(origin).protocol)&&parent!==window;}catch{}
+  if(!valid){button.disabled=true;state("error","Open this verification from your application.");return;}
+  $("account").textContent=(params.get("account")||"EpoCanvas").slice(0,80);
+  new ResizeObserver(()=>post("resize",{height:document.body.offsetHeight})).observe(document.body);
+  load();
+})();

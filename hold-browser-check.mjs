@@ -1,0 +1,109 @@
+import {mkdtemp,readFile,writeFile} from 'node:fs/promises';
+import {randomBytes,createHmac} from 'node:crypto';
+import {createServer} from 'node:http';
+import {spawn} from 'node:child_process';
+import {strict as assert} from 'node:assert';
+
+const root=new URL('../',import.meta.url);
+const out=await mkdtemp(new URL('evidence/hold-',root).pathname);
+const executable=process.env.ENTRY_EXECUTABLE||(await readFile(new URL('service.executable',root),'utf8')).trim();
+const api='http://127.0.0.1:18510',app='http://127.0.0.1:18511';
+const master=randomBytes(32);
+const secret=createHmac('sha256',createHmac('sha256',master).update('epocha-api-v1/demo-client').digest()).update('qa').digest('base64url');
+const key=createHmac('sha256',master).update('epocha-api-v1/secret').digest();
+await writeFile(out+'/config.json',JSON.stringify({master:master.toString('base64url'),base:api,demo_site:'qa',sites:[{site_key:'qa',secret_digest:createHmac('sha256',key).update(secret).digest('base64url'),origins:[app,api],types:['entry','hold'],levels:['easy']}]}),{mode:0o600});
+const fixture=createServer((req,res)=>{
+  if(req.url==='/init.js'){
+    res.setHeader('Content-Type','text/javascript');
+    res.end(`window.saved='';window.successes=0;window.expired=0;window.receivedAt=0;window.completedAt=0;addEventListener('message',e=>{if(e.origin==='${api}'&&e.data?.action==='success')receivedAt=performance.now()});window.opts={siteKey:'qa',onSuccess(r){saved=r;successes++;completedAt=performance.now()},onExpire(){saved='';expired++}};window.widget=EpoCHA.mountHold('#slot',opts);`);
+  }else{
+    res.setHeader('Content-Type','text/html');
+    res.end(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="${api}/widget.js" defer></script><script src="${api}/hold.js" defer></script><script src="/init.js" defer></script><body style="margin:0;padding:22px 17px"><div id="slot"></div></body></html>`);
+  }
+});
+await new Promise((resolve,reject)=>{fixture.once('error',reject);fixture.listen(18511,'127.0.0.1',resolve)});
+const child=spawn(executable,['-listen','127.0.0.1:18510','-config',out+'/config.json','-db',out+'/qa.db'],{stdio:['ignore','ignore','pipe']});
+let childLog='',ws,top,frame,serial=0;child.stderr.on('data',c=>childLog+=c);const pending=new Map(),results=[],errors=[];
+function cmd(method,params={}){return new Promise((resolve,reject)=>{const id=++serial;const timer=setTimeout(()=>{pending.delete(id);reject(Error(method+' timeout'))},15000);pending.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}))})}
+async function evaluate(expression,context=top){const r=await cmd('script.evaluate',{expression,target:{context},awaitPromise:true});if(r.type==='exception')throw Error(r.exceptionDetails.text);return r.result?.value}
+async function until(expression,ms=15000,context=top){const end=Date.now()+ms;while(Date.now()<end){if(await evaluate(expression,context))return;await new Promise(r=>setTimeout(r,50))}throw Error('condition: '+expression)}
+async function check(name,expression,context=top){assert.equal(await evaluate(expression,context),true,name);results.push(name)}
+async function click(selector='.epocha-entry'){const p=JSON.parse(await evaluate(`JSON.stringify((()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return{x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)}})())`));await cmd('input.performActions',{context:top,actions:[{type:'pointer',id:'mouse',parameters:{pointerType:'mouse'},actions:[{type:'pointerMove',x:p.x,y:p.y},{type:'pointerDown',button:0},{type:'pointerUp',button:0}]}]})}
+async function keypress(value){await cmd('input.performActions',{context:top,actions:[{type:'key',id:'keyboard',actions:[{type:'keyDown',value},{type:'keyUp',value}]}]})}
+async function screenshot(name){const r=await cmd('browsingContext.captureScreenshot',{context:top,origin:'viewport'});await writeFile(out+'/'+name+'.png',Buffer.from(r.data,'base64'))}
+async function fresh(){await cmd('browsingContext.navigate',{context:top,url:app,wait:'complete'});await until('!!window.widget')}
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+async function getFrame(){
+  for(let i=0;i<80;i++){
+    const tree=await cmd('browsingContext.getTree',{root:top});frame=tree.contexts[0].children?.find(c=>c.url.includes('/hold-frame'))?.context;
+    if(frame){try{if(await evaluate("!!document.getElementById('card')",frame))return;}catch{}}
+    await delay(50);
+  }
+  throw Error('hold frame missing');
+}
+async function ready(){await getFrame();await until("document.getElementById('card').dataset.state==='ready'",15000,frame);}
+async function open(){await fresh();await ready();}
+async function point(selector='#hold-button'){
+  const host=JSON.parse(await evaluate("JSON.stringify((()=>{const r=document.querySelector('iframe').getBoundingClientRect();return{x:r.x,y:r.y}})())"));
+  const p=JSON.parse(await evaluate(`JSON.stringify((()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})())`,frame));
+  return{x:Math.round(host.x+p.x),y:Math.round(host.y+p.y)};
+}
+async function press(type='mouse',selector='#hold-button'){
+  const p=await point(selector);await cmd('input.performActions',{context:top,actions:[{type:'pointer',id:type,parameters:{pointerType:type},actions:[{type:'pointerMove',...p},{type:'pointerDown',button:0}]}]});
+}
+async function release(type='mouse'){await cmd('input.performActions',{context:top,actions:[{type:'pointer',id:type,parameters:{pointerType:type},actions:[{type:'pointerUp',button:0}]}]});}
+async function holdKey(type,value=' '){await cmd('input.performActions',{context:top,actions:[{type:'key',id:'keyboard',actions:[{type,value}]}]});}
+async function progress(){return Number(await evaluate("document.getElementById('progress').getAttribute('aria-valuenow')",frame));}
+try{
+  let healthy=false;for(let i=0;i<100;i++){if(child.exitCode!==null)throw Error('isolated service failed');try{if((await fetch(api+'/healthz')).ok){healthy=true;break}}catch{}await delay(100)}assert(healthy);
+  ws=new WebSocket('ws://127.0.0.1:9223/session');await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true})});
+  ws.addEventListener('message',event=>{const p=JSON.parse(event.data);if(p.method==='log.entryAdded'&&p.params.level==='error')errors.push(p.params.text);const t=pending.get(p.id);if(t){pending.delete(p.id);clearTimeout(t.timer);p.type==='error'?t.reject(Error(p.error+': '+p.message)):t.resolve(p.result)}});
+  const session=await cmd('session.new',{capabilities:{alwaysMatch:{}}});({context:top}=await cmd('browsingContext.create',{type:'tab'}));
+  await cmd('session.subscribe',{events:['log.entryAdded'],contexts:[top]});
+  const trace=await cmd('script.addPreloadScript',{functionDeclaration:`()=>{window.holdTrace=[];window.pendingHolds=0;window.maxPendingHolds=0;const original=fetch;window.fetch=async(...args)=>{const hold=String(args[0])==='/api/hold';if(hold){pendingHolds++;maxPendingHolds=Math.max(maxPendingHolds,pendingHolds)}try{const r=await original(...args);if(hold){const data=await r.clone().json();holdTrace.push({at:performance.now(),down:JSON.parse(args[1].body).down,progress:data.progress})}return r}finally{if(hold)pendingHolds--}}}`});
+  await cmd('browsingContext.setViewport',{context:top,viewport:{width:1553,height:761},devicePixelRatio:1});await open();
+  await check('original mount and new mountHold coexist',"typeof EpoCHA.mount==='function'&&typeof EpoCHA.mountHold==='function'");
+  await check('reference card geometry',"(()=>{const r=document.getElementById('card').getBoundingClientRect();return r.width===440&&r.height===546})()",frame);
+  await check('reference typography and button dimensions',"(()=>{const b=document.getElementById('hold-button').getBoundingClientRect();return b.width===226&&b.height===40&&getComputedStyle(document.querySelector('h1')).fontSize==='24px'})()",frame);
+  await check('custom SVG brand and illustration loaded',"[...document.images].every(i=>i.complete&&i.naturalWidth>0)&&document.querySelector('.ec-brand').textContent==='EpoCanvas'",frame);
+  await screenshot('desktop-idle');await press();await delay(1700);const peak=await progress();assert(peak>10&&peak<100);await screenshot('desktop-holding');const beforeRelease=await progress();
+  await release();await delay(1000);const retreat=await progress();assert(retreat<beforeRelease,`release retreats: before=${beforeRelease}, after=${retreat}`);results.push('real pointer hold advances and early release retreats');await screenshot('desktop-paused');
+  await press();await until('successes===1');await delay(1100);await check('full progress stays complete while still held',"document.getElementById('card').dataset.state==='verified'&&document.getElementById('progress').getAttribute('aria-valuenow')==='100'",frame);await release();await delay(300);await check('late release does not repeat success',"successes===1&&widget.getResponse()===saved");
+  const samples=JSON.parse(await evaluate('JSON.stringify(holdTrace)',frame));await writeFile(out+'/progress.json',JSON.stringify(samples,null,2));
+  const rates=samples.slice(1).flatMap((s,i)=>{const p=samples[i],dt=(s.at-p.at)/1000;return s.down&&p.down&&s.progress<100&&s.progress>p.progress&&dt>.1?[(s.progress-p.progress)/dt]:[]});assert(rates.length>5&&Math.max(...rates)>Math.min(...rates)*1.4,'variable server speed');results.push('observed variable progression from real server');
+  await check('hold pulses are serialized',"maxPendingHolds===1",frame);await screenshot('desktop-success');
+  const response=await evaluate('saved');const verify=async s=>(await fetch(api+'/siteverify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret:s,response})})).json();
+  assert.equal((await verify('incorrect')).success,false);assert.equal((await verify(secret)).success,true);assert.equal((await verify(secret)).success,false);results.push('real siteverify, wrong secret nonconsumption, replay rejected');
+  for(const width of [375,320]){
+    await cmd('browsingContext.setViewport',{context:top,viewport:{width,height:667},devicePixelRatio:1});await open();
+    await check(width+' host fits viewport',"document.documentElement.scrollWidth<=innerWidth");await check(width+' frame fits viewport',"document.documentElement.scrollWidth<=innerWidth",frame);await screenshot(width+'-idle');
+  }
+  await evaluate("document.getElementById('hold-button').focus()",frame);await holdKey('keyDown');await delay(900);assert(await progress()>0);await holdKey('keyUp');await delay(600);results.push('Space release pauses');
+  await holdKey('keyDown','\uE007');await until('successes===1');await holdKey('keyUp','\uE007');results.push('Enter keyboard completion');
+  await evaluate('window.realNow=Date.now;Date.now=()=>realNow()+130000;window.expiredResult=widget.getResponse();Date.now=realNow');await check('SDK discards expired token',"expiredResult===''&&saved===''");await until("document.getElementById('card').dataset.state==='expired'",5000,frame);await screenshot('expired');
+  await press();await release();await ready();results.push('expired retry obtains new challenge');
+  await press();await delay(1000);await evaluate("document.getElementById('access').focus()",frame);await delay(800);await check('losing focus releases hold',"document.getElementById('hold-button').getAttribute('aria-pressed')==='false'",frame);await release();
+  await press('mouse','#access');await release();await check('accessibility dialog opens',"document.getElementById('help').open",frame);await screenshot('accessibility');
+  await evaluate("document.getElementById('reduce-motion').click();document.getElementById('help-close').click()",frame);await press();await delay(400);await check('user reduced motion stops rotation',"document.querySelector('.ec-indicator').getAnimations().length===0",frame);await release();
+  await open();await press('touch');await until('successes===1');await release('touch');results.push('touch pointer event completes real flow');
+  await open();await evaluate(`(()=>{const f=document.querySelector('iframe');window.oldFrame=f.contentWindow;window.oldChannel=new URL(f.src).searchParams.get('channel');window.postMessage({channel:oldChannel,action:'success',response:'forged',expires:Math.floor(Date.now()/1000)+120},location.origin);for(const [origin,channel] of [['https://wrong.example',oldChannel],[${JSON.stringify(api)},'wrong-channel']]){const ev=new MessageEvent('message',{origin,data:{channel,action:'success',response:'forged',expires:Math.floor(Date.now()/1000)+120}});Object.defineProperty(ev,'source',{value:f.contentWindow});dispatchEvent(ev)}})()`);await check('wrong message source origin and channel refused',"successes===0&&widget.getResponse()===''");
+  await press();await delay(500);await evaluate('widget.reset()');await cmd('input.releaseActions',{context:top});await ready();
+  await evaluate(`(()=>{const ev=new MessageEvent('message',{origin:${JSON.stringify(api)},data:{channel:oldChannel,action:'success',response:'stale',expires:Math.floor(Date.now()/1000)+120}});Object.defineProperty(ev,'source',{value:oldFrame});dispatchEvent(ev)})()`);await check('reset ignores previous frame and response',"successes===0&&widget.getResponse()===''");
+  await press();await delay(400);await evaluate('widget.destroy()');await cmd('input.releaseActions',{context:top});await delay(500);await check('destroy removes frame and prevents success',"!document.querySelector('iframe')&&widget.getResponse()===''&&successes===0");
+  await fresh();await evaluate("opts.siteKey='missing';widget.reset()");await getFrame();await until("document.getElementById('card').dataset.state==='error'",5000,frame);await check('rejected site never succeeds',"successes===0&&widget.getResponse()===''");await screenshot('error');await evaluate("opts.siteKey='qa';widget.reset()");await ready();
+  await press('mouse','#back');await release();await check('back cancels and clears iframe',"!document.querySelector('iframe')&&widget.getResponse()===''");
+  await cmd('script.removePreloadScript',{script:trace.script});
+  const latency=await cmd('script.addPreloadScript',{functionDeclaration:"()=>{const original=fetch;window.pendingHolds=0;window.maxPendingHolds=0;window.fetch=async(...args)=>{if(String(args[0])!=='/api/hold')return original(...args);pendingHolds++;maxPendingHolds=Math.max(maxPendingHolds,pendingHolds);try{await new Promise(r=>setTimeout(r,500));return await original(...args)}finally{pendingHolds--}}}"});
+  await open();await press();await delay(100);await release();await delay(1600);await check('release during in-flight pulse is queued without overlap',"maxPendingHolds===1&&document.getElementById('hold-button').getAttribute('aria-pressed')==='false'",frame);await until("document.getElementById('progress').getAttribute('aria-valuenow')==='0'",6000,frame);results.push('delayed early release returns to zero');await cmd('script.removePreloadScript',{script:latency.script});
+  const preview=process.env.PREVIEW_URL||api;
+  await cmd('browsingContext.setViewport',{context:top,viewport:{width:1553,height:761},devicePixelRatio:1});
+  await cmd('browsingContext.navigate',{context:top,url:preview+'/play/hold',wait:'complete'});await until("!!document.querySelector('iframe')");await ready();await screenshot('page-desktop-idle');
+  await press();await delay(2000);await screenshot('page-desktop-holding');await until("document.getElementById('card').dataset.state==='verified'",15000,frame);await delay(1100);await release();await click('#verify');await until("document.getElementById('result').textContent.startsWith('Verified by the server')");await screenshot('page-desktop-success');results.push('test page uses same iframe and real business verification');
+  await cmd('browsingContext.setViewport',{context:top,viewport:{width:375,height:667},devicePixelRatio:1});await cmd('browsingContext.navigate',{context:top,url:preview+'/play/hold',wait:'complete'});await until("!!document.querySelector('iframe')");await ready();await screenshot('page-mobile-idle');await check('public mobile no overflow',"document.documentElement.scrollWidth<=innerWidth");
+  assert.equal(errors.length,0,'browser console errors');
+  await writeFile(out+'/results.json',JSON.stringify({status:'PASS',checks:results.length,results,errors,browser:session.capabilities.browserName,version:session.capabilities.browserVersion,preview,not_run:['physical phone','screen reader hardware','human or AI resistance evaluation','reference dynamic timing measurement']},null,2));console.log(JSON.stringify({status:'PASS',checks:results.length,evidence:out}));
+}catch(error){let state;try{state=await evaluate("JSON.stringify({state:document.getElementById('card')?.dataset.state,pressed:document.getElementById('hold-button')?.getAttribute('aria-pressed'),trace:window.holdTrace,feedback:document.getElementById('feedback')?.textContent})",frame);await screenshot('failure')}catch{}await writeFile(out+'/failure.json',JSON.stringify({error:String(error),results,errors,state},null,2));console.error('Evidence: '+out);throw error}
+finally{
+  if(ws?.readyState===WebSocket.OPEN){try{if(top)await cmd('browsingContext.close',{context:top});await cmd('session.end')}finally{ws.close()}}
+  if(child.exitCode===null){child.kill('SIGTERM');await new Promise(r=>child.once('exit',r))}await new Promise(r=>fixture.close(r));await writeFile(out+'/service.log',childLog);
+}

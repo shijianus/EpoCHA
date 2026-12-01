@@ -43,7 +43,31 @@ R004 精修：默认条尺寸 315×76；方框收起 70ms、加载弧渐淡、�
 
 R005 加载细化：半圆蓝弧分段变速，另有半圆遮罩独立转动和淡出，取代 R004 的固定渐变；重新开始时从零相位播放。API 契约与上述时序边界不变。
 
-## 服务端
+## 第二题：EpoCanvas 变速长按
+
+`/play/hold` 与 `/play?type=hold` 使用同一可嵌入组件。加载 `/hold.js` 后调用；如同时使用第一题，先加载 `/widget.js` 再加载 `/hold.js`。扩展不替换原来的 `EpoCHA.mount`。
+
+```js
+const hold = EpoCHA.mountHold("#verification", {
+  siteKey: "my-app",
+  level: "easy",
+  accountLabel: "EpoCanvas",
+  onSuccess(response, info) {
+    // 将 response 交给业务服务端调用 /siteverify。
+  },
+  onExpire() {},
+  onCancel() {},
+  onError(code) {}
+});
+```
+
+实例提供 open/reset/getResponse/destroy。mount 后直接显示卡片，不另加入口弹窗。accountLabel 仅以文本展示，不参与身份判定。站点 types 必须允许 hold。应用 CSP 允许验证服务的 script-src/style-src/frame-src；可同时放置多个独立组件。
+
+按钮支持鼠标、触摸事件、空格和 Enter。心跳串行，每次采用服务器计算的变速进度，前端只平滑显示已经确认的数值；中途释放进度回退，满格锁定且自动兑换，继续按住或迟放不会撤销成功。辅助按钮提供键盘说明和减少动画，不要求声音或识图；这不等于已完成屏幕阅读器或行动障碍用户测试。reset/destroy、出错、过期、取消均清除当前凭证；来自旧 iframe、错误来源或错误 channel 的消息被拒。
+
+白卡、标题、控件位置按参考截图复刻，服务标志与扫描插图为自绘 SVG。无新增依赖、第三方在线字体、浏览器存储。静态截图未提供 Outlook 的动态时间参数，本实现不声称其速度曲线经过逐帧测量。后端 assurance 仍为 interaction-and-work，不因视觉复刻改变验证强度。
+
+## 服务端核验
 
 `POST /siteverify`，JSON 或表单编码：secret、response，可选 remoteip。remoteip 不作为信任或评分依据。正常结果示例：
 

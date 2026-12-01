@@ -62,6 +62,16 @@ func newHandler() http.Handler {
 		{"/app.css", "web/app.css", "text/css; charset=utf-8"},
 		{"/app.js", "web/app.js", "text/javascript; charset=utf-8"},
 		{"/icon.svg", "web/icon.svg", "image/svg+xml"},
+		{"/play/hold", "web/hold.html", "text/html; charset=utf-8"},
+		{"/hold-frame", "web/hold-frame.html", "text/html; charset=utf-8"},
+		{"/hold.js", "web/hold.js", "text/javascript; charset=utf-8"},
+		{"/hold-frame.js", "web/hold-frame.js", "text/javascript; charset=utf-8"},
+		{"/hold-page.js", "web/hold-page.js", "text/javascript; charset=utf-8"},
+		{"/hold.css", "web/hold.css", "text/css; charset=utf-8"},
+		{"/hold-host.css", "web/hold-host.css", "text/css; charset=utf-8"},
+		{"/hold-page.css", "web/hold-page.css", "text/css; charset=utf-8"},
+		{"/epocanvas-logo.svg", "web/epocanvas-logo.svg", "image/svg+xml"},
+		{"/epocanvas-scan.svg", "web/epocanvas-scan.svg", "image/svg+xml"},
 	} {
 		b, err := assets.ReadFile(spec.file)
 		if err != nil {
@@ -72,7 +82,7 @@ func newHandler() http.Handler {
 	routes["/healthz"] = resource{[]byte("foundation-preview\n"), "text/plain; charset=utf-8"}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ancestors := "frame-ancestors 'none'"
-		if r.URL.Path == "/frame" {
+		if r.URL.Path == "/frame" || r.URL.Path == "/hold-frame" {
 			ancestors = "frame-ancestors https: http://localhost:* http://127.0.0.1:*"
 		}
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; "+ancestors)
@@ -91,7 +101,11 @@ func newHandler() http.Handler {
 			w.WriteHeader(http.StatusMethodNotAllowed)
 			return
 		}
-		v, ok := routes[r.URL.Path]
+		path := r.URL.Path
+		if path == "/play" && r.URL.Query().Get("type") == "hold" {
+			path = "/play/hold"
+		}
+		v, ok := routes[path]
 		if !ok {
 			w.WriteHeader(http.StatusNotFound)
 			return

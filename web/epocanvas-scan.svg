@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="154" height="154" viewBox="0 0 154 154">
+<defs>
+ <linearGradient id="rim" x1="0" y1="0" x2="0.1" y2="1"><stop stop-color="#d1ec9b"/><stop offset=".17" stop-color="#94ce6c"/><stop offset=".57" stop-color="#b4e8d7"/><stop offset=".9" stop-color="#56c6b6"/><stop offset="1" stop-color="#258e86"/></linearGradient>
+ <linearGradient id="robot" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffabb0"/><stop offset=".28" stop-color="#ff8559"/><stop offset=".62" stop-color="#ffa53e"/><stop offset="1" stop-color="#ef5b72"/></linearGradient>
+ <linearGradient id="human" x1=".1" y1="0" x2=".7" y2="1"><stop stop-color="#b9bcc8"/><stop offset=".35" stop-color="#eaebee"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#f8f9fa"/></linearGradient>
+ <linearGradient id="beam"><stop stop-color="#1682b6"/><stop offset=".4" stop-color="#34b9e9"/><stop offset=".65" stop-color="#b3eeff"/><stop offset="1" stop-color="#32a8d4"/></linearGradient>
+ <radialGradient id="pink" cx=".3" cy=".2"><stop stop-color="#ffadf4"/><stop offset=".5" stop-color="#f45dc1"/><stop offset="1" stop-color="#b82d93"/></radialGradient>
+ <filter id="shadow" x="-35%" y="-25%" width="175%" height="175%"><feDropShadow dx="0" dy="3" stdDeviation="2.6" flood-color="#36424c" flood-opacity=".26"/></filter>
+ <filter id="smallShadow" x="-100%" y="-25%" width="300%" height="160%"><feDropShadow dx="0" dy="1.2" stdDeviation=".8" flood-color="#145e80" flood-opacity=".35"/></filter>
+ <clipPath id="robotClip"><path d="M57 29h20v48H57q-9 0-9-9V39q0-10 9-10ZM48 89h29v39H47q-9 0-9-9V99q0-10 10-10Z"/></clipPath>
+</defs>
+<g fill="none" stroke-linecap="round" filter="url(#shadow)">
+ <path stroke="url(#rim)" stroke-width="7" d="M51 11H24q-14 0-14 14v27M103 11h27q14 0 14 14v27M10 105v26q0 14 14 14h27M103 145h27q14 0 14-14v-26"/>
+ <path stroke="#fff" stroke-opacity=".54" stroke-width="1.3" d="M51 8H24Q7 8 7 25v26M103 8h27q17 0 17 17v26M8 105v26q0 12 8 15M104 143h26q12 0 12-12v-26"/>
+</g>
+<g filter="url(#shadow)">
+ <path fill="url(#human)" d="M77 29a24 24 0 0 1 0 48ZM77 89h26q13 0 13 12c0 17-18 28-39 28Z"/>
+ <path fill="none" stroke="#fff" stroke-opacity=".65" d="M79 30c13 1 23 11 22 24M79 91h24q11 0 11 10"/>
+ <path fill="#c76731" d="M43 51h8v6h-8z"/>
+ <circle cx="39" cy="54" r="4.7" fill="url(#pink)"/>
+ <path fill="url(#robot)" stroke="#ef9060" stroke-width=".8" d="M57 29h20v48H57q-9 0-9-9V39q0-10 9-10ZM48 89h29v39H47q-9 0-9-9V99q0-10 10-10Z"/>
+ <g clip-path="url(#robotClip)" fill="none" stroke-linecap="round">
+  <path stroke="#f263a2" stroke-width="1.1" d="m48 37 12 3 5-7 7 5 7-2M46 62l12 1 4 8 14-2M42 110h9l4 7 8-6 14 9M45 90l13 9 8-5 12 3M48 126v-28h27"/>
+  <path stroke="#ffca45" stroke-width="1.6" d="m49 32 3 3m11 7 5 2m-17 29 4-4m16-9 3 5M40 96l6 2m11-6 4 3m8 10 4-3m-28 18 4 3m13-5 4 4"/>
+  <path stroke="#ffd8ac" stroke-width=".8" d="M53 74q-3 0-3-5V40q0-8 7-8h19M42 121V99q0-7 6-7h27"/>
+ </g>
+ <rect x="56" y="47" width="24" height="15" rx="6" fill="#f9beca" stroke="#ed719c"/>
+ <rect x="58" y="49" width="22" height="10" rx="4" fill="#faeffb"/>
+ <path stroke="#67558d" stroke-width="2.6" stroke-linecap="round" d="M62 52v4m6-4v4m6-4v4"/>
+ <g fill="#ffcb43"><circle cx="46" cy="96" r="1.7"/><circle cx="45" cy="121" r="1.7"/></g>
+</g>
+<rect x="74" y="8" width="6" height="140" rx="3" fill="url(#beam)" filter="url(#smallShadow)"/>
+<path d="M78 12v132" stroke="#b9f5ff" stroke-width=".7" opacity=".7"/>
+</svg>

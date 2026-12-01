@@ -1,5 +1,7 @@
 # EpoCHA · Foundation 01
 
+> **第二题 EpoCanvas 变速长按（R006）**：入口 `/play/hold`（别名 `/play?type=hold`），按住变速前进、中途松手回退、满格自动完成并锁定，不要求马上松手。独立 SDK 扩展 `/hold.js` 提供 `EpoCHA.mountHold`，复用真实 API。第一题的九个界面文件冻结并逐字节校验，`/play` 原样。详见 [第二题验收](docs/HOLD-ACCEPTANCE.md) 与 [接入说明](docs/API-INTEGRATION.md)。
+
 > **当前逐题重做，首先验收第一题。** `/play` 仅展示截图样式的横框：点击 → 加载环 → 服务端成功后勾选，无弹窗；外部 SDK 使用完全相同的组件。首页保留旧版素材与失败记录。详见 [R003](docs/DECISIONS.md) 和 [第一题验收](docs/ENTRY-ACCEPTANCE.md)。旧题库的通用选项形式已被用户否定，旧工程检查不等于需求验收。下文 Foundation 01 为历史记录。
 
 > **影片细节精修 R004**：原页面实测 315×76、16px 正文、方框收起、渐淡加载弧、400ms 绘制细绿勾。加载最短 800ms 且必须先得到真实 API 成功；减少动态偏好取消动画等待。见 [精修验收](docs/ENTRY-DETAIL-ACCEPTANCE.md)。

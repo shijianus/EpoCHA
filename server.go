@@ -55,6 +55,8 @@ func newHandler() http.Handler {
 		{"/materials", "web/bank.html", "text/html; charset=utf-8"},
 		{"/library.css", "web/library.css", "text/css; charset=utf-8"},
 		{"/library-stamp.svg", "web/library-stamp.svg", "image/svg+xml"},
+		{"/challenge-shell.css", "web/challenge-shell.css", "text/css; charset=utf-8"},
+		{"/epocanvas-print.svg", "web/epocanvas-print.svg", "image/svg+xml"},
 		{"/epocanvas-sail.svg", "web/epocanvas-sail.svg", "image/svg+xml"},
 		{"/play", "web/play.html", "text/html; charset=utf-8"},
 		{"/frame", "web/frame.html", "text/html; charset=utf-8"},

@@ -41,8 +41,14 @@ async function getFrame(){
   }
   throw Error('hold frame missing');
 }
-async function ready(){await getFrame();await until("document.getElementById('card').dataset.state==='ready'",15000,frame);}
-async function open(){await fresh();await ready();}
+async function ready(){if(!await evaluate("!!document.querySelector('dialog[open]')"))await enterQuestion();await getFrame();await until("document.getElementById('card').dataset.state==='ready'",15000,frame);}
+async function enterQuestion() {
+  await until("!!document.querySelector('.epocha-entry')");
+  assert(await evaluate("!document.querySelector('dialog[open],iframe')&&document.querySelector('.epocha-entry').getAttribute('aria-checked')==='false'"),'must start on original unchecked entry');
+  await click();
+  await until("!!document.querySelector('dialog[open] iframe')");
+}
+async function open(){await fresh();await enterQuestion();await ready();}
 async function point(selector='#hold-button'){
   const host=JSON.parse(await evaluate("JSON.stringify((()=>{const r=document.querySelector('iframe').getBoundingClientRect();return{x:r.x,y:r.y}})())"));
   const p=JSON.parse(await evaluate(`JSON.stringify((()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})())`,frame));
@@ -208,7 +214,10 @@ try{
   await cmd('session.subscribe',{events:['log.entryAdded'],contexts:[top]});
   const trace=await cmd('script.addPreloadScript',{functionDeclaration:`()=>{window.holdTrace=[];window.pendingHolds=0;window.maxPendingHolds=0;const original=fetch;window.fetch=async(...args)=>{const hold=String(args[0])==='/api/hold';if(hold){pendingHolds++;maxPendingHolds=Math.max(maxPendingHolds,pendingHolds)}try{const r=await original(...args);if(hold){const data=await r.clone().json();holdTrace.push({at:performance.now(),down:JSON.parse(args[1].body).down,progress:data.progress})}return r}finally{if(hold)pendingHolds--}}}`});
   await cmd('browsingContext.setViewport',{context:top,viewport:{width:1553,height:761},devicePixelRatio:1});await open();
-  await checkRetreat(false);await open();await checkRetreat(true);await open();
+  await click('.ec-dismiss');await check('close restores the unchecked original entry',"!document.querySelector('iframe, dialog[open]')&&document.activeElement.matches('.epocha-entry[aria-checked=false]')");
+  await keypress(' ');await ready();await keypress('\uE00C');await until("!document.querySelector('dialog[open]')");
+  await check('Escape returns without a result',"widget.getResponse()===''&&document.activeElement.matches('.epocha-entry[aria-checked=false]')");
+  await ready();await checkRetreat(false);await open();await checkRetreat(true);await open();
   const normalMotion=await recordFill('normal-motion');
   const jitterScript=await cmd('script.addPreloadScript',{functionDeclaration:`() => {
     const send=window.fetch;
@@ -226,7 +235,7 @@ try{
   requireSmooth('loopback',normalMotion);
   requireSmooth('variable latency',jitterMotion);
   for(const level of ['standard','enhanced']){
-    await fresh();await evaluate("opts.level='"+level+"';widget.reset()");await ready();
+    await fresh();await evaluate("widget.destroy();opts.level='"+level+"';widget=EpoCHA.mount('#slot',{...opts,type:'hold'})");await ready();
     requireSmooth(level,await recordFill(level+'-motion'));
   }
   const offline=await cmd('script.addPreloadScript',{functionDeclaration:`() => {
@@ -248,14 +257,18 @@ try{
   await open();
   await check('original mount and new mountHold coexist',"typeof EpoCHA.mount==='function'&&typeof EpoCHA.mountHold==='function'");
   await check('reference card geometry',"(()=>{const r=document.getElementById('card').getBoundingClientRect();return r.width<=400&&r.width>=340&&r.height<460})()",frame);
-  await check('reference typography and button dimensions',"(()=>{const b=document.getElementById('hold-button').getBoundingClientRect();return b.width>=220&&b.height>=40&&document.getElementById('access').getBoundingClientRect().bottom<b.top})()",frame);
+  await check('reference typography and button dimensions',"(()=>{const b=document.getElementById('hold-button').getBoundingClientRect();return b.width>=220&&b.height>=40&&document.getElementById('access').getBoundingClientRect().top>=b.bottom})()",frame);
   await check('custom SVG brand and illustration loaded',"document.images.length===2&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)&&document.querySelector('.ec-brand').alt==='EpoCanvas'&&document.getElementById('account').hidden",frame);
   await screenshot('desktop-idle');await press();await delay(1700);const peak=await progress();assert(peak>10&&peak<100);await check('partial blue fill preserves centered lettering', "(()=>{const fill=document.getElementById('fill');return getComputedStyle(fill).clipPath!=='none'&&getComputedStyle(fill).backgroundColor!=='rgba(0, 0, 0, 0)'&&getComputedStyle(document.getElementById('button-label')).visibility==='visible'&&fill.textContent.trim()==='Press and hold'})()",frame);await screenshot('desktop-holding');const beforeRelease=await progress();
   await release();await delay(1000);const retreat=await progress();assert(retreat<beforeRelease,`release retreats: before=${beforeRelease}, after=${retreat}`);results.push('real pointer hold advances and early release retreats');await screenshot('desktop-paused');
-  await press();await until("document.getElementById('card').dataset.state==='latched'",10000,frame);await check('full check only acknowledges the hold',"successes===0&&widget.getResponse()===''");await screenshot('latched');await until("document.getElementById('card').dataset.state==='checking'",3000,frame);await check('three dots during verification',"document.querySelectorAll('.ec-dots circle').length===3&&getComputedStyle(document.querySelector('.ec-dots')).display!=='none'",frame);await screenshot('checking');await until('successes===1');await delay(1100);await check('full progress stays complete while still held',"document.getElementById('card').dataset.state==='verified'&&document.getElementById('progress').getAttribute('aria-valuenow')==='100'",frame);await release();await delay(300);await check('late release does not repeat success',"successes===1&&widget.getResponse()===saved");
-  const samples=JSON.parse(await evaluate('JSON.stringify(holdTrace)',frame));await writeFile(out+'/progress.json',JSON.stringify(samples,null,2));
+  await press();await until("document.getElementById('card').dataset.state==='latched'",10000,frame);await check('full check only acknowledges the hold',"successes===0&&widget.getResponse()===''");await screenshot('latched');await until("document.getElementById('card').dataset.state==='checking'",3000,frame);await check('three dots during verification',"document.querySelectorAll('.ec-dots circle').length===3&&getComputedStyle(document.querySelector('.ec-dots')).display!=='none'",frame);await screenshot('checking');const samples=JSON.parse(await evaluate('JSON.stringify(holdTrace)',frame));
+  await check('hold pulses are serialized',"maxPendingHolds===1",frame);
+  await until('successes===1');await delay(1100);
+  await check('returns checked and restores focus',"!document.querySelector('iframe, dialog[open]')&&document.activeElement.matches('.epocha-entry[aria-checked=true]')");
+  await release();await delay(300);await check('late release does not repeat success',"successes===1&&widget.getResponse()===saved");
+  await writeFile(out+'/progress.json',JSON.stringify(samples,null,2));
   const rates=samples.slice(1).flatMap((s,i)=>{const p=samples[i],dt=(s.at-p.at)/1000;return s.down&&p.down&&s.progress<100&&s.progress>p.progress&&dt>.1?[(s.progress-p.progress)/dt]:[]});assert(rates.length>5&&Math.max(...rates)>Math.min(...rates)*1.2,'variable server speed');results.push('observed variable progression from real server');
-  await check('hold pulses are serialized',"maxPendingHolds===1",frame);await screenshot('desktop-success');
+  await screenshot('desktop-success');
   const response=await evaluate('saved');const verify=async s=>(await fetch(api+'/siteverify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret:s,response})})).json();
   assert.equal((await verify('incorrect')).success,false);assert.equal((await verify(secret)).success,true);assert.equal((await verify(secret)).success,false);results.push('real siteverify, wrong secret nonconsumption, replay rejected');
   for(const width of [375,320]){
@@ -264,8 +277,8 @@ try{
   }
   await evaluate("document.getElementById('hold-button').focus()",frame);await holdKey('keyDown');await delay(900);assert(await progress()>0);await holdKey('keyUp');await delay(600);results.push('Space release pauses');
   await holdKey('keyDown','\uE007');await until('successes===1');await holdKey('keyUp','\uE007');results.push('Enter keyboard completion');
-  await evaluate('window.realNow=Date.now;Date.now=()=>realNow()+130000;window.expiredResult=widget.getResponse();Date.now=realNow');await check('SDK discards expired token',"expiredResult===''&&saved===''");await until("document.getElementById('card').dataset.state==='expired'",5000,frame);await screenshot('expired');
-  await press();await release();await ready();results.push('expired retry obtains new challenge');
+  await evaluate('window.realNow=Date.now;Date.now=()=>realNow()+130000;window.expiredResult=widget.getResponse();Date.now=realNow');await check('SDK discards expired token',"expiredResult===''&&saved===''");await until("document.querySelector('.epocha-entry').dataset.state==='expired'");await screenshot('expired');
+  await ready();results.push('expired retry obtains new challenge');
   await press();await delay(1000);await evaluate("document.getElementById('access').focus()",frame);await delay(800);await check('losing focus releases hold',"document.getElementById('hold-button').getAttribute('aria-pressed')==='false'",frame);await release();
   await open();await press('mouse','#access');await release();await check('accessibility dialog opens',"document.getElementById('help').open",frame);await screenshot('accessibility');
   await evaluate("document.getElementById('reduce-motion').click();document.getElementById('help-close').click()",frame);await check('reduced motion uses static checking dots',"getComputedStyle(document.querySelector('.ec-dots circle')).animationName==='none'",frame);
@@ -275,7 +288,7 @@ try{
   await press();await delay(500);await evaluate('widget.reset()');await cmd('input.releaseActions',{context:top});await ready();
   await evaluate(`(()=>{const ev=new MessageEvent('message',{origin:${JSON.stringify(api)},data:{channel:oldChannel,action:'success',response:'stale',expires:Math.floor(Date.now()/1000)+120}});Object.defineProperty(ev,'source',{value:oldFrame});dispatchEvent(ev)})()`);await check('reset ignores previous frame and response',"successes===0&&widget.getResponse()===''");
   await press();await delay(400);await evaluate('widget.destroy()');await cmd('input.releaseActions',{context:top});await delay(500);await check('destroy removes frame and prevents success',"!document.querySelector('iframe')&&widget.getResponse()===''&&successes===0");
-  await fresh();await evaluate("opts.siteKey='missing';widget.reset()");await getFrame();await until("document.getElementById('card').dataset.state==='error'",5000,frame);await check('rejected site never succeeds',"successes===0&&widget.getResponse()===''");await screenshot('error');await evaluate("opts.siteKey='qa';widget.reset()");await ready();
+  await fresh();await evaluate("opts.siteKey='missing';widget.reset()");await enterQuestion();await getFrame();await until("document.getElementById('card').dataset.state==='error'",5000,frame);await check('rejected site never succeeds',"successes===0&&widget.getResponse()===''");await screenshot('error');await evaluate("opts.siteKey='qa';widget.reset()");await ready();
   await press('mouse','#access');await release();await press('mouse','#back');await release();await check('back cancels and clears iframe',"!document.querySelector('iframe')&&widget.getResponse()===''");
   await cmd('script.removePreloadScript',{script:trace.script});
   // A denied redemption must clear the latched check and permit a fresh attempt.
@@ -322,8 +335,12 @@ try{
   await cmd('browsingContext.navigate',{context:top,url:api+'/play/hold',wait:'complete'});await ready();await watchBusiness();
   await press();await until("document.getElementById('hold-widget').dataset.verification==='failed'",7000);
   const stalledMs=await businessTime('failed');
-  assert(stalledMs>=5500);await release();
+  assert(stalledMs>=5500);await check('business timeout never checks the box',"!document.querySelector('dialog[open]')&&document.querySelector('.epocha-entry').getAttribute('aria-checked')==='false'");await release();
   await cmd('script.removePreloadScript',{script:stalled.script});
+  await open();await evaluate("opts.confirm=async()=>false");await press();
+  await until("document.querySelector('.epocha-entry').dataset.state==='error'");
+  await check('business rejection returns unchecked and retryable',"!document.querySelector('dialog[open],iframe')&&successes===0&&widget.getResponse()===''&&document.activeElement.matches('.epocha-entry[aria-checked=false]')");
+  await release();await evaluate("delete opts.confirm");await ready();await press();await until('successes===1');await release();
   const preview=process.env.PREVIEW_URL||api;
   for (const width of [1280, 320]) {
     await cmd('browsingContext.setViewport',{context:top,viewport:{width,height:800},devicePixelRatio:1});
@@ -337,13 +354,13 @@ try{
     const link='article a[href="'+dest+'"]';
     await evaluate("document.querySelector("+JSON.stringify(link)+").scrollIntoView({block:'center'})");await click(link);
     await until("location.pathname==="+JSON.stringify(dest));
-    if(width===320){await ready();await check('library opens branded hold widget',"document.querySelector('.ec-art').currentSrc.endsWith('/epocanvas-sail.svg')",frame);await checkRetreat(false);}
+    if(width===320){await ready();await check('library opens branded hold widget',"document.querySelector('.ec-art').currentSrc.endsWith('/epocanvas-print.svg')",frame);await checkRetreat(false);}
     else await until("!!document.querySelector('.epocha-entry')");
   }
   await cmd('browsingContext.setViewport',{context:top,viewport:{width:1553,height:761},devicePixelRatio:1});
-  await cmd('browsingContext.navigate',{context:top,url:preview+'/play/hold',wait:'complete'});await until("!!document.querySelector('iframe')");await ready();await screenshot('page-desktop-idle');
-  await press();await delay(2000);await screenshot('page-desktop-holding');await until("document.getElementById('card').dataset.state==='verified'",15000,frame);await delay(1100);await release();await until("document.getElementById('hold-widget').dataset.verification==='accepted'");await check('no branding or manual controls below the challenge',"!document.querySelector('footer,#verify')");await screenshot('page-desktop-success');results.push('test page uses same iframe and real business verification');
-  await cmd('browsingContext.setViewport',{context:top,viewport:{width:375,height:667},devicePixelRatio:1});await cmd('browsingContext.navigate',{context:top,url:preview+'/play/hold',wait:'complete'});await until("!!document.querySelector('iframe')");await ready();await screenshot('page-mobile-idle');await check('public mobile no overflow',"document.documentElement.scrollWidth<=innerWidth");
+  await cmd('browsingContext.navigate',{context:top,url:preview+'/play/hold',wait:'complete'});await ready();await screenshot('page-desktop-idle');
+  await press();await delay(2000);await screenshot('page-desktop-holding');await until("document.getElementById('card').dataset.state==='verified'",15000,frame);await delay(1100);await release();await until("document.getElementById('hold-widget').dataset.verification==='accepted'");await check('public result is a green check on the original entry',"!document.querySelector('iframe, dialog[open]')&&document.activeElement.matches('.epocha-entry[aria-checked=true]')");await screenshot('page-desktop-success');results.push('test page uses same iframe and real business verification');
+  await cmd('browsingContext.setViewport',{context:top,viewport:{width:375,height:667},devicePixelRatio:1});await cmd('browsingContext.navigate',{context:top,url:preview+'/play/hold',wait:'complete'});await ready();await screenshot('page-mobile-idle');await check('public mobile no overflow',"document.documentElement.scrollWidth<=innerWidth");
   await watchBusiness();
   requireSmooth('preview',await recordFill('preview-motion'));
   const acceptedMs=await businessTime('accepted');

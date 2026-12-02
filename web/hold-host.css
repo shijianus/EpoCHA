@@ -1,2 +1,17 @@
-.epocanvas-host { width: 400px; max-width: 100%; margin: 0 auto; }
-.epocanvas-frame { display: block; width: 100%; border: 0; background: transparent; color-scheme: light; }
+.epocanvas-host { margin-inline: auto; }
+.ec-question-dialog {
+  position: fixed; padding: 0; width: min(390px, calc(100vw - 24px));
+  max-width: none; max-height: calc(100dvh - 24px); overflow: auto;
+  border: 1px solid #bdd3ca; border-radius: 16px; background: #fffef9;
+  box-shadow: 0 18px 64px #12383842; color-scheme: light;
+}
+.ec-question-dialog:not([open]) { display: none; }
+.ec-question-dialog::backdrop { background: #12353272; }
+.ec-question-dialog .epocanvas-frame { display: block; width: 100%; border: 0; background: #fffef9; }
+.ec-dismiss {
+  appearance: none; position: absolute; z-index: 1; top: 6px; right: 6px; width: 44px; height: 44px;
+  padding: 13px; border: 0; background: transparent; color: white; border-radius: 10px; cursor: pointer;
+}
+.ec-dismiss:hover { background: #ffffff20; }
+.ec-dismiss:focus-visible { outline: 2px solid white; outline-offset: -5px; }
+.ec-dismiss svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }

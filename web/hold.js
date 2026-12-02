@@ -1,31 +1,176 @@
 "use strict";
-(()=>{
-  const base=new URL(document.currentScript.src).origin;
-  const css=document.createElement("link");css.rel="stylesheet";css.href=base+"/hold-host.css";document.head.append(css);
-  const api=window.EpoCHA||(window.EpoCHA={});
-  api.mountHold=function(container,options={}){
-    if(typeof container==="string")container=document.querySelector(container);
-    if(!(container instanceof HTMLElement)||typeof options.siteKey!=="string"||!options.siteKey||options.siteKey.length>80)throw new TypeError("EpoCHA requires a container and siteKey");
-    const root=document.createElement("div");root.className="epocanvas-host";container.append(root);
-    let frame=null,channel="",response="",expires=0,timer=0,destroyed=false;
-    function discard(){clearTimeout(timer);timer=0;response="";expires=0;channel="";frame?.remove();frame=null}
-    function open(){
-      if(destroyed)return;discard();options.onExpire?.();if(destroyed)return;
-      channel="epocanvas-"+crypto.randomUUID();frame=document.createElement("iframe");frame.className="epocanvas-frame";frame.title="EpoCanvas press and hold verification";frame.referrerPolicy="origin";frame.height="374";
-      const url=new URL(base+"/hold-frame");url.search=new URLSearchParams({site:options.siteKey,origin:location.origin,channel,level:options.level||"easy",account:String(options.accountLabel||"").slice(0,80)});frame.src=url.href;root.append(frame);
+(() => {
+  const base = new URL(document.currentScript.src).origin;
+  for (const path of ["/embed.css", "/hold-host.css"]) {
+    if ([...document.querySelectorAll('link[rel="stylesheet"]')].some(link => link.href === base + path)) continue;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = base + path;
+    document.head.append(link);
+  }
+
+  // Each question owns its frame. The checkbox, focus and result lifecycle
+  // belong to the host, so every question returns to the original entry.
+  function mountQuestion(container, options, framePath) {
+    if (typeof container === "string") container = document.querySelector(container);
+    if (!(container instanceof HTMLElement) || typeof options.siteKey !== "string" ||
+        !options.siteKey || options.siteKey.length > 80) throw new TypeError("EpoCHA requires a container and siteKey");
+    const root = document.createElement("div");
+    root.className = "epocha-embed epocanvas-host";
+    const entry = document.createElement("button");
+    entry.type = "button";
+    entry.className = "epocha-entry";
+    entry.setAttribute("role", "checkbox");
+    entry.setAttribute("aria-haspopup", "dialog");
+    entry.innerHTML = '<span class="epocha-box" aria-hidden="true"><span class="epocha-checkbox"></span><span class="epocha-spinner"><span class="epocha-spinner-arc"><span class="epocha-spinner-cover"></span></span></span><svg class="epocha-tick" viewBox="0 0 32 32" focusable="false"><path d="M3 17 L12 26 L29 7" pathLength="1"/></svg></span><span class="epocha-entry-label" lang="en">I\'m not a robot</span><span class="epocha-brand" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path fill="#4d90fe" d="M16 1H4l4 4A15 15 0 0 0 1 17h8a7 7 0 0 1 7-8z"/><path fill="#1c3aa9" d="M16 1a15 15 0 0 1 11 5l4-4v15H16l5-5a7 7 0 0 0-5-3z"/><path fill="#b8b8b8" d="M1 17h15l-5 5a7 7 0 0 0 11-2l6 6A15 15 0 0 1 5 27l-4 4z"/></svg><small>EpoCHA</small></span>';
+    const status = document.createElement("span");
+    status.className = "epocha-status";
+    status.setAttribute("role", "status");
+    status.id = "ec-status-" + crypto.randomUUID();
+    entry.setAttribute("aria-describedby", status.id);
+    const dialog = document.createElement("dialog");
+    dialog.className = "ec-question-dialog";
+    dialog.id = "ec-dialog-" + crypto.randomUUID();
+    dialog.setAttribute("aria-label", "EpoCanvas human verification");
+    entry.setAttribute("aria-controls", dialog.id);
+    const dismiss = document.createElement("button");
+    dismiss.type = "button";
+    dismiss.className = "ec-dismiss";
+    dismiss.setAttribute("aria-label", "Close verification");
+    dismiss.innerHTML = '<svg aria-hidden="true" viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg>';
+    dialog.append(dismiss);
+    root.append(entry, status, dialog);
+    container.append(root);
+
+    let frame, channel, response = "", expires = 0, timer, controller, destroyed = false, confirming = false;
+    function state(value, text = "") {
+      entry.dataset.state = value;
+      entry.setAttribute("aria-checked", String(value === "verified"));
+      entry.setAttribute("aria-expanded", String(dialog.open));
+      entry.setAttribute("aria-busy", String(value === "loading"));
+      entry.setAttribute("aria-disabled", String(value === "loading" || value === "verified"));
+      status.classList.toggle("epocha-status-visible", value === "error" || value === "expired");
+      status.textContent = text;
     }
-    function expire(){response="";expires=0;clearTimeout(timer);frame?.contentWindow?.postMessage({channel,action:"expired"},base);options.onExpire?.()}
-    function receive(event){
-      if(destroyed||!frame||event.source!==frame.contentWindow||event.origin!==base||event.data?.channel!==channel)return;
-      const data=event.data;
-      if(data.action==="resize"&&Number.isFinite(data.height)){frame.height=String(Math.min(1600,Math.max(240,Math.ceil(data.height))));return}
-      if(data.action==="cancel"){discard();options.onExpire?.();options.onCancel?.();return}
-      if(data.action==="reset"){response="";expires=0;clearTimeout(timer);options.onExpire?.();return}
-      if(data.action==="error"){response="";expires=0;clearTimeout(timer);options.onExpire?.();options.onError?.("verification-unavailable");return}
-      if(data.action!=="success"||response||typeof data.response!=="string"||data.response.length<1||data.response.length>2048||!Number.isInteger(data.expires)||data.expires*1000<=Date.now()||data.expires*1000>Date.now()+180000)return;
-      response=data.response;expires=data.expires*1000;timer=setTimeout(expire,expires-Date.now());options.onSuccess?.(response,{expires:data.expires,assurance:data.assurance,deadlineAt:data.deadlineAt});
+    function close() {
+      controller?.abort();
+      controller = null;
+      clearTimeout(timer);
+      confirming = false;
+      channel = null;
+      frame?.remove();
+      frame = null;
+      if (dialog.open) {
+        dialog.close();
+        entry.focus({preventScroll:true});
+      }
     }
-    window.addEventListener("message",receive);open();
-    return {open,reset:open,getResponse(){if(destroyed)return "";if(response&&Date.now()>=expires)expire();return response},destroy(){if(destroyed)return;destroyed=true;discard();window.removeEventListener("message",receive);root.remove()}};
-  };
+    function reset() {
+      if (destroyed) return;
+      close();
+      response = "";
+      expires = 0;
+      state("idle");
+      options.onExpire?.();
+    }
+    function cancel() {
+      reset();
+      options.onCancel?.();
+    }
+    function expire() {
+      reset();
+      state("expired", "Verification expired. Click to try again.");
+    }
+    function fail(code) {
+      reset();
+      state("error", "Couldn't confirm verification. Click to try again.");
+      options.onError?.(code);
+    }
+    function open() {
+      if (destroyed || dialog.open || (response && Date.now() < expires)) return;
+      reset();
+      if (destroyed) return;
+      channel = crypto.randomUUID();
+      controller = new AbortController();
+      frame = document.createElement("iframe");
+      frame.className = "epocanvas-frame";
+      frame.title = "Human verification challenge";
+      frame.referrerPolicy = "origin";
+      frame.height = "385";
+      const url = new URL(base + framePath);
+      url.search = new URLSearchParams({site:options.siteKey, origin:location.origin, channel,
+        level:options.level || "easy", account:String(options.accountLabel || "").slice(0, 80)});
+      frame.src = url.href;
+      dialog.append(frame);
+      dialog.showModal();
+      state("loading", "Complete the verification in the dialog.");
+      timer = setTimeout(() => fail("verification-unavailable"), 180000);
+    }
+    function matches(event) {
+      return frame && event.origin === base && event.source === frame.contentWindow && event.data?.channel === channel;
+    }
+    async function confirm(data) {
+      if (confirming || !Number.isSafeInteger(data.deadlineAt) || typeof data.response !== "string" ||
+          !data.response || data.response.length > 2048 || !Number.isSafeInteger(data.expires) ||
+          data.expires*1000 <= Date.now() || data.expires*1000 > Date.now()+180000) return;
+      confirming = true;
+      const run = channel;
+      const remaining = () => data.deadlineAt - (performance.timeOrigin + performance.now());
+      const info = {expires:data.expires, assurance:data.assurance, deadlineAt:data.deadlineAt};
+      clearTimeout(timer);
+      timer = setTimeout(() => fail("confirmation-failed"), Math.max(0, Math.min(6000, remaining())));
+      try {
+        if (options.confirm && await options.confirm(data.response, info, controller.signal) !== true) throw Error();
+      } catch {
+        if (channel === run) fail("confirmation-failed");
+        return;
+      }
+      if (channel !== run) return;
+      if (remaining() <= 0) { fail("confirmation-failed"); return; }
+      frame.contentWindow.postMessage({channel, action:"confirmed"}, base);
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (channel !== run) return;
+        if (Date.now() >= data.expires*1000) { expire(); return; }
+        if (remaining() <= 0) { fail("confirmation-failed"); return; }
+        close();
+        response = data.response;
+        expires = data.expires*1000;
+        state("verified", "Verification complete.");
+        timer = setTimeout(expire, Math.max(0, expires-Date.now()));
+        options.onSuccess?.(response, info);
+      }, Math.min(440, Math.max(0, remaining()-65)));
+    }
+    function receive(event) {
+      if (destroyed || !matches(event)) return;
+      const data = event.data;
+      if (data.action === "resize" && Number.isFinite(data.height)) {
+        frame.height = String(Math.min(1600, Math.max(240, Math.ceil(data.height) + 2)));
+      } else if (data.action === "cancel") cancel();
+      else if (data.action === "error") options.onError?.("verification-unavailable");
+      else if (data.action === "success") void confirm(data);
+    }
+    entry.addEventListener("click", open);
+    dismiss.addEventListener("click", cancel);
+    dialog.addEventListener("cancel", event => {event.preventDefault(); cancel();});
+    window.addEventListener("message", receive);
+    state("idle");
+    return {open, reset, getResponse() {
+      if (response && Date.now() >= expires) expire();
+      return response;
+    }, destroy() {
+      destroyed = true;
+      close();
+      response = "";
+      window.removeEventListener("message", receive);
+      root.remove();
+    }};
+  }
+
+  const api = window.EpoCHA || (window.EpoCHA = {});
+  api.mountHold = (container, options = {}) => mountQuestion(container, options, "/hold-frame");
+  const mount = api.mount;
+  if (mount) api.mount = (container, options = {}) =>
+    options.type === "hold" && (!options.mode || options.mode === "visual")
+      ? api.mountHold(container, options) : mount(container, options);
 })();

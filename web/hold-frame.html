@@ -5,18 +5,21 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>EpoCanvas verification</title>
   <link rel="stylesheet" href="/hold.css">
+  <link rel="stylesheet" href="/challenge-shell.css">
   <script src="/hold-frame.js" defer></script>
 </head>
 <body>
   <section class="ec-card" id="card" data-state="loading" aria-labelledby="heading">
-    <header>
-      <img class="ec-brand" src="/epocanvas-logo.svg" alt="EpoCanvas" width="140" height="28">
-      <button id="access" class="text-action" type="button" aria-haspopup="dialog">Help</button>
+    <header class="ec-panel-head">
+      <img class="ec-brand" src="/epocanvas-logo.svg#light" alt="EpoCanvas" width="140" height="28">
+      <h1 id="heading">Human verification</h1>
+      <p id="account" hidden></p>
     </header>
-    <p id="account" hidden></p>
-    <h1 id="heading">Let's prove you're human</h1>
-    <img class="ec-art" src="/epocanvas-sail.svg" height="168" width="216" alt="">
-    <p id="instruction">Press and hold until the bar is full.</p>
+    <div class="ec-panel-stage">
+      <img class="ec-art" src="/epocanvas-print.svg" height="160" width="240" alt="">
+    </div>
+    <div class="ec-panel-actions">
+      <p id="instruction">Press and hold until the bar is full.</p>
     <button id="hold-button" type="button" aria-pressed="false" aria-describedby="instruction" disabled>
       <span id="button-label">Press and hold</span>
       <span id="fill" aria-hidden="true">Press and hold</span>
@@ -25,6 +28,8 @@
     </button>
     <div class="sr" id="progress" role="progressbar" aria-label="Verification progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
     <p id="feedback" role="status">Preparing verification…</p>
+      <button id="access" class="text-action" type="button" aria-haspopup="dialog">Verification help</button>
+    </div>
     <p class="sr" id="announcement" role="status"></p>
     <dialog id="help" aria-labelledby="help-title">
       <h2 id="help-title">Verification help</h2>

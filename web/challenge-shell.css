@@ -1,0 +1,16 @@
+:root { --ec-ink:#163e3c; --ec-mint:#e1efe4; --ec-paper:#fffefa; --blue:#176d68; }
+body { padding:0; background:var(--ec-paper); color:var(--ec-ink); }
+.ec-card { max-width:none; padding:0; border:0; border-radius:0; box-shadow:none; background:var(--ec-paper); }
+.ec-panel-head { display:block; text-align:left; padding:16px 52px 17px 22px; border:0; background:linear-gradient(112deg,#13554f,#19736b); color:white; }
+.ec-panel-head .ec-brand { display:block; width:105px; height:auto; }
+.ec-panel-head h1 { margin:10px 0 0; font-size:clamp(20px,6vw,25px); line-height:1.22; letter-spacing:-.025em; }
+.ec-panel-head #account { color:#def3eb; margin:4px 0 0; }
+.ec-panel-stage { margin:12px 12px 0; border:1px solid #cadfce; border-radius:7px; display:grid; place-items:center;
+ background-color:var(--ec-mint); background-image:radial-gradient(#79a79a55 .7px,transparent .9px); background-size:6px 6px; }
+.ec-panel-stage .ec-art { margin:4px auto; width:min(220px,78%); height:auto; }
+.ec-panel-actions { padding:13px 18px 10px; }
+.ec-panel-actions #instruction { color:var(--ec-ink); margin:0 0 12px; font-size:15px; font-weight:550; }
+.ec-panel-actions .text-action { display:block; margin:4px auto 0; color:#486a63; min-height:40px; text-decoration:underline; text-underline-offset:3px; }
+.ec-panel-actions #hold-button { width:min(242px,100%); }
+[data-state="verified"] .ec-panel-stage { background-color:#d9efdc; }
+@media (forced-colors:active) { .ec-panel-head,.ec-panel-stage { border:1px solid CanvasText; } .ec-panel-head .ec-brand { filter:none; } }

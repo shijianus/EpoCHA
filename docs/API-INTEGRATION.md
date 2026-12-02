@@ -45,7 +45,7 @@ R005 加载细化：半圆蓝弧分段变速，另有半圆遮罩独立转动和
 
 ## 第二题：EpoCanvas 变速长按
 
-`/play/hold` 与 `/play?type=hold` 使用同一可嵌入组件。加载 `/hold.js` 后调用；如同时使用第一题，先加载 `/widget.js` 再加载 `/hold.js`。扩展不替换原来的 `EpoCHA.mount`。
+`/play/hold` 与 `/play?type=hold` 使用同一可嵌入组件。加载 `/hold.js` 后调用；如同时使用第一题，先加载 `/widget.js` 再加载 `/hold.js`。两个脚本按此顺序加载后，也可使用 `EpoCHA.mount(container, {siteKey, type:"hold"})`。
 
 ```js
 const hold = EpoCHA.mountHold("#verification", {
@@ -61,11 +61,11 @@ const hold = EpoCHA.mountHold("#verification", {
 });
 ```
 
-实例提供 open/reset/getResponse/destroy。mount 后直接显示卡片，不另加入口弹窗。accountLabel 仅以文本展示，不参与身份判定。站点 types 必须允许 hold。应用 CSP 允许验证服务的 script-src/style-src/frame-src；可同时放置多个独立组件。
+实例提供 open/reset/getResponse/destroy。挂载后初始显示未勾选横框。点击、空格、Enter 或实例 open() 均可打开题目窗，reset() 回到未勾选入口。关闭和成功都将焦点送回触发处。accountLabel 仅以文本展示，不参与身份判定。站点 types 必须允许 hold。应用 CSP 允许验证服务的 script-src/style-src/frame-src；可同时放置多个独立组件。
 
 按钮支持鼠标、触摸事件、空格和 Enter。蓝条从按下的时刻开始，沿浏览器自带的动画时间线连续变速。easy、standard、enhanced 三档的整段行程分别为 2850、3450、4000 毫秒。中途松手立即从可见边缘匀速回退，每秒移动 32 个百分点，直到归零；再次按住从剩余位置继续。满格时即可松手。Help 中的减少动态选项使用等时匀速填充。服务端独立核对长按记录后才签发凭证。一次连续按住共用 5650 毫秒的反馈期限，超时可重试。公测页把业务核验也算在这个期限内。回调参数 info.deadlineAt 是同一期限的 Unix 毫秒时间戳，外站可以按自身业务需要处理。reset/destroy、出错、过期、取消均清除当前凭证；来自旧 iframe、错误来源或错误 channel 的消息被拒。
 
-第二题使用EpoCanvas 矢量字标与原创折纸帆船插画。按住时蓝色填充从左推进，满格的短勾表示可以松手，接着三点表示核验中。服务端成功后才触发 onSuccess。默认页面自动调用一次业务核验。只有接入方显式填写 accountLabel 时才展示账号文字。右上角 Help 提供辅助设置和取消。速度按服务器环境参数变化，影片的视觉时序见 DECISIONS R007。
+统一弹窗使用青绿标题、浅薄荷题面和白色操作区。第二题采用原创指纹与电路线插画。按住时填充从左推进，满格的短勾表示可以松手，接着三点表示核验中。默认页面通过可选的 async confirm(response, info, signal) 提交一次业务核验。只有明确返回 true 才显示弹窗内的成功提示并回到入口画勾，随后触发 onSuccess。若接入方用 confirm 消费凭证，onSuccess 应使用已有的业务结果。未配置 confirm 时，组件在服务端签发凭证后反馈成功，业务方仍需核验凭证。只有接入方显式填写 accountLabel 时才展示账号文字。右上角关闭按钮返回原入口。下方 Verification help 提供键盘说明和减少动态设置。速度按服务器环境参数变化，影片的视觉时序见 DECISIONS R007。
 
 ## 服务端核验
 

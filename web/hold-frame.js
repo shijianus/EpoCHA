@@ -135,10 +135,8 @@
     if (performance.now() >= deadline) { fail(timeoutMessage); return; }
     const deadlineAt = Math.round(performance.timeOrigin + deadline);
     stop();
-    state("verified");
-    $("instruction").textContent="Verification complete.";
-    button.setAttribute("aria-label","Verification complete");
-    $("announcement").textContent="Verification complete.";
+    state("checking");
+    $("instruction").textContent="Checking…";
     post("success",{...result,deadlineAt});
     expiry=setTimeout(()=>fail("Verification expired.",true),remaining);
   }
@@ -232,13 +230,22 @@
   });
   motionPreference.addEventListener("change",updateMotion);
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("help").open){event.preventDefault();cancel();}});
-  window.addEventListener("message",event=>{if(event.source===parent&&event.origin===origin&&event.data?.channel===channel&&event.data.action==="expired")fail("Verification expired. Please try again.",true);});
+  window.addEventListener("message", event => {
+    if (event.source !== parent || event.origin !== origin || event.data?.channel !== channel) return;
+    if (event.data.action === "confirmed" && complete && redeeming) {
+      clearTimeout(dotsTimer);
+      state("verified");
+      $("instruction").textContent = "Verification complete.";
+      button.setAttribute("aria-label","Verification complete");
+      $("announcement").textContent = "Verification complete.";
+    }
+  });
   window.addEventListener("pagehide",()=>{++generation;stop();});
   try{valid=!!channel&&channel.length<100&&new URL(origin).origin===origin&&["https:","http:"].includes(new URL(origin).protocol)&&parent!==window;}catch{}
   if(!valid){button.disabled=true;state("error","Open this verification from your application.");return;}
   const accountLabel=(params.get("account")||"").trim().slice(0,80);
   $("account").textContent=accountLabel;
   $("account").hidden=!accountLabel;
-  new ResizeObserver(()=>post("resize",{height:document.body.offsetHeight})).observe(document.body);
+  new ResizeObserver(()=>post("resize",{height:document.body.getBoundingClientRect().height})).observe(document.body);
   load();
 })();

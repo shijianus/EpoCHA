@@ -8,70 +8,46 @@
   const motionPreference=matchMedia("(prefers-reduced-motion: reduce)");
   const reduceMotion=()=>card.dataset.reduced==="true"||motionPreference.matches;
   const fill = $("fill");
-  const nominalRate = {easy:25,standard:18,enhanced:13}[config.level] || 25;
-  const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
-  let displayed = 0, rate = nominalRate, velocity = nominalRate;
-  let frameId = 0, lastFrame = 0, anchorTime = 0, anchorValue = 0;
-  let lastSample = null, inputVersion = 0;
+  let motion, fullTimer = 0, duration = 0, elapsed = 0, segmentStart = 0;
+  let serverFull = false, deadline = 0, deadlineTimer = 0;
+  const timeLimit = 5650;
+  const timeoutMessage = "Verification timed out. Please try again.";
 
-  function draw(position) {
-    displayed = position;
-    fill.style.setProperty("--remaining", (100 - position) + "%");
+  function positionAt(now) {
+    const change = (now - segmentStart) * (down ? 1 : -1.35);
+    return Math.max(0, Math.min(duration, elapsed + change));
   }
 
-  function animate(now) {
-    frameId = 0;
-    if (reduceMotion()) { draw(value); return; }
-    const seconds = clamp((now - lastFrame) / 1000, 0, .08);
-    lastFrame = now;
-    const age = Math.max(0, (now - anchorTime) / 1000);
-    if (down) {
-      // The server treats a heartbeat gap over 1.5s as a disconnect.
-      if (age >= 1.5) return;
-      const target = anchorValue + age * rate;
-      const requested = clamp(rate + (target - displayed) * 3, nominalRate * .28, nominalRate * 1.85);
-      velocity += (requested - velocity) * -Math.expm1(-seconds / .11);
-      // Ease into the last few percent until the server confirms completion.
-      const edge = clamp((100 - displayed) / 4, 0, 1);
-      draw(Math.min(99.99, displayed + velocity * edge * seconds));
-    } else {
-      draw(Math.max(0, displayed - 32 * seconds));
-      if (displayed === 0) return;
-    }
-    frameId = requestAnimationFrame(animate);
-  }
-
+  // Anchor the browser animation to the input timestamp. Network replies only
+  // confirm the hold and never change the speed or position of the blue edge.
   function startMotion() {
-    if (reduceMotion()) { draw(value); return; }
-    if (frameId || (!down && displayed === 0)) return;
-    lastFrame = performance.now();
-    frameId = requestAnimationFrame(animate);
-  }
-
-  function observeProgress(next, started, version) {
-    const received = performance.now();
-    // Approximate when the server measured this sample, between send and receipt.
-    const measured = (started + received) / 2;
-    if (down && version === inputVersion) {
-      if (lastSample && next > lastSample.value) {
-        const elapsed = (measured - lastSample.time) / 1000;
-        if (elapsed > .04 && elapsed < 1.5) {
-          rate = clamp((next - lastSample.value) / elapsed, nominalRate * .5, nominalRate * 1.55);
-        }
-      }
-      lastSample = {value:next, time:measured};
-      anchorTime = measured;
-      anchorValue = next;
+    motion?.cancel();
+    clearTimeout(fullTimer);
+    if (!duration || (!down && !elapsed)) return;
+    const steps = reduceMotion() ? 1 : 32;
+    const frames = Array.from({length: steps + 1}, (_, i) => {
+      const u = i / steps;
+      const fraction = steps === 1 ? u : u - 0.30 * Math.sin(2 * Math.PI * u) / (2 * Math.PI);
+      return {offset: u, clipPath: "inset(0 " + 100 * (1 - fraction) + "% 0 0)"};
+    });
+    const effect = new KeyframeEffect(fill, frames, {duration, fill: "both"});
+    motion = new Animation(effect, document.timeline);
+    motion.playbackRate = down ? 1 : -1.35;
+    motion.startTime = segmentStart - elapsed / motion.playbackRate;
+    if (down) {
+      const run = generation;
+      fullTimer = setTimeout(() => {
+        if (run === generation && down) latch(run);
+      }, Math.max(0, Math.ceil(segmentStart + duration - elapsed - performance.now())));
     }
-    if (next === 100 || reduceMotion()) draw(next);
-    else startMotion();
   }
   const post=(action,data={})=>{if(valid)parent.postMessage({channel,action,...data},origin);};
   function state(s,message="") {card.dataset.state=s;$("feedback").textContent=message;button.setAttribute("aria-pressed",String(down));}
   function stop(){
-    cancelAnimationFrame(frameId);
-    frameId=0;
-    lastSample=null;
+    clearTimeout(fullTimer);
+    motion?.cancel();
+    clearTimeout(deadlineTimer);
+    deadline=0;
     clearTimeout(timer);
     clearTimeout(expiry);
     clearTimeout(dotsTimer);
@@ -84,7 +60,6 @@
     ++generation;
     stop();
     question=null;
-    draw(0);
     report(0);
     state(expired?"expired":"error",message);
     $("instruction").textContent="Please try again.";
@@ -115,13 +90,13 @@
     throw Error("Preparation took too long. Please try again.");
   }
   function latch(run){
-    cancelAnimationFrame(frameId);
-    frameId=0;
+    clearTimeout(fullTimer);
+    motion?.cancel();
     complete=true;
     down=false;
     button.disabled=true;
-    const tickDuration=reduceMotion()?0:700;
-    const dotsDuration=reduceMotion()?0:480;
+    const tickDuration=reduceMotion()?0:400;
+    const dotsDuration=reduceMotion()?0:280;
     presentAfter=performance.now()+tickDuration+dotsDuration;
     $("instruction").textContent="You can release the button.";
     state("latched");
@@ -133,23 +108,27 @@
       $("announcement").textContent="Checking verification.";
     },tickDuration);
     finish(run);
+    if (!serverFull) pulse();
   }
 
   function showResult(run,result){
     if(run!==generation)return;
     const remaining=result.expires*1000-Date.now();
     if(remaining<=0){fail("Verification expired.",true);return;}
+    if (performance.now() >= deadline) { fail(timeoutMessage); return; }
+    const deadlineAt = Math.round(performance.timeOrigin + deadline);
     stop();
     state("verified");
     $("instruction").textContent="Verification complete.";
     button.setAttribute("aria-label","Verification complete");
     $("announcement").textContent="Verification complete.";
-    post("success",result);
+    post("success",{...result,deadlineAt});
     expiry=setTimeout(()=>fail("Verification expired.",true),remaining);
   }
 
   async function finish(run){
-    if(run!==generation||!complete||!proof||redeeming)return;
+    if(run!==generation||!complete||!serverFull||!proof||redeeming)return;
+    if(performance.now()>=deadline){fail(timeoutMessage);return;}
     redeeming=true;
     try{
       const result=await api("/api/redeem",{challenge:question.challenge,origin,proof,answer:"continue"});
@@ -159,32 +138,33 @@
     }catch(error){if(run===generation&&error.name!=="AbortError")fail(error.message);}
   }
   async function pulse(){
-    clearTimeout(timer);if(!question||complete)return;
+    clearTimeout(timer);if(!question||serverFull)return;
     if(inFlight){queued=true;return;}
-    const run=generation, started=performance.now(), version=inputVersion;
+    const run=generation, finalSample=complete;
     inFlight=true;queued=false;
     try{
       const result=await api("/api/hold",{challenge:question.challenge,origin,down});
       if(run!==generation)return;
       if(!Number.isFinite(result.progress)||result.progress<0||result.progress>100||result.complete!==(result.progress===100))throw Error("Verification is unavailable. Please try again.");
       report(result.progress);
-      observeProgress(result.progress,started,version);
-      if(result.complete){latch(run);}
-      else if(!down&&value>0){state("paused");}
-      else if(!down&&value===0){state("ready");$("button-label").textContent="Press and hold";}
+      if(result.complete){serverFull=true;finish(run);}
+      else if(finalSample){fail("The server could not confirm the hold. Please try again.");}
+      else if(!down&&!complete){state(value>0?"paused":"ready");}
     }catch(error){if(run===generation&&error.name!=="AbortError")fail(error.message);}
     finally{
-      if(run===generation){inFlight=false;if(!complete&&question){if(queued){queued=false;pulse()}else if(down||value>0)timer=setTimeout(pulse,200);}}
+      if(run===generation){inFlight=false;if(!serverFull&&question){if(queued){queued=false;pulse()}else if(down||complete||value>0)timer=setTimeout(pulse,160);}}
     }
   }
   function hold(pressed){
     if(!question||complete||redeeming||pressed===down)return;
-    down=pressed;
-    inputVersion++;
-    lastSample=null;
-    anchorTime=performance.now();
-    anchorValue=displayed;
-    velocity=rate;
+    const now = performance.now();
+    elapsed = positionAt(now);
+    segmentStart = now;
+    if (down && elapsed === duration) { latch(generation); return; }
+    down = pressed;
+    clearTimeout(deadlineTimer);
+    deadline = pressed ? now + timeLimit : 0;
+    if (pressed) deadlineTimer = setTimeout(() => fail(timeoutMessage), timeLimit);
     startMotion();
     if(pressed){state("holding");$("announcement").textContent="Keep holding until verification is complete.";}
     else{state(value>0?"paused":"ready");$("button-label").textContent="Press and hold";$("announcement").textContent="Paused. Hold again to continue.";}
@@ -193,13 +173,17 @@
   function release(){pointer=null;heldKey=null;hold(false);}
   async function load(){
     const run=++generation;stop();controller=new AbortController();question=null;proof="";complete=false;redeeming=false;value=0;announced=0;
-    rate=nominalRate;draw(0);report(0);post("reset");state("loading","Preparing verification…");button.disabled=true;button.setAttribute("aria-label","Press and hold");$("button-label").textContent="Press and hold";$("instruction").textContent="Press and hold until the bar is full.";$("announcement").textContent="";
+    serverFull=false;elapsed=0;duration=0;segmentStart=performance.now();report(0);post("reset");state("loading","Preparing verification…");button.disabled=true;button.setAttribute("aria-label","Press and hold");$("button-label").textContent="Press and hold";$("instruction").textContent="Press and hold until the bar is full.";$("announcement").textContent="";
     try{
       const result=await api("/api/challenge",config);if(run!==generation)return;
       if(result.type!=="hold"||result.mode!=="visual")throw Error("Verification is unavailable. Please try again.");
-      question=result;button.disabled=false;state("ready");
+      if (!Number.isInteger(result.hold_ms) || result.hold_ms < 2800 || result.hold_ms > 4000) throw Error("Please refresh verification.");
+      duration=result.hold_ms;
+      question=result;
       expiry=setTimeout(()=>fail("Verification expired. Please try again.",true),Math.max(0,result.expires*1000-Date.now()));
-      work(result.pow,run).catch(error=>{if(run===generation&&error.name!=="AbortError")fail(error.message);});
+      await work(result.pow,run);
+      if(run!==generation)return;
+      button.disabled=false;state("ready");
     }catch(error){if(run===generation&&error.name!=="AbortError")fail(error.message);}
   }
   button.addEventListener("pointerdown",event=>{
@@ -222,7 +206,18 @@
   $("help-close").addEventListener("click",()=>$("help").close());
   $("help").addEventListener("close",()=>$("access").focus());
   $("reduce-motion").checked=motionPreference.matches;
-  $("reduce-motion").addEventListener("change",()=>{card.dataset.reduced=String($("reduce-motion").checked);if(!complete)startMotion();});
+  function updateMotion() {
+    if (!question || complete) return;
+    const now = performance.now();
+    elapsed = positionAt(now);
+    segmentStart = now;
+    startMotion();
+  }
+  $("reduce-motion").addEventListener("change",()=>{
+    card.dataset.reduced=String($("reduce-motion").checked);
+    updateMotion();
+  });
+  motionPreference.addEventListener("change",updateMotion);
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("help").open){event.preventDefault();cancel();}});
   window.addEventListener("message",event=>{if(event.source===parent&&event.origin===origin&&event.data?.channel===channel&&event.data.action==="expired")fail("Verification expired. Please try again.",true);});
   window.addEventListener("pagehide",()=>{++generation;stop();});

@@ -63,7 +63,7 @@ const hold = EpoCHA.mountHold("#verification", {
 
 实例提供 open/reset/getResponse/destroy。mount 后直接显示卡片，不另加入口弹窗。accountLabel 仅以文本展示，不参与身份判定。站点 types 必须允许 hold。应用 CSP 允许验证服务的 script-src/style-src/frame-src；可同时放置多个独立组件。
 
-按钮支持鼠标、触摸事件、空格和 Enter。持续按住时，蓝条按帧推进，服务端的进度样本校准移动速度。中途松手立即回退。服务端确认按满后锁定并自动兑换，可随时松手。连接中断时浏览器限制预测时长。Help 中的减少动画选项让蓝条直接显示确认值。reset/destroy、出错、过期、取消均清除当前凭证；来自旧 iframe、错误来源或错误 channel 的消息被拒。
+按钮支持鼠标、触摸事件、空格和 Enter。蓝条从按下的时刻开始，沿浏览器自带的动画时间线连续变速。easy、standard、enhanced 三档的整段行程分别为 2850、3450、4000 毫秒。中途松手立即回退，再次按住从当时的位置继续。满格时即可松手。Help 中的减少动态选项使用等时匀速填充。服务端独立核对长按记录后才签发凭证。一次连续按住共用 5650 毫秒的反馈期限，超时可重试。公测页把业务核验也算在这个期限内。回调参数 info.deadlineAt 是同一期限的 Unix 毫秒时间戳，外站可以按自身业务需要处理。reset/destroy、出错、过期、取消均清除当前凭证；来自旧 iframe、错误来源或错误 channel 的消息被拒。
 
 第二题使用完整的 EpoCanvas 矢量字标与扫描插图。按住时蓝色填充从左推进，满格的短勾表示可以松手，接着三点表示核验中。服务端成功后才触发 onSuccess。默认页面自动调用一次业务核验。只有接入方显式填写 accountLabel 时才展示账号文字。右上角 Help 提供辅助设置和取消。速度按服务器环境参数变化，影片的视觉时序见 DECISIONS R007。
 

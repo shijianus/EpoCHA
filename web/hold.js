@@ -23,7 +23,7 @@
       if(data.action==="reset"){response="";expires=0;clearTimeout(timer);options.onExpire?.();return}
       if(data.action==="error"){response="";expires=0;clearTimeout(timer);options.onExpire?.();options.onError?.("verification-unavailable");return}
       if(data.action!=="success"||response||typeof data.response!=="string"||data.response.length<1||data.response.length>2048||!Number.isInteger(data.expires)||data.expires*1000<=Date.now()||data.expires*1000>Date.now()+180000)return;
-      response=data.response;expires=data.expires*1000;timer=setTimeout(expire,expires-Date.now());options.onSuccess?.(response,{expires:data.expires,assurance:data.assurance});
+      response=data.response;expires=data.expires*1000;timer=setTimeout(expire,expires-Date.now());options.onSuccess?.(response,{expires:data.expires,assurance:data.assurance,deadlineAt:data.deadlineAt});
     }
     window.addEventListener("message",receive);open();
     return {open,reset:open,getResponse(){if(destroyed)return "";if(response&&Date.now()>=expires)expire();return response},destroy(){if(destroyed)return;destroyed=true;discard();window.removeEventListener("message",receive);root.remove()}};

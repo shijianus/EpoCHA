@@ -11,7 +11,7 @@ const api='http://127.0.0.1:18510',app='http://127.0.0.1:18511';
 const master=randomBytes(32);
 const secret=createHmac('sha256',createHmac('sha256',master).update('epocha-api-v1/demo-client').digest()).update('qa').digest('base64url');
 const key=createHmac('sha256',master).update('epocha-api-v1/secret').digest();
-await writeFile(out+'/config.json',JSON.stringify({master:master.toString('base64url'),base:api,demo_site:'qa',sites:[{site_key:'qa',secret_digest:createHmac('sha256',key).update(secret).digest('base64url'),origins:[app,api],types:['entry','hold'],levels:['easy']}]}),{mode:0o600});
+await writeFile(out+'/config.json',JSON.stringify({master:master.toString('base64url'),base:api,demo_site:'qa',sites:[{site_key:'qa',secret_digest:createHmac('sha256',key).update(secret).digest('base64url'),origins:[app,api],types:['entry','hold'],levels:['easy','standard','enhanced']}]}),{mode:0o600});
 const fixture=createServer((req,res)=>{
   if(req.url==='/init.js'){
     res.setHeader('Content-Type','text/javascript');
@@ -58,22 +58,37 @@ async function recordFill(name) {
   await evaluate(`(() => {
     const bar = document.getElementById("fill");
     const samples = [];
-    window.stopRecording = () => { cancelAnimationFrame(id); return JSON.stringify(samples); };
+    window.holdStart = 0;
+    window.firstTick = 0;
+    const card = document.getElementById('card');
+    const observer = new MutationObserver(() => {
+      if (card.dataset.state === 'latched' && !window.fullAt) window.fullAt = performance.now();
+    });
+    observer.observe(card, {attributes:true, attributeFilter:['data-state']});
+    document.getElementById('hold-button').addEventListener('pointerdown',()=>{window.holdStart=performance.now()},{once:true,capture:true});
+    window.stopRecording = () => { cancelAnimationFrame(id); observer.disconnect(); return JSON.stringify(samples); };
     function sample(t) {
       const parts = getComputedStyle(bar).clipPath.match(/-?[\\d.]+(?:px|%)/g);
       if (!parts) throw Error("Unreadable fill geometry");
       const right = parts[1] || parts[0];
       const fraction = right.endsWith("%") ? parseFloat(right)/100 : parseFloat(right)/bar.clientWidth;
-      samples.push({t, position:100*(1-fraction), state:document.getElementById("card").dataset.state});
+      window.firstTick ||= t;
+      samples.push({t, width:bar.clientWidth, position:100*(1-fraction), state:document.getElementById("card").dataset.state});
       id = requestAnimationFrame(sample);
     }
     let id = requestAnimationFrame(sample);
   })()`,frame);
+  await until("window.firstTick > 0",3000,frame);
   await press();
-  await until("document.getElementById('card').dataset.state==='verified'",20000,frame);
-  await release();
+  await until("document.getElementById('card').dataset.state==='verified'",10000,frame);
+  await delay(60);await release();
   const samples=JSON.parse(await evaluate("stopRecording()",frame));
-  const moving=samples.filter(s=>s.state==='holding' && s.position>=3 && s.position<=95);
+  const startMs=await evaluate("holdStart",frame);
+  const moving=samples.filter(s=>s.state==='holding');
+  const fullAt=await evaluate('fullAt',frame);
+  const verified=samples.find(s=>s.state==='verified');
+  assert(startMs&&fullAt&&verified,"missing press, full or verified timing");
+  const width=moving[0].width;
   assert(moving.length>=30,'insufficient rendered frames');
   let flat=0, longestFlat=0, flatTime=0, backwards=0;
   const speeds=[];
@@ -92,18 +107,33 @@ async function recordFill(name) {
       start=current;
     }
   }
-  const measured={frames:moving.length,flat,longestFlatMs:Math.round(longestFlat),backwards,
+  // Every sliding ~100ms window, including the first and last, uses rendered CSS pixels.
+  const edge=[{t:startMs,position:0},...moving.filter(s=>s.t>startMs),{t:fullAt,position:100}];
+  const pixelsPer100=[];
+  for(let left=0,right=1;left<edge.length;left++){
+    right=Math.max(left+1,right);
+    while(right<edge.length && edge[right].t-edge[left].t<100)right++;
+    if(right===edge.length)break;
+    pixelsPer100.push(width*(edge[right].position-edge[left].position)/(edge[right].t-edge[left].t));
+  }
+  const firstPaint=moving.find(s=>s.position>0);
+  const measured={fillMs:Math.round(fullAt-startMs),resultMs:Math.round(verified.t-startMs),
+    firstPaintMs:Math.round(firstPaint.t-startMs),minPxPer100:Math.min(...pixelsPer100),width,frames:moving.length,flat,longestFlatMs:Math.round(longestFlat),backwards,
     minRate:Math.min(...speeds),maxRate:Math.max(...speeds)};
   await writeFile(out+'/'+name+'.json',JSON.stringify({measured,samples}));
   console.log(name,JSON.stringify(measured));
   return measured;
 }
 
-function requireSmooth(name, measurement) {
-  assert(measurement.flat/measurement.frames<.02 && measurement.longestFlatMs<45,name+' regularly stalls');
+function requireSmooth(name, measurement, linear=false) {
+  assert.equal(measurement.flat,0,name+' held fill stopped');
+  assert(measurement.minPxPer100>=measurement.width*.016,name+' minimum visible speed');
+  assert(measurement.fillMs>=2800&&measurement.fillMs<=4160,name+' fill time');
+  assert(measurement.firstPaintMs<=100&&measurement.resultMs<=6000,name+' response time');
   assert.equal(measurement.backwards,0,name+' reversed while held');
-  assert(measurement.maxRate>measurement.minRate*1.2,name+' lacks visible speed variation');
-  results.push(name+' continuously advances at changing speeds');
+  if (linear) assert(measurement.maxRate<measurement.minRate*1.10,name+' speed changed');
+  else assert(measurement.maxRate>measurement.minRate*1.2,name+' lacks visible speed variation');
+  results.push(name+' continuously advances with the expected speed profile');
 }
 try{
   let healthy=false;for(let i=0;i<100;i++){if(child.exitCode!==null)throw Error('isolated service failed');try{if((await fetch(api+'/healthz')).ok){healthy=true;break}}catch{}await delay(100)}assert(healthy);
@@ -129,20 +159,24 @@ try{
   await cmd('script.removePreloadScript',{script:jitterScript.script});
   requireSmooth('loopback',normalMotion);
   requireSmooth('variable latency',jitterMotion);
+  for(const level of ['standard','enhanced']){
+    await fresh();await evaluate("opts.level='"+level+"';widget.reset()");await ready();
+    requireSmooth(level,await recordFill(level+'-motion'));
+  }
   const offline=await cmd('script.addPreloadScript',{functionDeclaration:`() => {
     const send=window.fetch;
     window.fetch=(...args)=>String(args[0])==='/api/hold' ? new Promise(()=>{}) : send(...args);
   }`});
-  await open();await press();await delay(1800);
-  const stalledPosition=await evaluate("getComputedStyle(document.getElementById('fill')).clipPath",frame);
-  await delay(250);
-  assert.equal(await evaluate("getComputedStyle(document.getElementById('fill')).clipPath",frame),stalledPosition);
-  assert.equal(await progress(),0);
-  await check('connection loss bounds prediction and cannot complete',"successes===0&&widget.getResponse()===''");
-  await release();await until("getComputedStyle(document.getElementById('fill')).clipPath.includes('100%')",5000,frame);
-  await evaluate("document.getElementById('access').click();document.getElementById('reduce-motion').click();document.getElementById('help-close').click()",frame);
-  await press();await delay(400);
-  await check('reduced motion only draws confirmed values',"getComputedStyle(document.getElementById('fill')).clipPath.includes('100%')",frame);
+  await open();
+  await evaluate(`document.getElementById('hold-button').addEventListener('pointerdown',()=>window.offlineStart=performance.now(),{once:true,capture:true});
+    new MutationObserver(()=>{if(document.getElementById('card').dataset.state==='error')window.offlineEnd=performance.now()}).observe(document.getElementById('card'),{attributes:true})`,frame);
+  await press();await until("document.getElementById('card').dataset.state==='checking'",5000,frame);
+  await check('unreachable server still provides moving feedback, with no token',"successes===0&&widget.getResponse()===''");
+  await until("!!window.offlineEnd",3000,frame);
+  const timeoutMs=await evaluate("offlineEnd-offlineStart",frame);
+  console.log("offline retry ms",timeoutMs);
+  assert(timeoutMs>5500&&timeoutMs<=6000, "offline retry after "+timeoutMs+"ms");
+  await check('timeout cannot complete the challenge',"successes===0&&widget.getResponse()===''");
   await release();
   await cmd('script.removePreloadScript',{script:offline.script});
   await open();
@@ -168,7 +202,8 @@ try{
   await press();await release();await ready();results.push('expired retry obtains new challenge');
   await press();await delay(1000);await evaluate("document.getElementById('access').focus()",frame);await delay(800);await check('losing focus releases hold',"document.getElementById('hold-button').getAttribute('aria-pressed')==='false'",frame);await release();
   await press('mouse','#access');await release();await check('accessibility dialog opens',"document.getElementById('help').open",frame);await screenshot('accessibility');
-  await evaluate("document.getElementById('reduce-motion').click();document.getElementById('help-close').click()",frame);await press();await delay(400);await check('user reduced motion stops rotation',"getComputedStyle(document.getElementById('fill')).transitionDuration==='0s'",frame);await release();
+  await evaluate("document.getElementById('reduce-motion').click();document.getElementById('help-close').click()",frame);await check('reduced motion uses static checking dots',"getComputedStyle(document.querySelector('.ec-dots circle')).animationName==='none'",frame);
+  requireSmooth('reduced motion',await recordFill('reduced-motion'),true);
   await open();await press('touch');await until('successes===1');await release('touch');results.push('touch pointer event completes real flow');
   await open();await evaluate(`(()=>{const f=document.querySelector('iframe');window.oldFrame=f.contentWindow;window.oldChannel=new URL(f.src).searchParams.get('channel');window.postMessage({channel:oldChannel,action:'success',response:'forged',expires:Math.floor(Date.now()/1000)+120},location.origin);for(const [origin,channel] of [['https://wrong.example',oldChannel],[${JSON.stringify(api)},'wrong-channel']]){const ev=new MessageEvent('message',{origin,data:{channel,action:'success',response:'forged',expires:Math.floor(Date.now()/1000)+120}});Object.defineProperty(ev,'source',{value:f.contentWindow});dispatchEvent(ev)}})()`);await check('wrong message source origin and channel refused',"successes===0&&widget.getResponse()===''");
   await press();await delay(500);await evaluate('widget.reset()');await cmd('input.releaseActions',{context:top});await ready();
@@ -200,14 +235,39 @@ try{
   await cmd('script.removePreloadScript',{script:refusal.script});
   const latency=await cmd('script.addPreloadScript',{functionDeclaration:"()=>{const original=fetch;window.pendingHolds=0;window.maxPendingHolds=0;window.fetch=async(...args)=>{if(String(args[0])!=='/api/hold')return original(...args);pendingHolds++;maxPendingHolds=Math.max(maxPendingHolds,pendingHolds);try{await new Promise(r=>setTimeout(r,500));return await original(...args)}finally{pendingHolds--}}}"});
   await open();await press();await delay(100);await release();await delay(1600);await check('release during in-flight pulse is queued without overlap',"maxPendingHolds===1&&document.getElementById('hold-button').getAttribute('aria-pressed')==='false'",frame);await until("document.getElementById('progress').getAttribute('aria-valuenow')==='0'",6000,frame);results.push('delayed early release returns to zero');await cmd('script.removePreloadScript',{script:latency.script});
+  // Both documents share epoch time even though their performance origins differ.
+  async function watchBusiness() {
+    await evaluate(`const slot=document.getElementById('hold-widget');
+      new MutationObserver(()=>{if(slot.dataset.verification)window.businessEnd=performance.timeOrigin+performance.now()}).observe(slot,{attributes:true,attributeFilter:['data-verification']})`);
+    await evaluate(`document.getElementById('hold-button').addEventListener('pointerdown',()=>parent.businessStart=performance.timeOrigin+performance.now(),{once:true,capture:true})`,frame);
+  }
+  async function businessTime(outcome) {
+    await until("!!window.businessEnd");
+    const ms=await evaluate('businessEnd-businessStart');
+    assert(ms>0&&ms<=6000,outcome+' business response time '+ms);
+    await check(outcome+' business feedback within 6000ms',"document.getElementById('hold-widget').dataset.verification==='"+outcome+"'");
+    console.log(outcome+' business ms',ms);
+    return ms;
+  }
+  const stalled=await cmd('script.addPreloadScript',{functionDeclaration:`() => {
+    const send=window.fetch;
+    window.fetch=(...args)=>String(args[0])==='/api/demo/verify' ? new Promise(()=>{}) : send(...args);
+  }`});
+  await cmd('browsingContext.navigate',{context:top,url:api+'/play/hold',wait:'complete'});await ready();await watchBusiness();
+  await press();await until("document.getElementById('hold-widget').dataset.verification==='failed'",7000);
+  const stalledMs=await businessTime('failed');
+  assert(stalledMs>=5500);await release();
+  await cmd('script.removePreloadScript',{script:stalled.script});
   const preview=process.env.PREVIEW_URL||api;
   await cmd('browsingContext.setViewport',{context:top,viewport:{width:1553,height:761},devicePixelRatio:1});
   await cmd('browsingContext.navigate',{context:top,url:preview+'/play/hold',wait:'complete'});await until("!!document.querySelector('iframe')");await ready();await screenshot('page-desktop-idle');
   await press();await delay(2000);await screenshot('page-desktop-holding');await until("document.getElementById('card').dataset.state==='verified'",15000,frame);await delay(1100);await release();await until("document.getElementById('hold-widget').dataset.verification==='accepted'");await check('no branding or manual controls below the challenge',"!document.querySelector('footer,#verify')");await screenshot('page-desktop-success');results.push('test page uses same iframe and real business verification');
   await cmd('browsingContext.setViewport',{context:top,viewport:{width:375,height:667},devicePixelRatio:1});await cmd('browsingContext.navigate',{context:top,url:preview+'/play/hold',wait:'complete'});await until("!!document.querySelector('iframe')");await ready();await screenshot('page-mobile-idle');await check('public mobile no overflow',"document.documentElement.scrollWidth<=innerWidth");
+  await watchBusiness();
   requireSmooth('preview',await recordFill('preview-motion'));
+  const acceptedMs=await businessTime('accepted');
   assert.equal(errors.length,0,'browser console errors');
-  await writeFile(out+'/results.json',JSON.stringify({status:'PASS',checks:results.length,results,errors,browser:session.capabilities.browserName,version:session.capabilities.browserVersion,preview,not_run:['physical phone','screen reader hardware','human or AI resistance evaluation','reference dynamic timing measurement']},null,2));console.log(JSON.stringify({status:'PASS',checks:results.length,evidence:out}));
+  await writeFile(out+'/results.json',JSON.stringify({status:'PASS',checks:results.length,acceptedMs,stalledMs,timeoutMs,results,errors,browser:session.capabilities.browserName,version:session.capabilities.browserVersion,preview,not_run:['physical phone','screen reader hardware','human or AI resistance evaluation','reference dynamic timing measurement']},null,2));console.log(JSON.stringify({status:'PASS',checks:results.length,evidence:out}));
 }catch(error){let state;try{state=await evaluate("JSON.stringify({state:document.getElementById('card')?.dataset.state,pressed:document.getElementById('hold-button')?.getAttribute('aria-pressed'),trace:window.holdTrace,feedback:document.getElementById('feedback')?.textContent})",frame);await screenshot('failure')}catch{}await writeFile(out+'/failure.json',JSON.stringify({error:String(error),results,errors,state},null,2));console.error('Evidence: '+out);throw error}
 finally{
   if(ws?.readyState===WebSocket.OPEN){try{if(top)await cmd('browsingContext.close',{context:top});await cmd('session.end')}finally{ws.close()}}

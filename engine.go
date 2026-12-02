@@ -32,6 +32,7 @@ type powSpec struct {
 	Bits  int    `json:"bits"`
 }
 type challengeDTO struct {
+	HoldMS      int        `json:"hold_ms,omitempty"`
 	Token       string     `json:"challenge"`
 	Expires     int64      `json:"expires"`
 	Type        string     `json:"type"`
@@ -243,8 +244,10 @@ func (e *engine) issue(ctx context.Context, site, origin, level, kind, mode stri
 	if err != nil || n != 1 {
 		return q, errRejected
 	}
+	var holdMS int
 	if kind == "hold" {
-		speed := map[string]float64{"easy": 25, "standard": 18, "enhanced": 13}[level]
+		holdMS = map[string]int{"easy": 2850, "standard": 3450, "enhanced": 4000}[level]
+		speed := 100000 / float64(holdMS-300)
 		if _, err = tx.ExecContext(ctx, "INSERT INTO holds(id,last_ms,speed,phase) VALUES(?,?,?,?)", id, time.Now().UnixMilli(), speed, float64(pick(628))/100); err != nil {
 			return q, err
 		}
@@ -260,6 +263,7 @@ func (e *engine) issue(ctx context.Context, site, origin, level, kind, mode stri
 		assurance = "accessible-and-work"
 	}
 	q = challengeDTO{Token: e.sign(claims{"challenge", id, site, origin, expires, bits}), Expires: expires, Type: kind, Mode: mode, Level: level, Instruction: g.instruction, Image: g.image, Mime: g.mime, Rows: g.rows, Choices: 6, Text: g.text, Hints: g.hints, Pow: powSpec{nonce, bits}, Assurance: assurance}
+	q.HoldMS = holdMS
 	return q, nil
 }
 func validProof(p powSpec, s string) bool {

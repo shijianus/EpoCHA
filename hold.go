@@ -11,6 +11,15 @@ type holdResult struct {
 	Complete bool    `json:"complete"`
 }
 
+// Integrating a full period adds 100 points independently of heartbeat spacing.
+func holdAdvance(from, to int64, speed, phase float64) float64 {
+	const amplitude = 0.30
+	period := 100000 / speed
+	angle := 2*math.Pi*math.Mod(float64(from), period)/period + phase
+	delta := 2 * math.Pi * float64(to-from) / period
+	return speed*float64(to-from)/1000 + 100*amplitude/(2*math.Pi)*(math.Cos(angle)-math.Cos(angle+delta))
+}
+
 func (e *engine) hold(ctx context.Context, token, origin string, down bool) (holdResult, error) {
 	var out holdResult
 	c, err := e.parse(token, "challenge")
@@ -33,7 +42,7 @@ func (e *engine) hold(ctx context.Context, token, origin string, down bool) (hol
 	elapsed := float64(now-last) / 1000
 	if progress < 100 {
 		if wasDown == 1 && elapsed <= 1.5 {
-			progress += elapsed * speed * (1 + 0.45*math.Sin(float64(now)/700+phase))
+			progress += holdAdvance(last, now, speed, phase)
 		} else {
 			progress -= elapsed * 32
 		}

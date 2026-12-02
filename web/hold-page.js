@@ -21,16 +21,28 @@
     retry.focus();
   }
 
-  async function verify(response) {
+  async function verify(response, {deadlineAt}) {
     const run = ++generation;
+    const controller = new AbortController();
+    const remaining = deadlineAt - (performance.timeOrigin + performance.now());
+    if (!(remaining > 0)) { showError("Verification timed out. Please try again."); return; }
+    const timer = setTimeout(() => {
+      controller.abort();
+      if (run === generation) {
+        generation++;
+        showError("Verification timed out. Please try again.");
+      }
+    }, remaining);
     try {
       const reply = await fetch("/api/demo/verify", {
         method: "POST",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ response })
       });
       const result = await reply.json();
       if (run !== generation) return;
+      if (performance.timeOrigin + performance.now() >= deadlineAt) { showError("Verification timed out. Please try again."); return; }
       if (!reply.ok || result.success !== true) {
         showError("Verification was declined. Please try again.");
         return;
@@ -38,6 +50,8 @@
       slot.dataset.verification = "accepted";
     } catch {
       if (run === generation) showError("Could not confirm verification. Please try again.");
+    } finally {
+      clearTimeout(timer);
     }
   }
 

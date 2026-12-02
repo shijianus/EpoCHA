@@ -58,6 +58,7 @@
       clearTimeout(timer);
       confirming = false;
       channel = null;
+      for (const animation of dialog.getAnimations()) animation.cancel();
       frame?.remove();
       frame = null;
       if (dialog.open) {
@@ -87,7 +88,7 @@
       options.onError?.(code);
     }
     function open() {
-      if (destroyed || dialog.open || (response && Date.now() < expires)) return;
+      if (destroyed || frame || (response && Date.now() < expires)) return;
       reset();
       if (destroyed) return;
       channel = crypto.randomUUID();
@@ -96,15 +97,14 @@
       frame.className = "epocanvas-frame";
       frame.title = "Human verification challenge";
       frame.referrerPolicy = "origin";
-      frame.height = "385";
+      frame.height = "410";
       const url = new URL(base + framePath);
       url.search = new URLSearchParams({site:options.siteKey, origin:location.origin, channel,
         level:options.level || "easy", account:String(options.accountLabel || "").slice(0, 80)});
       frame.src = url.href;
       dialog.append(frame);
-      dialog.showModal();
-      state("loading", "Complete the verification in the dialog.");
-      timer = setTimeout(() => fail("verification-unavailable"), 180000);
+      state("loading", "Preparing verification…");
+      timer = setTimeout(() => fail("verification-unavailable"), 20000);
     }
     function matches(event) {
       return frame && event.origin === base && event.source === frame.contentWindow && event.data?.channel === channel;
@@ -129,6 +129,10 @@
       if (remaining() <= 0) { fail("confirmation-failed"); return; }
       frame.contentWindow.postMessage({channel, action:"confirmed"}, base);
       clearTimeout(timer);
+      const feedbackMS = Math.min(440, Math.max(0, remaining()-65));
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        dialog.animate([{opacity:1}, {opacity:1, offset:0.7}, {opacity:0}], {duration:feedbackMS, fill:"forwards"});
+      }
       timer = setTimeout(() => {
         if (channel !== run) return;
         if (Date.now() >= data.expires*1000) { expire(); return; }
@@ -139,18 +143,24 @@
         state("verified", "Verification complete.");
         timer = setTimeout(expire, Math.max(0, expires-Date.now()));
         options.onSuccess?.(response, info);
-      }, Math.min(440, Math.max(0, remaining()-65)));
+      }, feedbackMS);
     }
     function receive(event) {
       if (destroyed || !matches(event)) return;
       const data = event.data;
-      if (data.action === "resize" && Number.isFinite(data.height)) {
-        frame.height = String(Math.min(1600, Math.max(240, Math.ceil(data.height) + 2)));
+      if (data.action === "present" && !dialog.open) {
+        clearTimeout(timer);
+        dialog.showModal();
+        state("loading", "Complete the verification in the dialog.");
+        timer = setTimeout(() => fail("verification-unavailable"), 180000);
       } else if (data.action === "cancel") cancel();
       else if (data.action === "error") options.onError?.("verification-unavailable");
       else if (data.action === "success") void confirm(data);
     }
     entry.addEventListener("click", open);
+    entry.addEventListener("keydown", event => {
+      if (event.key === "Escape" && frame && !dialog.open) {event.preventDefault(); cancel();}
+    });
     dismiss.addEventListener("click", cancel);
     dialog.addEventListener("cancel", event => {event.preventDefault(); cancel();});
     window.addEventListener("message", receive);

@@ -27,7 +27,7 @@ h1 { font: 650 clamp(2.2rem, 5vw, 3.7rem)/1.15 "Noto Serif CJK SC", "Songti SC",
 .card:hover { border-color: #59877f; }
 .plate { position: relative; display: grid; place-items: center; aspect-ratio: 1.94; overflow: hidden; border-bottom: 1px solid #506b551c; }
 .post { background: radial-gradient(ellipse at 44% 51%, #fbefd1 0%, #f4e3c7 68%, #eddbb9 100%); }
-.water { background: radial-gradient(ellipse at 54% 49%, #edf5e9 0%, #dcece1 62%, #cfe5dc 100%); }
+.water { background: radial-gradient(ellipse at 54% 49%, #f3f8ff 0%, #e2edfd 62%, #d7e6fa 100%); }
 .plate::before { content: ""; position: absolute; inset: 0; opacity: .32; background-image: radial-gradient(#729283 0.55px, transparent 0.8px); background-size: 5px 5px; }
 .plate img { position: relative; width: 66%; height: 86%; object-fit: contain; }
 .caption { display: grid; grid-template-rows: auto 1fr auto; justify-items: start; padding: clamp(20px, 3vw, 30px); }

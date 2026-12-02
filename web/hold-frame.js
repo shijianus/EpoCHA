@@ -57,7 +57,20 @@
     }, Math.max(0, Math.ceil(now + duration - elapsed - performance.now())));
   }
   const post=(action,data={})=>{if(valid)parent.postMessage({channel,action,...data},origin);};
-  function state(s,message="") {card.dataset.state=s;$("feedback").textContent=message;button.setAttribute("aria-pressed",String(down));}
+  let presented = false;
+  async function present() {
+    if (presented) return;
+    presented = true;
+    await Promise.all([...document.images].map(image => image.decode().catch(() => {})));
+    await document.fonts.ready;
+    requestAnimationFrame(() => post("present"));
+  }
+  function state(s,message="") {
+    card.dataset.state=s;
+    $("feedback").textContent=message;
+    button.setAttribute("aria-pressed",String(down));
+    if (["ready","error","expired"].includes(s)) void present();
+  }
   function stop(){
     clearTimeout(fullTimer);
     motion?.cancel();
@@ -246,6 +259,5 @@
   const accountLabel=(params.get("account")||"").trim().slice(0,80);
   $("account").textContent=accountLabel;
   $("account").hidden=!accountLabel;
-  new ResizeObserver(()=>post("resize",{height:document.body.getBoundingClientRect().height})).observe(document.body);
   load();
 })();

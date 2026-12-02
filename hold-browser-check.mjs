@@ -41,7 +41,13 @@ async function getFrame(){
   }
   throw Error('hold frame missing');
 }
-async function ready(){if(!await evaluate("!!document.querySelector('dialog[open]')"))await enterQuestion();await getFrame();await until("document.getElementById('card').dataset.state==='ready'",15000,frame);}
+async function ready() {
+  if (!await evaluate("!!document.querySelector('iframe')")) await enterQuestion();
+  await until("!!document.querySelector('dialog[open]')");
+  await getFrame();
+  await until("document.getElementById('card').dataset.state==='ready'",15000,frame);
+  await evaluate("Promise.all(document.querySelector('dialog[open]').getAnimations().map(a=>a.finished.catch(()=>{})))");
+}
 async function enterQuestion() {
   await until("!!document.querySelector('.epocha-entry')");
   assert(await evaluate("!document.querySelector('dialog[open],iframe')&&document.querySelector('.epocha-entry').getAttribute('aria-checked')==='false'"),'must start on original unchecked entry');
@@ -213,7 +219,25 @@ try{
   const session=await cmd('session.new',{capabilities:{alwaysMatch:{}}});({context:top}=await cmd('browsingContext.create',{type:'tab'}));
   await cmd('session.subscribe',{events:['log.entryAdded'],contexts:[top]});
   const trace=await cmd('script.addPreloadScript',{functionDeclaration:`()=>{window.holdTrace=[];window.pendingHolds=0;window.maxPendingHolds=0;const original=fetch;window.fetch=async(...args)=>{const hold=String(args[0])==='/api/hold';if(hold){pendingHolds++;maxPendingHolds=Math.max(maxPendingHolds,pendingHolds)}try{const r=await original(...args);if(hold){const data=await r.clone().json();holdTrace.push({at:performance.now(),down:JSON.parse(args[1].body).down,progress:data.progress})}return r}finally{if(hold)pendingHolds--}}}`});
+  const preparation = await cmd('script.addPreloadScript',{functionDeclaration:`() => {
+    const send=window.fetch;
+    window.fetch=async (...args) => {
+      const reply=await send(...args);
+      if(String(args[0])==='/api/challenge')await new Promise(done=>setTimeout(done,800));
+      return reply;
+    };
+  }`});
+  await fresh();await click();await delay(120);
+  await check('preparation stays on the entry until the whole question is ready',
+    "document.querySelector('.epocha-entry').dataset.state==='loading'&&!document.querySelector('dialog[open]')");
+  await keypress('\uE00C');
+  await check('Escape cancels pending preparation',
+    "!document.querySelector('iframe,dialog[open]')&&document.querySelector('.epocha-entry').dataset.state==='idle'");
+  await delay(850);
+  await check('cancelled preparation cannot reopen a dialog',"!document.querySelector('dialog[open]')");
+  await cmd('script.removePreloadScript',{script:preparation.script});
   await cmd('browsingContext.setViewport',{context:top,viewport:{width:1553,height:761},devicePixelRatio:1});await open();
+  await check('complete frame has no scrolling',"document.documentElement.scrollHeight<=innerHeight&&document.documentElement.scrollWidth<=innerWidth",frame);
   await click('.ec-dismiss');await check('close restores the unchecked original entry',"!document.querySelector('iframe, dialog[open]')&&document.activeElement.matches('.epocha-entry[aria-checked=false]')");
   await keypress(' ');await ready();await keypress('\uE00C');await until("!document.querySelector('dialog[open]')");
   await check('Escape returns without a result',"widget.getResponse()===''&&document.activeElement.matches('.epocha-entry[aria-checked=false]')");
@@ -271,10 +295,27 @@ try{
   await screenshot('desktop-success');
   const response=await evaluate('saved');const verify=async s=>(await fetch(api+'/siteverify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret:s,response})})).json();
   assert.equal((await verify('incorrect')).success,false);assert.equal((await verify(secret)).success,true);assert.equal((await verify(secret)).success,false);results.push('real siteverify, wrong secret nonconsumption, replay rejected');
-  for(const width of [375,320]){
-    await cmd('browsingContext.setViewport',{context:top,viewport:{width,height:667},devicePixelRatio:1});await open();
-    await check(width+' host fits viewport',"document.documentElement.scrollWidth<=innerWidth");await check(width+' frame fits viewport',"document.documentElement.scrollWidth<=innerWidth",frame);await screenshot(width+'-idle');
+  for(const [width,height] of [[375,667],[320,480],[667,320]]){
+    await cmd('browsingContext.setViewport',{context:top,viewport:{width,height},devicePixelRatio:1});await open();
+    await check(width+'x'+height+' host fits viewport',"document.documentElement.scrollWidth<=innerWidth");
+    await check(width+'x'+height+' whole question fits without scrolling',
+      "document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight",frame);
+    await check(width+'x'+height+' modal and controls fit the available space',
+      "(()=>{const d=document.querySelector('dialog[open]'),r=d.getBoundingClientRect();return d.scrollHeight<=d.clientHeight&&d.scrollWidth<=d.clientWidth&&r.top>=0&&r.bottom<=innerHeight})()");
+    await check('illustration stays inside its panel at '+width,
+      "(()=>{const image=document.querySelector('.ec-art').getBoundingClientRect(),panel=document.querySelector('.ec-panel-stage').getBoundingClientRect(),instruction=document.getElementById('instruction').getBoundingClientRect();return image.top>=panel.top&&image.bottom<=panel.bottom&&image.bottom<=instruction.top&&image.left>=panel.left&&image.right<=panel.right&&image.height>20})()",frame);
+    await check('visible hold and help controls at '+width,
+      "['hold-button','access'].every(id=>{const r=document.getElementById(id).getBoundingClientRect();return r.height>=40&&r.top>=0&&r.bottom<=innerHeight})",frame);
+    const dimensions=await evaluate("JSON.stringify(document.getElementById('card').getBoundingClientRect().toJSON())",frame);
+    await press();await delay(350);await release();await delay(180);
+    assert.equal(await evaluate("JSON.stringify(document.getElementById('card').getBoundingClientRect().toJSON())",frame),dimensions,'holding and release should not resize the frame');
+    await press('mouse','#access');await release();
+    await check('help fits without scrolling at '+width,
+      "(()=>{const d=document.getElementById('help'),r=d.getBoundingClientRect();return d.open&&d.scrollHeight<=d.clientHeight&&r.top>=0&&r.bottom<=innerHeight})()",frame);
+    await evaluate("document.getElementById('help-close').click()",frame);
+    await screenshot(width+'x'+height+'-idle');
   }
+  await cmd('browsingContext.setViewport',{context:top,viewport:{width:320,height:667},devicePixelRatio:1});await open();
   await evaluate("document.getElementById('hold-button').focus()",frame);await holdKey('keyDown');await delay(900);assert(await progress()>0);await holdKey('keyUp');await delay(600);results.push('Space release pauses');
   await holdKey('keyDown','\uE007');await until('successes===1');await holdKey('keyUp','\uE007');results.push('Enter keyboard completion');
   await evaluate('window.realNow=Date.now;Date.now=()=>realNow()+130000;window.expiredResult=widget.getResponse();Date.now=realNow');await check('SDK discards expired token',"expiredResult===''&&saved===''");await until("document.querySelector('.epocha-entry').dataset.state==='expired'");await screenshot('expired');
@@ -288,7 +329,7 @@ try{
   await press();await delay(500);await evaluate('widget.reset()');await cmd('input.releaseActions',{context:top});await ready();
   await evaluate(`(()=>{const ev=new MessageEvent('message',{origin:${JSON.stringify(api)},data:{channel:oldChannel,action:'success',response:'stale',expires:Math.floor(Date.now()/1000)+120}});Object.defineProperty(ev,'source',{value:oldFrame});dispatchEvent(ev)})()`);await check('reset ignores previous frame and response',"successes===0&&widget.getResponse()===''");
   await press();await delay(400);await evaluate('widget.destroy()');await cmd('input.releaseActions',{context:top});await delay(500);await check('destroy removes frame and prevents success',"!document.querySelector('iframe')&&widget.getResponse()===''&&successes===0");
-  await fresh();await evaluate("opts.siteKey='missing';widget.reset()");await enterQuestion();await getFrame();await until("document.getElementById('card').dataset.state==='error'",5000,frame);await check('rejected site never succeeds',"successes===0&&widget.getResponse()===''");await screenshot('error');await evaluate("opts.siteKey='qa';widget.reset()");await ready();
+  await fresh();await evaluate("opts.siteKey='missing';widget.reset()");await enterQuestion();await getFrame();await until("document.getElementById('card').dataset.state==='error'",5000,frame);await check('rejected site never succeeds',"successes===0&&widget.getResponse()===''");await check('failure fits without scrolling',"document.documentElement.scrollHeight<=innerHeight&&document.documentElement.scrollWidth<=innerWidth",frame);await screenshot('error');await evaluate("opts.siteKey='qa';widget.reset()");await ready();
   await press('mouse','#access');await release();await press('mouse','#back');await release();await check('back cancels and clears iframe',"!document.querySelector('iframe')&&widget.getResponse()===''");
   await cmd('script.removePreloadScript',{script:trace.script});
   // A denied redemption must clear the latched check and permit a fresh attempt.
@@ -354,7 +395,7 @@ try{
     const link='article a[href="'+dest+'"]';
     await evaluate("document.querySelector("+JSON.stringify(link)+").scrollIntoView({block:'center'})");await click(link);
     await until("location.pathname==="+JSON.stringify(dest));
-    if(width===320){await ready();await check('library opens branded hold widget',"document.querySelector('.ec-art').currentSrc.endsWith('/epocanvas-print.svg')",frame);await checkRetreat(false);}
+    if(width===320){await ready();await check('library opens branded hold widget',"document.querySelector('.ec-art').currentSrc.endsWith('/epocanvas-scan.svg')",frame);await checkRetreat(false);}
     else await until("!!document.querySelector('.epocha-entry')");
   }
   await cmd('browsingContext.setViewport',{context:top,viewport:{width:1553,height:761},devicePixelRatio:1});

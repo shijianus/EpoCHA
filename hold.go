@@ -11,6 +11,53 @@ type holdResult struct {
 	Complete bool    `json:"complete"`
 }
 
+// Existing challenges have a nonnegative wall-clock phase. New challenges use
+// the distance travelled so releasing and pressing again preserves their phase.
+const positionBasedHold = -1.0
+
+type holdPoint struct {
+	progress float64
+	time     float64
+}
+
+var holdCurve = func() [33]holdPoint {
+	var curve [33]holdPoint
+	for i := 1; i < len(curve); i++ {
+		t := float64(i) / 32
+		p := t - 0.30*math.Sin(2*math.Pi*t)/(2*math.Pi)
+		previous := curve[i-1]
+		// The widget permits either variable speed or linear reduced motion.
+		curve[i] = holdPoint{p, previous.time + min(1.0/32, p-previous.progress)}
+	}
+	return curve
+}()
+
+func holdIncrement(progress float64, from, to int64, speed, phase float64) float64 {
+	if phase != positionBasedHold {
+		return holdAdvance(from, to, speed, phase)
+	}
+	nominal := 100000 / speed
+	// Preserve the prior full-hold duration wherever both visual modes
+	// allow it, and never let a legitimate resume outrun the server clock.
+	scale := min(nominal/holdCurve[32].time, nominal+300)
+	p := progress / 100
+	remaining := float64(max(int64(0), to-from)) / scale
+	for i := 1; i < len(holdCurve); i++ {
+		next, previous := holdCurve[i], holdCurve[i-1]
+		if p >= next.progress {
+			continue
+		}
+		rate := (next.progress - previous.progress) / (next.time - previous.time)
+		needed := (next.progress - p) / rate
+		if remaining < needed {
+			return (p+remaining*rate)*100 - progress
+		}
+		remaining -= needed
+		p = next.progress
+	}
+	return 100 - progress
+}
+
 // Integrating a full period adds 100 points independently of heartbeat spacing.
 func holdAdvance(from, to int64, speed, phase float64) float64 {
 	const amplitude = 0.30
@@ -42,7 +89,7 @@ func (e *engine) hold(ctx context.Context, token, origin string, down bool) (hol
 	elapsed := float64(now-last) / 1000
 	if progress < 100 {
 		if wasDown == 1 && elapsed <= 1.5 {
-			progress += holdAdvance(last, now, speed, phase)
+			progress += holdIncrement(progress, last, now, speed, phase)
 		} else {
 			progress -= elapsed * 32
 		}

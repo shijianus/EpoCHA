@@ -8,44 +8,61 @@
   const motionPreference=matchMedia("(prefers-reduced-motion: reduce)");
   const reduceMotion=()=>card.dataset.reduced==="true"||motionPreference.matches;
   const fill = $("fill");
-  let motion, fullTimer = 0, duration = 0, elapsed = 0, segmentStart = 0;
+  let motion, fullTimer = 0, duration = 0, retreatFrom = 0;
+  let forwardCurve = [0, 1];
+  const retreatDuration = 3125; // At 32 percentage points/sec, a full bar takes 3125ms.
   let serverFull = false, deadline = 0, deadlineTimer = 0;
   const timeLimit = 5650;
   const timeoutMessage = "Verification timed out. Please try again.";
 
-  function positionAt(now) {
-    const change = (now - segmentStart) * (down ? 1 : -1.35);
-    return Math.max(0, Math.min(duration, elapsed + change));
+  function visibleFraction() {
+    const t = motion?.effect.getComputedTiming().progress ?? 0;
+    if (!down) return retreatFrom * (1 - t);
+    const last = forwardCurve.length - 1;
+    const step = Math.min(last - 1, Math.floor(t * last));
+    return forwardCurve[step] + (t * last - step) * (forwardCurve[step + 1] - forwardCurve[step]);
   }
 
-  // Anchor the browser animation to the input timestamp. Network replies only
-  // confirm the hold and never change the speed or position of the blue edge.
-  function startMotion() {
+  function edge(fraction) {
+    return {clipPath: "inset(0 " + 100 * (1 - fraction) + "% 0 0)"};
+  }
+
+  function startMotion(fraction, now) {
     motion?.cancel();
+    motion = null;
     clearTimeout(fullTimer);
-    if (!duration || (!down && !elapsed)) return;
-    const steps = reduceMotion() ? 1 : 32;
-    const frames = Array.from({length: steps + 1}, (_, i) => {
-      const u = i / steps;
-      const fraction = steps === 1 ? u : u - 0.30 * Math.sin(2 * Math.PI * u) / (2 * Math.PI);
-      return {offset: u, clipPath: "inset(0 " + 100 * (1 - fraction) + "% 0 0)"};
-    });
-    const effect = new KeyframeEffect(fill, frames, {duration, fill: "both"});
-    motion = new Animation(effect, document.timeline);
-    motion.playbackRate = down ? 1 : -1.35;
-    motion.startTime = segmentStart - elapsed / motion.playbackRate;
-    if (down) {
-      const run = generation;
-      fullTimer = setTimeout(() => {
-        if (run === generation && down) latch(run);
-      }, Math.max(0, Math.ceil(segmentStart + duration - elapsed - performance.now())));
+    if (!down) {
+      retreatFrom = fraction;
+      if (fraction > 0) {
+        motion = fill.animate([edge(fraction), edge(0)], {duration: fraction * retreatDuration, fill: "both"});
+        motion.startTime = now;
+      }
+      return;
     }
+    const steps = reduceMotion() ? 1 : 32;
+    forwardCurve = Array.from({length: steps + 1}, (_, i) => {
+      const u = i / steps;
+      return steps === 1 ? u : u - 0.30 * Math.sin(2 * Math.PI * u) / (2 * Math.PI);
+    });
+    // Resume at the phase that draws the same edge as the last retreat frame.
+    const upper = Math.max(1, forwardCurve.findIndex(x => x >= fraction));
+    const lower = upper - 1;
+    const blend = (fraction - forwardCurve[lower]) / (forwardCurve[upper] - forwardCurve[lower]);
+    const elapsed = duration * (lower + blend) / steps;
+    motion = fill.animate(forwardCurve.map(edge), {duration, fill: "both"});
+    motion.startTime = now - elapsed;
+    const run = generation;
+    fullTimer = setTimeout(() => {
+      if (run === generation && down) latch(run);
+    }, Math.max(0, Math.ceil(now + duration - elapsed - performance.now())));
   }
   const post=(action,data={})=>{if(valid)parent.postMessage({channel,action,...data},origin);};
   function state(s,message="") {card.dataset.state=s;$("feedback").textContent=message;button.setAttribute("aria-pressed",String(down));}
   function stop(){
     clearTimeout(fullTimer);
     motion?.cancel();
+    motion=null;
+    retreatFrom=0;
     clearTimeout(deadlineTimer);
     deadline=0;
     clearTimeout(timer);
@@ -158,22 +175,21 @@
   function hold(pressed){
     if(!question||complete||redeeming||pressed===down)return;
     const now = performance.now();
-    elapsed = positionAt(now);
-    segmentStart = now;
-    if (down && elapsed === duration) { latch(generation); return; }
+    const fraction = visibleFraction();
+    if (down && fraction >= 1) { latch(generation); return; }
     down = pressed;
     clearTimeout(deadlineTimer);
     deadline = pressed ? now + timeLimit : 0;
     if (pressed) deadlineTimer = setTimeout(() => fail(timeoutMessage), timeLimit);
-    startMotion();
+    startMotion(fraction, now);
     if(pressed){state("holding");$("announcement").textContent="Keep holding until verification is complete.";}
-    else{state(value>0?"paused":"ready");$("button-label").textContent="Press and hold";$("announcement").textContent="Paused. Hold again to continue.";}
+    else{state(value>0?"paused":"ready");$("button-label").textContent="Press and hold";$("announcement").textContent="Progress is returning to the start. Hold again to continue.";}
     pulse();
   }
   function release(){pointer=null;heldKey=null;hold(false);}
   async function load(){
     const run=++generation;stop();controller=new AbortController();question=null;proof="";complete=false;redeeming=false;value=0;announced=0;
-    serverFull=false;elapsed=0;duration=0;segmentStart=performance.now();report(0);post("reset");state("loading","Preparing verification…");button.disabled=true;button.setAttribute("aria-label","Press and hold");$("button-label").textContent="Press and hold";$("instruction").textContent="Press and hold until the bar is full.";$("announcement").textContent="";
+    serverFull=false;duration=0;report(0);post("reset");state("loading","Preparing verification…");button.disabled=true;button.setAttribute("aria-label","Press and hold");$("button-label").textContent="Press and hold";$("instruction").textContent="Press and hold until the bar is full.";$("announcement").textContent="";
     try{
       const result=await api("/api/challenge",config);if(run!==generation)return;
       if(result.type!=="hold"||result.mode!=="visual")throw Error("Verification is unavailable. Please try again.");
@@ -208,10 +224,7 @@
   $("reduce-motion").checked=motionPreference.matches;
   function updateMotion() {
     if (!question || complete) return;
-    const now = performance.now();
-    elapsed = positionAt(now);
-    segmentStart = now;
-    startMotion();
+    startMotion(visibleFraction(), performance.now());
   }
   $("reduce-motion").addEventListener("change",()=>{
     card.dataset.reduced=String($("reduce-motion").checked);

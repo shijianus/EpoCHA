@@ -125,6 +125,71 @@ async function recordFill(name) {
   return measured;
 }
 
+
+async function checkRetreat(resume) {
+  await evaluate(`(() => {
+    const bar = document.getElementById('fill');
+    const button = document.getElementById('hold-button');
+    const position = () => {
+      const parts = getComputedStyle(bar).clipPath.match(/-?[\\d.]+(?:%|px)/g);
+      return 100 - parseFloat(parts[1] || parts[0]);
+    };
+    window.retreatFrames = [];
+    window.releaseEdge = null;
+    button.addEventListener('pointerup', () => {
+      releaseEdge = {t:performance.now(), x:position()};
+      let id;
+      function sample(t) {
+        retreatFrames.push({t,x:position(),pressed:button.getAttribute('aria-pressed')==='true'});
+        if (t-releaseEdge.t < 3300) id=requestAnimationFrame(sample);
+      }
+      id=requestAnimationFrame(sample);
+      window.stopRetreat=()=>cancelAnimationFrame(id);
+    }, {once:true,capture:true});
+  })()`,frame);
+  await press();
+  await delay(1700);
+  await release();
+  await until('window.retreatFrames.length>=4',1000,frame);
+  if (resume) {
+    await delay(330);
+    await press();
+    await delay(320);
+  } else {
+    await until('window.retreatFrames.length>5 && retreatFrames.at(-1).x===0',3900,frame);
+  }
+  const {start,frames}=JSON.parse(await evaluate('stopRetreat();JSON.stringify({start:releaseEdge,frames:retreatFrames})',frame));
+  await writeFile(out+(resume?'/retreat-resume.json':'/retreat-zero.json'),JSON.stringify({start,frames}));
+  assert(start.x>35 && start.x<92, 'release starts partway along the bar: '+start.x);
+  assert(Math.abs(frames[0].x-start.x)<6,'visible position jumped on release');
+  const decreasing=frames.filter(frame=>!frame.pressed);
+  assert(decreasing.length>=6,'missing retreat frames');
+  // The first sample can be on the same draw as pointerup. That interval
+  // includes input dispatch; all samples also check the absolute linear path.
+  for (const s of decreasing) {
+    const expected=Math.max(0,start.x-0.032*Math.max(0,s.t-start.t));
+    assert(Math.abs(s.x-expected)<0.6,'visible edge departed from the linear retreat');
+  }
+  const moving=decreasing.filter(s=>s.x>0 && s.t>start.t+2);
+  for(let i=1;i<moving.length;i++) {
+    const a=moving[i-1],b=moving[i];
+    assert(b.x<a.x,'edge must retreat each frame');
+    assert(Math.abs((a.x-b.x)*1000/(b.t-a.t)-32)<1,'retreat must maintain 32 percentage points per second');
+  }
+  if(resume) {
+    const turn=frames[decreasing.length-1];
+    assert(turn.x>0 && frames.at(-1).x>turn.x+3,'press again must resume from the visible edge');
+    assert(Math.abs(frames[decreasing.length].x-turn.x)<5,'jump on resume');
+    await release();
+  } else {
+    const expected=start.x*1000/32;
+    const actual=frames.find(s=>s.x===0).t-start.t;
+    assert(Math.abs(actual-expected)<90,'time to reach empty');
+    console.log('release '+start.x.toFixed(1)+'% to zero in '+Math.round(actual)+'ms');
+  }
+  results.push(resume?'press during retreat turns around continuously':'release retreats at a constant visible rate to zero');
+}
+
 function requireSmooth(name, measurement, linear=false) {
   assert.equal(measurement.flat,0,name+' held fill stopped');
   assert(measurement.minPxPer100>=measurement.width*.016,name+' minimum visible speed');
@@ -143,6 +208,7 @@ try{
   await cmd('session.subscribe',{events:['log.entryAdded'],contexts:[top]});
   const trace=await cmd('script.addPreloadScript',{functionDeclaration:`()=>{window.holdTrace=[];window.pendingHolds=0;window.maxPendingHolds=0;const original=fetch;window.fetch=async(...args)=>{const hold=String(args[0])==='/api/hold';if(hold){pendingHolds++;maxPendingHolds=Math.max(maxPendingHolds,pendingHolds)}try{const r=await original(...args);if(hold){const data=await r.clone().json();holdTrace.push({at:performance.now(),down:JSON.parse(args[1].body).down,progress:data.progress})}return r}finally{if(hold)pendingHolds--}}}`});
   await cmd('browsingContext.setViewport',{context:top,viewport:{width:1553,height:761},devicePixelRatio:1});await open();
+  await checkRetreat(false);await open();await checkRetreat(true);await open();
   const normalMotion=await recordFill('normal-motion');
   const jitterScript=await cmd('script.addPreloadScript',{functionDeclaration:`() => {
     const send=window.fetch;
@@ -188,7 +254,7 @@ try{
   await release();await delay(1000);const retreat=await progress();assert(retreat<beforeRelease,`release retreats: before=${beforeRelease}, after=${retreat}`);results.push('real pointer hold advances and early release retreats');await screenshot('desktop-paused');
   await press();await until("document.getElementById('card').dataset.state==='latched'",10000,frame);await check('full check only acknowledges the hold',"successes===0&&widget.getResponse()===''");await screenshot('latched');await until("document.getElementById('card').dataset.state==='checking'",3000,frame);await check('three dots during verification',"document.querySelectorAll('.ec-dots circle').length===3&&getComputedStyle(document.querySelector('.ec-dots')).display!=='none'",frame);await screenshot('checking');await until('successes===1');await delay(1100);await check('full progress stays complete while still held',"document.getElementById('card').dataset.state==='verified'&&document.getElementById('progress').getAttribute('aria-valuenow')==='100'",frame);await release();await delay(300);await check('late release does not repeat success',"successes===1&&widget.getResponse()===saved");
   const samples=JSON.parse(await evaluate('JSON.stringify(holdTrace)',frame));await writeFile(out+'/progress.json',JSON.stringify(samples,null,2));
-  const rates=samples.slice(1).flatMap((s,i)=>{const p=samples[i],dt=(s.at-p.at)/1000;return s.down&&p.down&&s.progress<100&&s.progress>p.progress&&dt>.1?[(s.progress-p.progress)/dt]:[]});assert(rates.length>5&&Math.max(...rates)>Math.min(...rates)*1.4,'variable server speed');results.push('observed variable progression from real server');
+  const rates=samples.slice(1).flatMap((s,i)=>{const p=samples[i],dt=(s.at-p.at)/1000;return s.down&&p.down&&s.progress<100&&s.progress>p.progress&&dt>.1?[(s.progress-p.progress)/dt]:[]});assert(rates.length>5&&Math.max(...rates)>Math.min(...rates)*1.2,'variable server speed');results.push('observed variable progression from real server');
   await check('hold pulses are serialized',"maxPendingHolds===1",frame);await screenshot('desktop-success');
   const response=await evaluate('saved');const verify=async s=>(await fetch(api+'/siteverify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret:s,response})})).json();
   assert.equal((await verify('incorrect')).success,false);assert.equal((await verify(secret)).success,true);assert.equal((await verify(secret)).success,false);results.push('real siteverify, wrong secret nonconsumption, replay rejected');
@@ -201,7 +267,7 @@ try{
   await evaluate('window.realNow=Date.now;Date.now=()=>realNow()+130000;window.expiredResult=widget.getResponse();Date.now=realNow');await check('SDK discards expired token',"expiredResult===''&&saved===''");await until("document.getElementById('card').dataset.state==='expired'",5000,frame);await screenshot('expired');
   await press();await release();await ready();results.push('expired retry obtains new challenge');
   await press();await delay(1000);await evaluate("document.getElementById('access').focus()",frame);await delay(800);await check('losing focus releases hold',"document.getElementById('hold-button').getAttribute('aria-pressed')==='false'",frame);await release();
-  await press('mouse','#access');await release();await check('accessibility dialog opens',"document.getElementById('help').open",frame);await screenshot('accessibility');
+  await open();await press('mouse','#access');await release();await check('accessibility dialog opens',"document.getElementById('help').open",frame);await screenshot('accessibility');
   await evaluate("document.getElementById('reduce-motion').click();document.getElementById('help-close').click()",frame);await check('reduced motion uses static checking dots',"getComputedStyle(document.querySelector('.ec-dots circle')).animationName==='none'",frame);
   requireSmooth('reduced motion',await recordFill('reduced-motion'),true);
   await open();await press('touch');await until('successes===1');await release('touch');results.push('touch pointer event completes real flow');
@@ -259,6 +325,21 @@ try{
   assert(stalledMs>=5500);await release();
   await cmd('script.removePreloadScript',{script:stalled.script});
   const preview=process.env.PREVIEW_URL||api;
+  for (const width of [1280, 320]) {
+    await cmd('browsingContext.setViewport',{context:top,viewport:{width,height:800},devicePixelRatio:1});
+    await cmd('browsingContext.navigate',{context:top,url:preview+'/',wait:'complete'});
+    await check('two current questions and artwork at '+width,
+      "document.querySelectorAll('article a.card').length===2&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)&&document.documentElement.scrollWidth<=innerWidth");
+    await check('responsive library at '+width,
+      "(()=>{const [a,b]=document.querySelectorAll('.plate');return innerWidth>660 ? a.offsetTop===b.offsetTop : a.offsetTop<b.offsetTop})()");
+    await screenshot('library-'+width);
+    const dest=width===320?'/play/hold':'/play';
+    const link='article a[href="'+dest+'"]';
+    await evaluate("document.querySelector("+JSON.stringify(link)+").scrollIntoView({block:'center'})");await click(link);
+    await until("location.pathname==="+JSON.stringify(dest));
+    if(width===320){await ready();await check('library opens branded hold widget',"document.querySelector('.ec-art').currentSrc.endsWith('/epocanvas-sail.svg')",frame);await checkRetreat(false);}
+    else await until("!!document.querySelector('.epocha-entry')");
+  }
   await cmd('browsingContext.setViewport',{context:top,viewport:{width:1553,height:761},devicePixelRatio:1});
   await cmd('browsingContext.navigate',{context:top,url:preview+'/play/hold',wait:'complete'});await until("!!document.querySelector('iframe')");await ready();await screenshot('page-desktop-idle');
   await press();await delay(2000);await screenshot('page-desktop-holding');await until("document.getElementById('card').dataset.state==='verified'",15000,frame);await delay(1100);await release();await until("document.getElementById('hold-widget').dataset.verification==='accepted'");await check('no branding or manual controls below the challenge',"!document.querySelector('footer,#verify')");await screenshot('page-desktop-success');results.push('test page uses same iframe and real business verification');

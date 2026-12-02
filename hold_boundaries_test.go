@@ -22,12 +22,18 @@ func TestHoldTimingByLevel(t *testing.T) {
 		if err := e.db.QueryRow("SELECT speed,phase FROM holds WHERE id=?", c.ID).Scan(&speed, &phase); err != nil {
 			t.Fatal(err)
 		}
+		if phase != positionBasedHold {
+			t.Fatalf("new question uses wall-clock phase %f", phase)
+		}
+		// Use the analytic travel time for the faster of the linear and eased
+		// modes. The 32-segment curve samples its derivative crossings at 1/4 and 3/4.
+		fullMS := math.Min(float64(duration-300), float64(duration)*(1-0.30/math.Pi))
 		for _, start := range []int64{123, 1740000123456} {
 			var total float64
 			last := start
-			for last < start+int64(duration-300) {
-				end := min(last+137, start+int64(duration-300))
-				increment := holdAdvance(last, end, speed, phase)
+			for last < start+int64(math.Ceil(fullMS)) {
+				end := min(last+137, start+int64(math.Ceil(fullMS)))
+				increment := holdIncrement(total, last, end, speed, phase)
 				if increment <= 0 {
 					t.Fatal("nonpositive advance")
 				}
@@ -82,5 +88,26 @@ func TestHoldVariableSpeedAndDisconnect(t *testing.T) {
 	}
 	if _, err = e.hold(context.Background(), q.Token, "https://test.example", true); err == nil {
 		t.Fatal("expired hold accepted")
+	}
+}
+
+func TestResumedHoldFromVisiblePosition(t *testing.T) {
+	for _, duration := range []float64{2850, 3450, 4000} {
+		speed := 100000 / (duration - 300)
+		for _, linear := range []bool{false, true} {
+			for i := 0; i < 32; i++ {
+				u := float64(i) / 32
+				fraction := u
+				if !linear {
+					fraction -= 0.30 * math.Sin(2*math.Pi*u) / (2 * math.Pi)
+				}
+				start := 100 * fraction
+				elapsed := int64(math.Ceil((1 - u) * duration))
+				got := start + holdIncrement(start, 0, elapsed, speed, positionBasedHold)
+				if got < 99.99999 {
+					t.Fatalf("resume from %.3f%% got %.3f%% (linear %t, duration %v)", start, got, linear, duration)
+				}
+			}
+		}
 	}
 }

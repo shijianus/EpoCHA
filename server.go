@@ -50,7 +50,12 @@ func newHandler() http.Handler {
 	}
 	routes := make(map[string]resource, 4)
 	for _, spec := range []struct{ path, file, mime string }{
-		{"/", "web/bank.html", "text/html; charset=utf-8"},
+		{"/", "web/library.html", "text/html; charset=utf-8"},
+		{"/library", "web/library.html", "text/html; charset=utf-8"},
+		{"/materials", "web/bank.html", "text/html; charset=utf-8"},
+		{"/library.css", "web/library.css", "text/css; charset=utf-8"},
+		{"/library-stamp.svg", "web/library-stamp.svg", "image/svg+xml"},
+		{"/epocanvas-sail.svg", "web/epocanvas-sail.svg", "image/svg+xml"},
 		{"/play", "web/play.html", "text/html; charset=utf-8"},
 		{"/frame", "web/frame.html", "text/html; charset=utf-8"},
 		{"/widget.js", "web/widget.js", "text/javascript; charset=utf-8"},

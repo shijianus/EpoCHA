@@ -41,7 +41,7 @@ func TestPublicSurface(t *testing.T) {
 
 func TestPreviewIdentity(t *testing.T) {
 	w := httptest.NewRecorder()
-	newHandler().ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+	newHandler().ServeHTTP(w, httptest.NewRequest("GET", "/materials", nil))
 	if !strings.Contains(w.Body.String(), "epocha-api-bank-20261129") || !strings.Contains(w.Body.String(), "工程闭环") {
 		t.Fatal("preview boundary missing")
 	}

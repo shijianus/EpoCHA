@@ -248,7 +248,7 @@ func (e *engine) issue(ctx context.Context, site, origin, level, kind, mode stri
 	if kind == "hold" {
 		holdMS = map[string]int{"easy": 2850, "standard": 3450, "enhanced": 4000}[level]
 		speed := 100000 / float64(holdMS-300)
-		if _, err = tx.ExecContext(ctx, "INSERT INTO holds(id,last_ms,speed,phase) VALUES(?,?,?,?)", id, time.Now().UnixMilli(), speed, float64(pick(628))/100); err != nil {
+		if _, err = tx.ExecContext(ctx, "INSERT INTO holds(id,last_ms,speed,phase) VALUES(?,?,?,?)", id, time.Now().UnixMilli(), speed, positionBasedHold); err != nil {
 			return q, err
 		}
 	}

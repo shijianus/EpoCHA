@@ -1,0 +1,47 @@
+:root {
+  color-scheme: light;
+  font: 16px/1.55 "Segoe UI", "Noto Sans CJK SC", system-ui, sans-serif;
+  color: #163d3d;
+  background: #fbfaf5;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: inherit; text-decoration: none; }
+a:focus-visible { outline: 3px solid #18766e; outline-offset: 5px; }
+.wrap { width: min(1040px, calc(100% - 64px)); margin-inline: auto; }
+.masthead { border-bottom: 1px solid #d7dcd3; }
+.masthead-inner, nav, .title-row, .launch { display: flex; align-items: center; }
+.masthead-inner { justify-content: space-between; min-height: 78px; gap: 12px; }
+.brand { display: inline-flex; align-items: center; min-height: 44px; }
+.brand img { display: block; width: 150px; height: auto; }
+nav { gap: 26px; font-size: .9rem; }
+nav a { display: grid; align-items: center; min-height: 44px; color: #51635f; }
+nav a[aria-current] { color: #155e59; font-weight: 650; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+main { padding-block: clamp(38px, 7vw, 80px); }
+.title-row { gap: 20px; align-items: baseline; margin-bottom: 27px; }
+h1, h2, p { margin: 0; }
+h1 { font: 650 clamp(2.2rem, 5vw, 3.7rem)/1.15 "Noto Serif CJK SC", "Songti SC", SimSun, serif; letter-spacing: -.03em; }
+.count { border-left: 1px solid #b4c2b7; padding-left: 18px; color: #56655f; font-size: .95rem; }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(18px, 3vw, 32px); }
+.card { display: grid; height: 100%; grid-template-rows: auto 1fr; border: 1px solid #cdd5cb; border-radius: 12px; overflow: hidden; background: #fffefa; }
+.card:hover { border-color: #59877f; }
+.plate { position: relative; display: grid; place-items: center; aspect-ratio: 1.94; overflow: hidden; border-bottom: 1px solid #506b551c; }
+.post { background: radial-gradient(ellipse at 44% 51%, #fbefd1 0%, #f4e3c7 68%, #eddbb9 100%); }
+.water { background: radial-gradient(ellipse at 54% 49%, #edf5e9 0%, #dcece1 62%, #cfe5dc 100%); }
+.plate::before { content: ""; position: absolute; inset: 0; opacity: .32; background-image: radial-gradient(#729283 0.55px, transparent 0.8px); background-size: 5px 5px; }
+.plate img { position: relative; width: 66%; height: 86%; object-fit: contain; }
+.caption { display: grid; grid-template-rows: auto 1fr auto; justify-items: start; padding: clamp(20px, 3vw, 30px); }
+h2 { font-size: clamp(1.35rem, 2.5vw, 1.7rem); line-height: 1.4; }
+.caption p { margin-top: 6px; color: #4d625b; }
+.launch { gap: 18px; margin-top: 24px; font-weight: 650; color: #125e56; }
+.launch span { font-size: 1.3em; line-height: 1; }
+@media (max-width: 660px) {
+  .wrap { width: calc(100% - 36px); }
+  .masthead-inner { min-height: 66px; }
+  .brand img { width: 124px; }
+  nav { gap: 14px; font-size: .85rem; }
+  .cards { grid-template-columns: 1fr; }
+  .plate { aspect-ratio: 2.1; }
+  .title-row { margin-bottom: 20px; }
+}
+@media (forced-colors: active) { .card, .plate { border-color: CanvasText; } }

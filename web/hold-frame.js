@@ -3,22 +3,39 @@
   const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
   const origin=params.get("origin"),channel=params.get("channel"),button=$("hold-button"),card=$("card");
   const config={site_key:params.get("site"),origin,level:params.get("level")||"easy",type:"hold",mode:"visual"};
-  let valid=false,generation=0,controller,question,proof="",timer=0,expiry=0,inFlight=false,queued=false,down=false,complete=false,redeeming=false,pointer=null,heldKey=null,value=0,announced=0,fillAnimation,glowAnimation;
+  let valid=false,generation=0,controller,question,proof="",timer=0,expiry=0,inFlight=false,queued=false,down=false,complete=false,redeeming=false,pointer=null,heldKey=null,value=0,announced=0;
+  let dotsTimer=0, resultTimer=0, presentAfter=0;
+  const reduceMotion=()=>card.dataset.reduced==="true"||matchMedia("(prefers-reduced-motion: reduce)").matches;
   const post=(action,data={})=>{if(valid)parent.postMessage({channel,action,...data},origin);};
   function state(s,message="") {card.dataset.state=s;$("feedback").textContent=message;button.setAttribute("aria-pressed",String(down));}
-  function stop(){clearTimeout(timer);clearTimeout(expiry);controller?.abort();down=false;pointer=null;heldKey=null;button.setAttribute("aria-pressed","false");inFlight=false;queued=false;}
-  function fail(message,expired=false){++generation;stop();question=null;state(expired?"expired":"error",message);button.disabled=false;$("button-label").textContent="Try again";button.setAttribute("aria-label","Try verification again");post(expired?"reset":"error");}
+  function stop(){
+    clearTimeout(timer);
+    clearTimeout(expiry);
+    clearTimeout(dotsTimer);
+    clearTimeout(resultTimer);
+    controller?.abort();
+    down=false;pointer=null;heldKey=null;inFlight=false;queued=false;
+    button.setAttribute("aria-pressed","false");
+  }
+  function fail(message,expired=false){
+    ++generation;
+    stop();
+    question=null;
+    paint(0);
+    state(expired?"expired":"error",message);
+    $("instruction").textContent="Please try again.";
+    button.disabled=false;
+    $("button-label").textContent="Try again";
+    button.setAttribute("aria-label","Try verification again");
+    post(expired?"reset":"error");
+  }
   async function api(path,body){
     const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),credentials:"omit",signal:controller.signal});
     if(!response.ok)throw Error(response.status===429?"Please wait a moment, then try again.":"Verification is unavailable. Please try again.");
     return response.json();
   }
   function paint(next){
-    const reduced=card.dataset.reduced==="true"||matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const oldFill=getComputedStyle($("fill")).width,oldGlow=getComputedStyle($("glow")).transform;
-    fillAnimation?.cancel();glowAnimation?.cancel();
-    fillAnimation=$("fill").animate([{width:oldFill},{width:next+"%"}],{duration:reduced?0:180,fill:"forwards",easing:"linear"});
-    glowAnimation=$("glow").animate([{transform:oldGlow},{transform:"translateX("+(button.clientWidth*next/100)+"px)"}],{duration:reduced?0:180,fill:"forwards",easing:"linear"});
+    $("fill").style.setProperty("--remaining",(100-next)+"%");
     value=next;$("progress").setAttribute("aria-valuenow",String(Math.round(next)));
     const step=Math.floor(next/25);if(down&&step>announced&&step<4){announced=step;$("announcement").textContent="Keep holding. "+step*25+" percent complete.";}
   }
@@ -34,16 +51,46 @@
     }
     throw Error("Preparation took too long. Please try again.");
   }
+  function latch(run){
+    complete=true;
+    down=false;
+    button.disabled=true;
+    const tickDuration=reduceMotion()?0:700;
+    const dotsDuration=reduceMotion()?0:480;
+    presentAfter=performance.now()+tickDuration+dotsDuration;
+    $("instruction").textContent="You can release the button.";
+    state("latched");
+    $("announcement").textContent="Hold complete. You can let go.";
+    dotsTimer=setTimeout(()=>{
+      if(run!==generation)return;
+      state("checking");
+      $("instruction").textContent="Checking…";
+      $("announcement").textContent="Checking verification.";
+    },tickDuration);
+    finish(run);
+  }
+
+  function showResult(run,result){
+    if(run!==generation)return;
+    const remaining=result.expires*1000-Date.now();
+    if(remaining<=0){fail("Verification expired.",true);return;}
+    stop();
+    state("verified");
+    $("instruction").textContent="Verification complete.";
+    button.setAttribute("aria-label","Verification complete");
+    $("announcement").textContent="Verification complete.";
+    post("success",result);
+    expiry=setTimeout(()=>fail("Verification expired.",true),remaining);
+  }
+
   async function finish(run){
     if(run!==generation||!complete||!proof||redeeming)return;
-    redeeming=true;state("checking","Complete. You can let go whenever you're ready.");button.disabled=true;
+    redeeming=true;
     try{
       const result=await api("/api/redeem",{challenge:question.challenge,origin,proof,answer:"continue"});
       if(run!==generation)return;
       if(typeof result.response!=="string"||!Number.isInteger(result.expires))throw Error("Verification is unavailable. Please try again.");
-      stop();state("verified");$("instruction").textContent="Verification complete.";button.setAttribute("aria-label","Verification complete");$("announcement").textContent="Verification complete. You can release the button.";
-      post("success",result);
-      expiry=setTimeout(()=>fail("Verification expired. Please try again.",true),Math.max(0,result.expires*1000-Date.now()));
+      resultTimer=setTimeout(()=>showResult(run,result),Math.max(0,presentAfter-performance.now()));
     }catch(error){if(run===generation&&error.name!=="AbortError")fail(error.message);}
   }
   async function pulse(){
@@ -55,7 +102,8 @@
       if(run!==generation)return;
       if(!Number.isFinite(result.progress)||result.progress<0||result.progress>100||result.complete!==(result.progress===100))throw Error("Verification is unavailable. Please try again.");
       paint(result.progress);
-      if(result.complete){complete=true;down=false;button.setAttribute("aria-pressed","false");state("checking","Complete. You can let go whenever you're ready.");finish(run);}
+      if(result.complete){latch(run);}
+      else if(!down&&value>0){state("paused");}
       else if(!down&&value===0){state("ready");$("button-label").textContent="Press and hold";}
     }catch(error){if(run===generation&&error.name!=="AbortError")fail(error.message);}
     finally{
@@ -72,7 +120,7 @@
   function release(){pointer=null;heldKey=null;hold(false);}
   async function load(){
     const run=++generation;stop();controller=new AbortController();question=null;proof="";complete=false;redeeming=false;value=0;announced=0;
-    paint(0);post("reset");state("loading","Preparing verification…");button.disabled=true;button.setAttribute("aria-label","Press and hold");$("button-label").textContent="Press and hold";$("instruction").textContent="Press and hold the button.";$("announcement").textContent="";
+    paint(0);post("reset");state("loading","Preparing verification…");button.disabled=true;button.setAttribute("aria-label","Press and hold");$("button-label").textContent="Press and hold";$("instruction").textContent="Press and hold until the bar is full.";$("announcement").textContent="";
     try{
       const result=await api("/api/challenge",config);if(run!==generation)return;
       if(result.type!=="hold"||result.mode!=="visual")throw Error("Verification is unavailable. Please try again.");
@@ -107,7 +155,9 @@
   window.addEventListener("pagehide",()=>{++generation;stop();});
   try{valid=!!channel&&channel.length<100&&new URL(origin).origin===origin&&["https:","http:"].includes(new URL(origin).protocol)&&parent!==window;}catch{}
   if(!valid){button.disabled=true;state("error","Open this verification from your application.");return;}
-  $("account").textContent=(params.get("account")||"EpoCanvas").slice(0,80);
+  const accountLabel=(params.get("account")||"").trim().slice(0,80);
+  $("account").textContent=accountLabel;
+  $("account").hidden=!accountLabel;
   new ResizeObserver(()=>post("resize",{height:document.body.offsetHeight})).observe(document.body);
   load();
 })();

@@ -63,12 +63,12 @@ try{
   const trace=await cmd('script.addPreloadScript',{functionDeclaration:`()=>{window.holdTrace=[];window.pendingHolds=0;window.maxPendingHolds=0;const original=fetch;window.fetch=async(...args)=>{const hold=String(args[0])==='/api/hold';if(hold){pendingHolds++;maxPendingHolds=Math.max(maxPendingHolds,pendingHolds)}try{const r=await original(...args);if(hold){const data=await r.clone().json();holdTrace.push({at:performance.now(),down:JSON.parse(args[1].body).down,progress:data.progress})}return r}finally{if(hold)pendingHolds--}}}`});
   await cmd('browsingContext.setViewport',{context:top,viewport:{width:1553,height:761},devicePixelRatio:1});await open();
   await check('original mount and new mountHold coexist',"typeof EpoCHA.mount==='function'&&typeof EpoCHA.mountHold==='function'");
-  await check('reference card geometry',"(()=>{const r=document.getElementById('card').getBoundingClientRect();return r.width===440&&r.height===546})()",frame);
-  await check('reference typography and button dimensions',"(()=>{const b=document.getElementById('hold-button').getBoundingClientRect();return b.width===226&&b.height===40&&getComputedStyle(document.querySelector('h1')).fontSize==='24px'})()",frame);
-  await check('custom SVG brand and illustration loaded',"[...document.images].every(i=>i.complete&&i.naturalWidth>0)&&document.querySelector('.ec-brand').textContent==='EpoCanvas'",frame);
-  await screenshot('desktop-idle');await press();await delay(1700);const peak=await progress();assert(peak>10&&peak<100);await screenshot('desktop-holding');const beforeRelease=await progress();
+  await check('reference card geometry',"(()=>{const r=document.getElementById('card').getBoundingClientRect();return r.width<=400&&r.width>=340&&r.height<460})()",frame);
+  await check('reference typography and button dimensions',"(()=>{const b=document.getElementById('hold-button').getBoundingClientRect();return b.width>=220&&b.height>=40&&document.getElementById('access').getBoundingClientRect().bottom<b.top})()",frame);
+  await check('custom SVG brand and illustration loaded',"document.images.length===2&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)&&document.querySelector('.ec-brand').alt==='EpoCanvas'&&document.getElementById('account').hidden",frame);
+  await screenshot('desktop-idle');await press();await delay(1700);const peak=await progress();assert(peak>10&&peak<100);await check('partial blue fill preserves centered lettering', "(()=>{const fill=document.getElementById('fill');return getComputedStyle(fill).clipPath!=='none'&&getComputedStyle(fill).backgroundColor!=='rgba(0, 0, 0, 0)'&&getComputedStyle(document.getElementById('button-label')).visibility==='visible'&&fill.textContent.trim()==='Press and hold'})()",frame);await screenshot('desktop-holding');const beforeRelease=await progress();
   await release();await delay(1000);const retreat=await progress();assert(retreat<beforeRelease,`release retreats: before=${beforeRelease}, after=${retreat}`);results.push('real pointer hold advances and early release retreats');await screenshot('desktop-paused');
-  await press();await until('successes===1');await delay(1100);await check('full progress stays complete while still held',"document.getElementById('card').dataset.state==='verified'&&document.getElementById('progress').getAttribute('aria-valuenow')==='100'",frame);await release();await delay(300);await check('late release does not repeat success',"successes===1&&widget.getResponse()===saved");
+  await press();await until("document.getElementById('card').dataset.state==='latched'",10000,frame);await check('full check only acknowledges the hold',"successes===0&&widget.getResponse()===''");await screenshot('latched');await until("document.getElementById('card').dataset.state==='checking'",3000,frame);await check('three dots during verification',"document.querySelectorAll('.ec-dots circle').length===3&&getComputedStyle(document.querySelector('.ec-dots')).display!=='none'",frame);await screenshot('checking');await until('successes===1');await delay(1100);await check('full progress stays complete while still held',"document.getElementById('card').dataset.state==='verified'&&document.getElementById('progress').getAttribute('aria-valuenow')==='100'",frame);await release();await delay(300);await check('late release does not repeat success',"successes===1&&widget.getResponse()===saved");
   const samples=JSON.parse(await evaluate('JSON.stringify(holdTrace)',frame));await writeFile(out+'/progress.json',JSON.stringify(samples,null,2));
   const rates=samples.slice(1).flatMap((s,i)=>{const p=samples[i],dt=(s.at-p.at)/1000;return s.down&&p.down&&s.progress<100&&s.progress>p.progress&&dt>.1?[(s.progress-p.progress)/dt]:[]});assert(rates.length>5&&Math.max(...rates)>Math.min(...rates)*1.4,'variable server speed');results.push('observed variable progression from real server');
   await check('hold pulses are serialized',"maxPendingHolds===1",frame);await screenshot('desktop-success');
@@ -84,21 +84,42 @@ try{
   await press();await release();await ready();results.push('expired retry obtains new challenge');
   await press();await delay(1000);await evaluate("document.getElementById('access').focus()",frame);await delay(800);await check('losing focus releases hold',"document.getElementById('hold-button').getAttribute('aria-pressed')==='false'",frame);await release();
   await press('mouse','#access');await release();await check('accessibility dialog opens',"document.getElementById('help').open",frame);await screenshot('accessibility');
-  await evaluate("document.getElementById('reduce-motion').click();document.getElementById('help-close').click()",frame);await press();await delay(400);await check('user reduced motion stops rotation',"document.querySelector('.ec-indicator').getAnimations().length===0",frame);await release();
+  await evaluate("document.getElementById('reduce-motion').click();document.getElementById('help-close').click()",frame);await press();await delay(400);await check('user reduced motion stops rotation',"getComputedStyle(document.getElementById('fill')).transitionDuration==='0s'",frame);await release();
   await open();await press('touch');await until('successes===1');await release('touch');results.push('touch pointer event completes real flow');
   await open();await evaluate(`(()=>{const f=document.querySelector('iframe');window.oldFrame=f.contentWindow;window.oldChannel=new URL(f.src).searchParams.get('channel');window.postMessage({channel:oldChannel,action:'success',response:'forged',expires:Math.floor(Date.now()/1000)+120},location.origin);for(const [origin,channel] of [['https://wrong.example',oldChannel],[${JSON.stringify(api)},'wrong-channel']]){const ev=new MessageEvent('message',{origin,data:{channel,action:'success',response:'forged',expires:Math.floor(Date.now()/1000)+120}});Object.defineProperty(ev,'source',{value:f.contentWindow});dispatchEvent(ev)}})()`);await check('wrong message source origin and channel refused',"successes===0&&widget.getResponse()===''");
   await press();await delay(500);await evaluate('widget.reset()');await cmd('input.releaseActions',{context:top});await ready();
   await evaluate(`(()=>{const ev=new MessageEvent('message',{origin:${JSON.stringify(api)},data:{channel:oldChannel,action:'success',response:'stale',expires:Math.floor(Date.now()/1000)+120}});Object.defineProperty(ev,'source',{value:oldFrame});dispatchEvent(ev)})()`);await check('reset ignores previous frame and response',"successes===0&&widget.getResponse()===''");
   await press();await delay(400);await evaluate('widget.destroy()');await cmd('input.releaseActions',{context:top});await delay(500);await check('destroy removes frame and prevents success',"!document.querySelector('iframe')&&widget.getResponse()===''&&successes===0");
   await fresh();await evaluate("opts.siteKey='missing';widget.reset()");await getFrame();await until("document.getElementById('card').dataset.state==='error'",5000,frame);await check('rejected site never succeeds',"successes===0&&widget.getResponse()===''");await screenshot('error');await evaluate("opts.siteKey='qa';widget.reset()");await ready();
-  await press('mouse','#back');await release();await check('back cancels and clears iframe',"!document.querySelector('iframe')&&widget.getResponse()===''");
+  await press('mouse','#access');await release();await press('mouse','#back');await release();await check('back cancels and clears iframe',"!document.querySelector('iframe')&&widget.getResponse()===''");
   await cmd('script.removePreloadScript',{script:trace.script});
+  // A denied redemption must clear the latched check and permit a fresh attempt.
+  const refusal=await cmd('script.addPreloadScript',{functionDeclaration:`()=>{
+    const original=fetch;
+    let denyOnce=true;
+    window.fetch=async (...args)=>{
+      if(denyOnce&&String(args[0])==='/api/redeem'){
+        denyOnce=false;
+        await new Promise(resolve=>setTimeout(resolve,1400));
+        return new Response('{}',{status:403});
+      }
+      return original(...args);
+    };
+  }`});
+  await open();await press();
+  await until("document.getElementById('card').dataset.state==='checking'",15000,frame);
+  await release();
+  await until("document.getElementById('card').dataset.state==='error'",5000,frame);
+  await check('denied redemption returns to retry with no token',"successes===0&&widget.getResponse()===''");
+  await press();await release();await ready();await press();await until('successes===1');await release();
+  results.push('fresh hold after refusal succeeds through server');
+  await cmd('script.removePreloadScript',{script:refusal.script});
   const latency=await cmd('script.addPreloadScript',{functionDeclaration:"()=>{const original=fetch;window.pendingHolds=0;window.maxPendingHolds=0;window.fetch=async(...args)=>{if(String(args[0])!=='/api/hold')return original(...args);pendingHolds++;maxPendingHolds=Math.max(maxPendingHolds,pendingHolds);try{await new Promise(r=>setTimeout(r,500));return await original(...args)}finally{pendingHolds--}}}"});
   await open();await press();await delay(100);await release();await delay(1600);await check('release during in-flight pulse is queued without overlap',"maxPendingHolds===1&&document.getElementById('hold-button').getAttribute('aria-pressed')==='false'",frame);await until("document.getElementById('progress').getAttribute('aria-valuenow')==='0'",6000,frame);results.push('delayed early release returns to zero');await cmd('script.removePreloadScript',{script:latency.script});
   const preview=process.env.PREVIEW_URL||api;
   await cmd('browsingContext.setViewport',{context:top,viewport:{width:1553,height:761},devicePixelRatio:1});
   await cmd('browsingContext.navigate',{context:top,url:preview+'/play/hold',wait:'complete'});await until("!!document.querySelector('iframe')");await ready();await screenshot('page-desktop-idle');
-  await press();await delay(2000);await screenshot('page-desktop-holding');await until("document.getElementById('card').dataset.state==='verified'",15000,frame);await delay(1100);await release();await click('#verify');await until("document.getElementById('result').textContent.startsWith('Verified by the server')");await screenshot('page-desktop-success');results.push('test page uses same iframe and real business verification');
+  await press();await delay(2000);await screenshot('page-desktop-holding');await until("document.getElementById('card').dataset.state==='verified'",15000,frame);await delay(1100);await release();await until("document.getElementById('hold-widget').dataset.verification==='accepted'");await check('no branding or manual controls below the challenge',"!document.querySelector('footer,#verify')");await screenshot('page-desktop-success');results.push('test page uses same iframe and real business verification');
   await cmd('browsingContext.setViewport',{context:top,viewport:{width:375,height:667},devicePixelRatio:1});await cmd('browsingContext.navigate',{context:top,url:preview+'/play/hold',wait:'complete'});await until("!!document.querySelector('iframe')");await ready();await screenshot('page-mobile-idle');await check('public mobile no overflow',"document.documentElement.scrollWidth<=innerWidth");
   assert.equal(errors.length,0,'browser console errors');
   await writeFile(out+'/results.json',JSON.stringify({status:'PASS',checks:results.length,results,errors,browser:session.capabilities.browserName,version:session.capabilities.browserVersion,preview,not_run:['physical phone','screen reader hardware','human or AI resistance evaluation','reference dynamic timing measurement']},null,2));console.log(JSON.stringify({status:'PASS',checks:results.length,evidence:out}));

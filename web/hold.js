@@ -11,14 +11,14 @@
     function discard(){clearTimeout(timer);timer=0;response="";expires=0;channel="";frame?.remove();frame=null}
     function open(){
       if(destroyed)return;discard();options.onExpire?.();if(destroyed)return;
-      channel="epocanvas-"+crypto.randomUUID();frame=document.createElement("iframe");frame.className="epocanvas-frame";frame.title="EpoCanvas press and hold verification";frame.referrerPolicy="origin";frame.height="578";
-      const url=new URL(base+"/hold-frame");url.search=new URLSearchParams({site:options.siteKey,origin:location.origin,channel,level:options.level||"easy",account:String(options.accountLabel||"EpoCanvas").slice(0,80)});frame.src=url.href;root.append(frame);
+      channel="epocanvas-"+crypto.randomUUID();frame=document.createElement("iframe");frame.className="epocanvas-frame";frame.title="EpoCanvas press and hold verification";frame.referrerPolicy="origin";frame.height="374";
+      const url=new URL(base+"/hold-frame");url.search=new URLSearchParams({site:options.siteKey,origin:location.origin,channel,level:options.level||"easy",account:String(options.accountLabel||"").slice(0,80)});frame.src=url.href;root.append(frame);
     }
     function expire(){response="";expires=0;clearTimeout(timer);frame?.contentWindow?.postMessage({channel,action:"expired"},base);options.onExpire?.()}
     function receive(event){
       if(destroyed||!frame||event.source!==frame.contentWindow||event.origin!==base||event.data?.channel!==channel)return;
       const data=event.data;
-      if(data.action==="resize"&&Number.isFinite(data.height)){frame.height=String(Math.min(1600,Math.max(350,Math.ceil(data.height))));return}
+      if(data.action==="resize"&&Number.isFinite(data.height)){frame.height=String(Math.min(1600,Math.max(240,Math.ceil(data.height))));return}
       if(data.action==="cancel"){discard();options.onExpire?.();options.onCancel?.();return}
       if(data.action==="reset"){response="";expires=0;clearTimeout(timer);options.onExpire?.();return}
       if(data.action==="error"){response="";expires=0;clearTimeout(timer);options.onExpire?.();options.onError?.("verification-unavailable");return}

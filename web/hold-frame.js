@@ -5,10 +5,73 @@
   const config={site_key:params.get("site"),origin,level:params.get("level")||"easy",type:"hold",mode:"visual"};
   let valid=false,generation=0,controller,question,proof="",timer=0,expiry=0,inFlight=false,queued=false,down=false,complete=false,redeeming=false,pointer=null,heldKey=null,value=0,announced=0;
   let dotsTimer=0, resultTimer=0, presentAfter=0;
-  const reduceMotion=()=>card.dataset.reduced==="true"||matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motionPreference=matchMedia("(prefers-reduced-motion: reduce)");
+  const reduceMotion=()=>card.dataset.reduced==="true"||motionPreference.matches;
+  const fill = $("fill");
+  const nominalRate = {easy:25,standard:18,enhanced:13}[config.level] || 25;
+  const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+  let displayed = 0, rate = nominalRate, velocity = nominalRate;
+  let frameId = 0, lastFrame = 0, anchorTime = 0, anchorValue = 0;
+  let lastSample = null, inputVersion = 0;
+
+  function draw(position) {
+    displayed = position;
+    fill.style.setProperty("--remaining", (100 - position) + "%");
+  }
+
+  function animate(now) {
+    frameId = 0;
+    if (reduceMotion()) { draw(value); return; }
+    const seconds = clamp((now - lastFrame) / 1000, 0, .08);
+    lastFrame = now;
+    const age = Math.max(0, (now - anchorTime) / 1000);
+    if (down) {
+      // The server treats a heartbeat gap over 1.5s as a disconnect.
+      if (age >= 1.5) return;
+      const target = anchorValue + age * rate;
+      const requested = clamp(rate + (target - displayed) * 3, nominalRate * .28, nominalRate * 1.85);
+      velocity += (requested - velocity) * -Math.expm1(-seconds / .11);
+      // Ease into the last few percent until the server confirms completion.
+      const edge = clamp((100 - displayed) / 4, 0, 1);
+      draw(Math.min(99.99, displayed + velocity * edge * seconds));
+    } else {
+      draw(Math.max(0, displayed - 32 * seconds));
+      if (displayed === 0) return;
+    }
+    frameId = requestAnimationFrame(animate);
+  }
+
+  function startMotion() {
+    if (reduceMotion()) { draw(value); return; }
+    if (frameId || (!down && displayed === 0)) return;
+    lastFrame = performance.now();
+    frameId = requestAnimationFrame(animate);
+  }
+
+  function observeProgress(next, started, version) {
+    const received = performance.now();
+    // Approximate when the server measured this sample, between send and receipt.
+    const measured = (started + received) / 2;
+    if (down && version === inputVersion) {
+      if (lastSample && next > lastSample.value) {
+        const elapsed = (measured - lastSample.time) / 1000;
+        if (elapsed > .04 && elapsed < 1.5) {
+          rate = clamp((next - lastSample.value) / elapsed, nominalRate * .5, nominalRate * 1.55);
+        }
+      }
+      lastSample = {value:next, time:measured};
+      anchorTime = measured;
+      anchorValue = next;
+    }
+    if (next === 100 || reduceMotion()) draw(next);
+    else startMotion();
+  }
   const post=(action,data={})=>{if(valid)parent.postMessage({channel,action,...data},origin);};
   function state(s,message="") {card.dataset.state=s;$("feedback").textContent=message;button.setAttribute("aria-pressed",String(down));}
   function stop(){
+    cancelAnimationFrame(frameId);
+    frameId=0;
+    lastSample=null;
     clearTimeout(timer);
     clearTimeout(expiry);
     clearTimeout(dotsTimer);
@@ -21,7 +84,8 @@
     ++generation;
     stop();
     question=null;
-    paint(0);
+    draw(0);
+    report(0);
     state(expired?"expired":"error",message);
     $("instruction").textContent="Please try again.";
     button.disabled=false;
@@ -34,8 +98,7 @@
     if(!response.ok)throw Error(response.status===429?"Please wait a moment, then try again.":"Verification is unavailable. Please try again.");
     return response.json();
   }
-  function paint(next){
-    $("fill").style.setProperty("--remaining",(100-next)+"%");
+  function report(next){
     value=next;$("progress").setAttribute("aria-valuenow",String(Math.round(next)));
     const step=Math.floor(next/25);if(down&&step>announced&&step<4){announced=step;$("announcement").textContent="Keep holding. "+step*25+" percent complete.";}
   }
@@ -52,6 +115,8 @@
     throw Error("Preparation took too long. Please try again.");
   }
   function latch(run){
+    cancelAnimationFrame(frameId);
+    frameId=0;
     complete=true;
     down=false;
     button.disabled=true;
@@ -96,12 +161,14 @@
   async function pulse(){
     clearTimeout(timer);if(!question||complete)return;
     if(inFlight){queued=true;return;}
-    const run=generation;inFlight=true;queued=false;
+    const run=generation, started=performance.now(), version=inputVersion;
+    inFlight=true;queued=false;
     try{
       const result=await api("/api/hold",{challenge:question.challenge,origin,down});
       if(run!==generation)return;
       if(!Number.isFinite(result.progress)||result.progress<0||result.progress>100||result.complete!==(result.progress===100))throw Error("Verification is unavailable. Please try again.");
-      paint(result.progress);
+      report(result.progress);
+      observeProgress(result.progress,started,version);
       if(result.complete){latch(run);}
       else if(!down&&value>0){state("paused");}
       else if(!down&&value===0){state("ready");$("button-label").textContent="Press and hold";}
@@ -113,6 +180,12 @@
   function hold(pressed){
     if(!question||complete||redeeming||pressed===down)return;
     down=pressed;
+    inputVersion++;
+    lastSample=null;
+    anchorTime=performance.now();
+    anchorValue=displayed;
+    velocity=rate;
+    startMotion();
     if(pressed){state("holding");$("announcement").textContent="Keep holding until verification is complete.";}
     else{state(value>0?"paused":"ready");$("button-label").textContent="Press and hold";$("announcement").textContent="Paused. Hold again to continue.";}
     pulse();
@@ -120,7 +193,7 @@
   function release(){pointer=null;heldKey=null;hold(false);}
   async function load(){
     const run=++generation;stop();controller=new AbortController();question=null;proof="";complete=false;redeeming=false;value=0;announced=0;
-    paint(0);post("reset");state("loading","Preparing verification…");button.disabled=true;button.setAttribute("aria-label","Press and hold");$("button-label").textContent="Press and hold";$("instruction").textContent="Press and hold until the bar is full.";$("announcement").textContent="";
+    rate=nominalRate;draw(0);report(0);post("reset");state("loading","Preparing verification…");button.disabled=true;button.setAttribute("aria-label","Press and hold");$("button-label").textContent="Press and hold";$("instruction").textContent="Press and hold until the bar is full.";$("announcement").textContent="";
     try{
       const result=await api("/api/challenge",config);if(run!==generation)return;
       if(result.type!=="hold"||result.mode!=="visual")throw Error("Verification is unavailable. Please try again.");
@@ -148,8 +221,8 @@
   $("access").addEventListener("click",()=>{release();$("help").showModal();});
   $("help-close").addEventListener("click",()=>$("help").close());
   $("help").addEventListener("close",()=>$("access").focus());
-  $("reduce-motion").checked=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  $("reduce-motion").addEventListener("change",()=>{card.dataset.reduced=String($("reduce-motion").checked);paint(value);});
+  $("reduce-motion").checked=motionPreference.matches;
+  $("reduce-motion").addEventListener("change",()=>{card.dataset.reduced=String($("reduce-motion").checked);if(!complete)startMotion();});
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("help").open){event.preventDefault();cancel();}});
   window.addEventListener("message",event=>{if(event.source===parent&&event.origin===origin&&event.data?.channel===channel&&event.data.action==="expired")fail("Verification expired. Please try again.",true);});
   window.addEventListener("pagehide",()=>{++generation;stop();});

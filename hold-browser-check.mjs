@@ -54,6 +54,57 @@ async function press(type='mouse',selector='#hold-button'){
 async function release(type='mouse'){await cmd('input.performActions',{context:top,actions:[{type:'pointer',id:type,parameters:{pointerType:type},actions:[{type:'pointerUp',button:0}]}]});}
 async function holdKey(type,value=' '){await cmd('input.performActions',{context:top,actions:[{type:'key',id:'keyboard',actions:[{type,value}]}]});}
 async function progress(){return Number(await evaluate("document.getElementById('progress').getAttribute('aria-valuenow')",frame));}
+async function recordFill(name) {
+  await evaluate(`(() => {
+    const bar = document.getElementById("fill");
+    const samples = [];
+    window.stopRecording = () => { cancelAnimationFrame(id); return JSON.stringify(samples); };
+    function sample(t) {
+      const parts = getComputedStyle(bar).clipPath.match(/-?[\\d.]+(?:px|%)/g);
+      if (!parts) throw Error("Unreadable fill geometry");
+      const right = parts[1] || parts[0];
+      const fraction = right.endsWith("%") ? parseFloat(right)/100 : parseFloat(right)/bar.clientWidth;
+      samples.push({t, position:100*(1-fraction), state:document.getElementById("card").dataset.state});
+      id = requestAnimationFrame(sample);
+    }
+    let id = requestAnimationFrame(sample);
+  })()`,frame);
+  await press();
+  await until("document.getElementById('card').dataset.state==='verified'",20000,frame);
+  await release();
+  const samples=JSON.parse(await evaluate("stopRecording()",frame));
+  const moving=samples.filter(s=>s.state==='holding' && s.position>=3 && s.position<=95);
+  assert(moving.length>=30,'insufficient rendered frames');
+  let flat=0, longestFlat=0, flatTime=0, backwards=0;
+  const speeds=[];
+  let start=moving[0];
+  for(let i=1;i<moving.length;i++) {
+    const previous=moving[i-1], current=moving[i];
+    const distance=current.position-previous.position;
+    if(Math.abs(distance)<0.001) {
+      flat++;
+      flatTime+=current.t-previous.t;
+      longestFlat=Math.max(longestFlat,flatTime);
+    } else flatTime=0;
+    if(distance<-.001) backwards++;
+    if(current.t-start.t>=250) {
+      speeds.push(1000*(current.position-start.position)/(current.t-start.t));
+      start=current;
+    }
+  }
+  const measured={frames:moving.length,flat,longestFlatMs:Math.round(longestFlat),backwards,
+    minRate:Math.min(...speeds),maxRate:Math.max(...speeds)};
+  await writeFile(out+'/'+name+'.json',JSON.stringify({measured,samples}));
+  console.log(name,JSON.stringify(measured));
+  return measured;
+}
+
+function requireSmooth(name, measurement) {
+  assert(measurement.flat/measurement.frames<.02 && measurement.longestFlatMs<45,name+' regularly stalls');
+  assert.equal(measurement.backwards,0,name+' reversed while held');
+  assert(measurement.maxRate>measurement.minRate*1.2,name+' lacks visible speed variation');
+  results.push(name+' continuously advances at changing speeds');
+}
 try{
   let healthy=false;for(let i=0;i<100;i++){if(child.exitCode!==null)throw Error('isolated service failed');try{if((await fetch(api+'/healthz')).ok){healthy=true;break}}catch{}await delay(100)}assert(healthy);
   ws=new WebSocket('ws://127.0.0.1:9223/session');await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true})});
@@ -62,6 +113,39 @@ try{
   await cmd('session.subscribe',{events:['log.entryAdded'],contexts:[top]});
   const trace=await cmd('script.addPreloadScript',{functionDeclaration:`()=>{window.holdTrace=[];window.pendingHolds=0;window.maxPendingHolds=0;const original=fetch;window.fetch=async(...args)=>{const hold=String(args[0])==='/api/hold';if(hold){pendingHolds++;maxPendingHolds=Math.max(maxPendingHolds,pendingHolds)}try{const r=await original(...args);if(hold){const data=await r.clone().json();holdTrace.push({at:performance.now(),down:JSON.parse(args[1].body).down,progress:data.progress})}return r}finally{if(hold)pendingHolds--}}}`});
   await cmd('browsingContext.setViewport',{context:top,viewport:{width:1553,height:761},devicePixelRatio:1});await open();
+  const normalMotion=await recordFill('normal-motion');
+  const jitterScript=await cmd('script.addPreloadScript',{functionDeclaration:`() => {
+    const send=window.fetch;
+    const delays=[180,65,240,100];
+    let index=0;
+    window.fetch=async (...args)=>{
+      const response=await send(...args);
+      if(String(args[0])==='/api/hold') await new Promise(done=>setTimeout(done,delays[index++%delays.length]));
+      return response;
+    };
+  }`});
+  await open();
+  const jitterMotion=await recordFill('jitter-motion');
+  await cmd('script.removePreloadScript',{script:jitterScript.script});
+  requireSmooth('loopback',normalMotion);
+  requireSmooth('variable latency',jitterMotion);
+  const offline=await cmd('script.addPreloadScript',{functionDeclaration:`() => {
+    const send=window.fetch;
+    window.fetch=(...args)=>String(args[0])==='/api/hold' ? new Promise(()=>{}) : send(...args);
+  }`});
+  await open();await press();await delay(1800);
+  const stalledPosition=await evaluate("getComputedStyle(document.getElementById('fill')).clipPath",frame);
+  await delay(250);
+  assert.equal(await evaluate("getComputedStyle(document.getElementById('fill')).clipPath",frame),stalledPosition);
+  assert.equal(await progress(),0);
+  await check('connection loss bounds prediction and cannot complete',"successes===0&&widget.getResponse()===''");
+  await release();await until("getComputedStyle(document.getElementById('fill')).clipPath.includes('100%')",5000,frame);
+  await evaluate("document.getElementById('access').click();document.getElementById('reduce-motion').click();document.getElementById('help-close').click()",frame);
+  await press();await delay(400);
+  await check('reduced motion only draws confirmed values',"getComputedStyle(document.getElementById('fill')).clipPath.includes('100%')",frame);
+  await release();
+  await cmd('script.removePreloadScript',{script:offline.script});
+  await open();
   await check('original mount and new mountHold coexist',"typeof EpoCHA.mount==='function'&&typeof EpoCHA.mountHold==='function'");
   await check('reference card geometry',"(()=>{const r=document.getElementById('card').getBoundingClientRect();return r.width<=400&&r.width>=340&&r.height<460})()",frame);
   await check('reference typography and button dimensions',"(()=>{const b=document.getElementById('hold-button').getBoundingClientRect();return b.width>=220&&b.height>=40&&document.getElementById('access').getBoundingClientRect().bottom<b.top})()",frame);
@@ -121,6 +205,7 @@ try{
   await cmd('browsingContext.navigate',{context:top,url:preview+'/play/hold',wait:'complete'});await until("!!document.querySelector('iframe')");await ready();await screenshot('page-desktop-idle');
   await press();await delay(2000);await screenshot('page-desktop-holding');await until("document.getElementById('card').dataset.state==='verified'",15000,frame);await delay(1100);await release();await until("document.getElementById('hold-widget').dataset.verification==='accepted'");await check('no branding or manual controls below the challenge',"!document.querySelector('footer,#verify')");await screenshot('page-desktop-success');results.push('test page uses same iframe and real business verification');
   await cmd('browsingContext.setViewport',{context:top,viewport:{width:375,height:667},devicePixelRatio:1});await cmd('browsingContext.navigate',{context:top,url:preview+'/play/hold',wait:'complete'});await until("!!document.querySelector('iframe')");await ready();await screenshot('page-mobile-idle');await check('public mobile no overflow',"document.documentElement.scrollWidth<=innerWidth");
+  requireSmooth('preview',await recordFill('preview-motion'));
   assert.equal(errors.length,0,'browser console errors');
   await writeFile(out+'/results.json',JSON.stringify({status:'PASS',checks:results.length,results,errors,browser:session.capabilities.browserName,version:session.capabilities.browserVersion,preview,not_run:['physical phone','screen reader hardware','human or AI resistance evaluation','reference dynamic timing measurement']},null,2));console.log(JSON.stringify({status:'PASS',checks:results.length,evidence:out}));
 }catch(error){let state;try{state=await evaluate("JSON.stringify({state:document.getElementById('card')?.dataset.state,pressed:document.getElementById('hold-button')?.getAttribute('aria-pressed'),trace:window.holdTrace,feedback:document.getElementById('feedback')?.textContent})",frame);await screenshot('failure')}catch{}await writeFile(out+'/failure.json',JSON.stringify({error:String(error),results,errors,state},null,2));console.error('Evidence: '+out);throw error}

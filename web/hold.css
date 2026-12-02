@@ -55,7 +55,6 @@ h1 { margin: 21px 0 7px; font-size: clamp(20px, 5.9vw, 23px); font-weight: 600; 
   background: var(--blue);
   color: white;
   clip-path: inset(0 var(--remaining, 100%) 0 0);
-  transition: clip-path 180ms linear;
 }
 .ec-check, .ec-dots { display: none; position: absolute; color: white; }
 .ec-check { width: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -78,10 +77,8 @@ dialog h2 { font-size: 19px; margin: 0 0 8px; }
 dialog p, dialog label { font-size: 14px; }
 dialog label { display: flex; align-items: center; gap: 8px; margin: 18px 0; }
 #help-close { padding: 7px 15px; border: none; border-radius: 8px; color: white; background: #194d60; }
-[data-reduced=true] #fill { transition: none; }
 [data-reduced=true] .ec-dots circle { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  #fill { transition: none; }
   .ec-dots circle { animation: none; }
 }
 @media (forced-colors: active) {

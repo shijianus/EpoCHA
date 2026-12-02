@@ -1,5 +1,7 @@
 # EpoCHA — 从零开始的基础验证框
 
+> R008 · 第二题的蓝条按浏览器帧时间连续移动。服务端采样校准位置与速度，满格判定仍由服务端给出。见 DECISIONS R008。
+
 > R007 · 2026-12-02。第二题按影片 1:28–2:33 改为品牌验证面板，按钮显示可回退的蓝色填充、满格短勾和等待点。公测页自动调用业务核验。依据见 DECISIONS R007。
 
 > 2026-12-01 当前范围：第一题冻结在 c7476da，新增第二题 EpoCanvas 变速长按，入口 `/play/hold`。使用可选 SDK `/hold.js` 的 `EpoCHA.mountHold` 与真实 challenge/hold/redeem/siteverify。布局和品牌见 DECISIONS R006；接入见 API-INTEGRATION，验收见 HOLD-ACCEPTANCE。以下各轮设计和失败记录保留。

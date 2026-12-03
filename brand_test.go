@@ -50,3 +50,24 @@ func TestBrandAssetsStandalone(t *testing.T) {
 		t.Fatal("brand preview is missing")
 	}
 }
+
+func TestEntryBrandsUseCurrentArtwork(t *testing.T) {
+	asset, err := assets.ReadFile("web/epocanvas-mark.svg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	art := string(asset)
+	start := strings.Index(art, "<g ")
+	end := strings.LastIndex(art, "</svg>")
+	if start < 0 || end <= start {
+		t.Fatal("missing standalone artwork")
+	}
+	art = strings.NewReplacer("\n", "", "\r", "").Replace(art[start:end])
+	brand := `<span class="epocha-brand" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false">` + art + `</svg><small>EpoCanvas</small></span>`
+	for _, file := range []string{"widget.js", "hold.js"} {
+		b, err := assets.ReadFile("web/" + file)
+		if err != nil || strings.Count(string(b), brand) != 1 {
+			t.Fatalf("%s must use the exact current standalone mark and brand name", file)
+		}
+	}
+}

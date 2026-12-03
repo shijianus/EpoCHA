@@ -22,6 +22,6 @@ R013 · 2026-12-03。当前只发布点选确认和变速长按两题；本约�
 
 ## 品牌
 
-新题使用 /epocanvas-signature.svg；独立图记 /epocanvas-mark.svg。-light 为反白，-mono 为单色。所有资产为原创路径，零字体/外部图片依赖。/brand 提供完整展示与下载。旧 epocanvas-logo.svg 与第一题标志保留，后续替换须遵守第一题冻结范围。
+新题使用 /epocanvas-signature.svg；独立图记 /epocanvas-mark.svg。-light 为反白，-mono 为单色。所有资产为原创路径，零字体/外部图片依赖。/brand 提供完整展示与下载。R014 按用户最新要求统一两题入口标志，第一题仅允许品牌子树与 favicon 改动；原代码在还原品牌后仍做逐字节冻结校验。旧素材保存在 docs/artwork-r013，epocanvas-logo.svg 和 icon.svg 路径也提供当前品牌，避免引用旧路径的页面仍显示旧标志。
 
 本轮浏览器视口与合成触摸测试不等于真手机或辅助设备实测。

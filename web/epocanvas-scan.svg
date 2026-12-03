@@ -2,7 +2,9 @@
   <defs>
     <linearGradient id="mint" x2=".45" y2="1"><stop stop-color="#d5eaff"/><stop offset=".45" stop-color="#82b8f5"/><stop offset="1" stop-color="#377bc9"/></linearGradient>
     <linearGradient id="copper" x2="1" y2=".85"><stop stop-color="#c7e2ff"/><stop offset=".37" stop-color="#659cea"/><stop offset="1" stop-color="#2763b4"/></linearGradient>
-    <linearGradient id="porcelain" x1=".15" x2=".85" y2="1"><stop stop-color="#adc8ce"/><stop offset=".45" stop-color="#d9e7e8"/><stop offset=".8" stop-color="#f5f9f5"/><stop offset="1" stop-color="#e0eded"/></linearGradient>
+    <linearGradient id="porcelain" x1=".15" x2=".85" y2="1"><stop stop-color="#e7f2ff"/><stop offset=".65" stop-color="#c8dfff"/><stop offset="1" stop-color="#8eb9ef"/></linearGradient>
+    <linearGradient id="shirt" x2="1" y2="1"><stop stop-color="#8cbaf6"/><stop offset="1" stop-color="#3875c3"/></linearGradient>
+    <linearGradient id="hair" x2="1" y2="1"><stop stop-color="#284f7f"/><stop offset="1" stop-color="#17385e"/></linearGradient>
     <linearGradient id="glass"><stop stop-color="#246bd6"/><stop offset=".36" stop-color="#66adf2"/><stop offset=".7" stop-color="#d8efff"/><stop offset="1" stop-color="#337fda"/></linearGradient>
     <linearGradient id="visor" x2=".8" y2="1"><stop stop-color="#274d7c"/><stop offset="1" stop-color="#193c68"/></linearGradient>
     <radialGradient id="light"><stop stop-color="#edf8ff"/><stop offset="1" stop-color="#8bb7e3"/></radialGradient>
@@ -14,8 +16,16 @@
     <path stroke="url(#mint)" stroke-width="5.4" d="M55 12H42q-12 0-12 12v13m95-25h13q12 0 12 12v13M30 99v12q0 12 12 12h13m70 0h13q12 0 12-12v-12"/>
   </g>
   <g filter="url(#cast)">
-    <path fill="url(#porcelain)" d="M90 28a22 22 0 0 1 0 44zm0 52h24q10 0 11 9c0 14-13 23-35 23z"/>
-    <path fill="none" stroke="#fff" stroke-opacity=".8" d="M93 29c9 2 17 9 18 17m-18 35h20q9 0 10 8"/>
+    <path fill="url(#porcelain)" d="M90 67h12v14l7 4-19 13Z"/>
+    <path fill="url(#shirt)" d="M90 82h12c14 0 26 11 26 27q0 4-4 4H90Z"/>
+    <path fill="#dbeaff" d="M90 79c5 1 9 0 12-3l5 8c-4 6-10 9-17 9Z"/>
+    <path fill="url(#porcelain)" stroke="#7da6d8" stroke-width=".7" d="M90 29c15-2 25 7 25 22v6c0 11-10 19-25 18Z"/>
+    <path fill="url(#porcelain)" stroke="#7da6d8" stroke-width=".7" d="M113 48c8-2 8 12 0 13Z"/>
+    <path fill="url(#hair)" d="M90 27c13-6 28 2 28 16v7l-5 1c0-7-4-11-10-14-3 5-7 7-13 8Z"/>
+    <path fill="none" stroke="#668fbe" stroke-width="1.2" stroke-linecap="round" d="M94 29c8-2 17 3 20 9"/>
+    <path fill="none" stroke="#355b87" stroke-linecap="round" stroke-width="1.4" d="M100 48q3-2 6 0m-14 6 2 5h-3m4 8q5 1 8-3"/>
+    <ellipse cx="103" cy="53" rx="1.65" ry="2" fill="#23466e"/>
+    <path fill="none" stroke="#daeaff" stroke-width="1.2" stroke-linecap="round" d="M110 87c7 4 12 11 13 19"/>
     <path fill="#507ba9" d="M56 48h9v5h-9z"/><circle cx="55" cy="50.5" r="4.4" fill="url(#light)"/>
     <path fill="#3168ad" d="M75 29h15v44H73q-9 0-9-9V40q0-11 11-11Zm-9 52h24v32H67q-10 0-10-9V91q0-10 9-10Z"/>
     <path fill="url(#copper)" d="M75 27h15v44H73q-9 0-9-9V38q0-11 11-11Zm-9 52h24v32H67q-10 0-10-9V89q0-10 9-10Z"/>
@@ -23,7 +33,7 @@
     <path fill="url(#visor)" d="M77 43h13v15H77c-9 0-9-15 0-15Z"/>
     <path fill="none" stroke="#e9f7ff" stroke-width="2.2" stroke-linecap="round" d="M77 48v4m6-4v4"/>
     <g fill="none" stroke="#285e9e" stroke-linecap="round"><path d="M65 89v15m4-20h10l4 4h7m-20 15h10l6-6h4"/><circle cx="69" cy="103" r="1.6"/></g>
-    <path fill="#e7f4ff" d="m71 92 6-3 4 2-6 3zm0 1 4 2v4l-4-2z"/>
+    <path fill="none" stroke="#e7f4ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m70 93 4 4 7-8"/>
   </g>
   <rect x="87.5" y="10" width="5.8" height="117" rx="2.9" fill="url(#glass)" stroke="#3668ad" stroke-opacity=".32"/>
 </svg>

@@ -35,7 +35,7 @@ const widget = EpoCHA.mount("#verification", {
 
 实例提供 open/reset/getResponse/destroy。iframe 的消息使用 source、origin、实例 channel 共同校验；切换/销毁会清除凭证。应用 CSP 需要允许服务域名的 script-src、style-src、frame-src。组件无第三方 CDN，不写浏览器存储，不采集摄像头、声音或浏览历史。
 
-第一题 `entry` + `visual`（默认值）不弹窗。用户点击后在横框内显示加载环，隐藏且不可聚焦的 iframe 执行 challenge → PoW → redeem，成功后勾选。验证期间重复点击/open 不会重启任务；错误可点同一横框重试；超过 30 秒无结果显示可重试错误；响应过期清空，getResponse 同时复核当前时间。reset 清状态，destroy 清令牌、请求窗口、监听与计时器。文字仍为截图中的 “I'm not a robot”，右侧服务名称为 EpoCHA。
+第一题 `entry` + `visual`（默认值）不弹窗。用户点击后在横框内显示加载环，隐藏且不可聚焦的 iframe 执行 challenge → PoW → redeem，成功后勾选。验证期间重复点击/open 不会重启任务；错误可点同一横框重试；超过 30 秒无结果显示可重试错误；响应过期清空，getResponse 同时复核当前时间。reset 清状态，destroy 清令牌、请求窗口、监听与计时器。文字仍为截图中的 “I'm not a robot”；R014 按用户要求将右侧标志与字样统一为 EpoCanvas，JavaScript API 名称仍为 EpoCHA。
 
 历史题型和 `mode: "accessible"` 的题面分支仍保留，未纳入这次 UI 验收；第一题本身无需看图或声音，可用空格/Enter，不需切换到历史文字选择题。
 

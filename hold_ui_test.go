@@ -4,11 +4,16 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 )
 
 func TestFirstQuestionFrozen(t *testing.T) {
+	legacyBrand, err := os.ReadFile("testdata/entry-brand-r006.html")
+	if err != nil {
+		t.Fatal(err)
+	}
 	want := map[string]string{
 		"widget.js":  "a9b325e258946f0c06faa958460e7c191e9c2cee68add38aa4e9e2a444928598",
 		"embed.css":  "53ed547fd3550290279992f0f347ec5823dbdc90731cc223b740a0a1e65186d0",
@@ -22,6 +27,21 @@ func TestFirstQuestionFrozen(t *testing.T) {
 	}
 	for file, digest := range want {
 		b, err := assets.ReadFile("web/" + file)
+		if file == "widget.js" {
+			source := string(b)
+			start := strings.Index(source, `<span class="epocha-brand" aria-hidden="true">`)
+			if start < 0 {
+				t.Fatal("missing entry brand")
+			}
+			end := strings.Index(source[start:], "</small></span>")
+			if end < 0 {
+				t.Fatal("missing entry brand boundary")
+			}
+			b = []byte(source[:start] + string(legacyBrand) + source[start+end+len("</small></span>"):])
+		}
+		if file == "play.html" {
+			b = []byte(strings.ReplaceAll(string(b), `href="/epocanvas-mark.svg"`, `href="/icon.svg"`))
+		}
 		if err != nil || fmt.Sprintf("%x", sha256.Sum256(b)) != digest {
 			t.Fatalf("first question changed: %s", file)
 		}

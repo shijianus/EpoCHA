@@ -8,7 +8,8 @@ for port in 9223 18510 18511; do
   [[ -z "$(ss -H -ltn "sport = :$port")" ]] || { echo "Test port $port occupied" >&2; exit 1; }
 done
 browser_root=/data/home/epocha-dev-20261127T094500Z-init/browser-root
-profile=$(mktemp -d "$task_root/evidence/inline-firefox-profile-XXXXXX")
+profile=$(mktemp -d /var/tmp/epocha-entry-firefox-XXXXXX)
+printf 'BROWSER_PROFILE=%s\n' "$profile"
 if [[ "${ENTRY_REDUCED:-0}" == 1 ]]; then
   printf '%s\n' 'user_pref("ui.prefersReducedMotion", 1);' > "$profile/user.js"
 fi

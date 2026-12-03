@@ -428,7 +428,7 @@ try{
   for (const width of [1280,320]) {
     await cmd('browsingContext.setViewport',{context:top,viewport:{width,height:800},devicePixelRatio:1});
     await cmd('browsingContext.navigate',{context:top,url:preview+'/brand',wait:'complete'});
-    await check('brand page visible and loaded '+width,"document.documentElement.scrollWidth<=innerWidth&&document.images.length>=8&&[...document.images].every(i=>i.complete&&i.naturalWidth>0&&i.getBoundingClientRect().right<=innerWidth)&&document.querySelectorAll('a[download]').length===6");
+    await check('brand page visible and loaded '+width,"document.documentElement.scrollWidth<=innerWidth&&document.images.length>=8&&[...document.images].every(i=>i.complete&&i.naturalWidth>0&&i.getBoundingClientRect().right<=innerWidth)&&document.querySelectorAll('a[download]').length===7&&!!document.querySelector('.illustration a[download]')");
     await screenshot('brand-'+width);
   }
   await cmd('browsingContext.setViewport',{context:top,viewport:{width:1280,height:800},devicePixelRatio:1});

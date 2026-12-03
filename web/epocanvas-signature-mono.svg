@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="208" height="48" viewBox="0 0 208 48" role="img" aria-labelledby="title"><title id="title">EpoCanvas</title><g stroke-linecap="round" stroke-linejoin="round">
+<circle cx="13" cy="12" r="5" fill="#182d4d"/>
+<path d="M4 35v-8a9 9 0 0 1 18 0v5" fill="none" stroke="#182d4d" stroke-width="4"/>
+<path d="M35 3v4" fill="none" stroke="#182d4d" stroke-width="3"/>
+<rect x="27" y="7" width="16" height="14" rx="4" fill="#182d4d"/>
+<path d="M32 13v2m6-2v2" stroke="#fff" stroke-width="2.2"/>
+<path d="m22 32 7 7 13-14" fill="none" stroke="#182d4d" stroke-width="4"/>
+</g><g transform="translate(11 4) scale(1.17)" stroke="#182d4d"><g fill="none" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round">
+<path d="M49 8H39v16h10m-10-8h8"/>
+<path d="M54 29V12m0 6c0-8 10-8 10 0s-10 8-10 0Z"/>
+<path d="M68 18c0-8 10-8 10 0s-10 8-10 0Z"/>
+<path d="M94 10c-5-5-12-2-12 6s7 11 12 6"/>
+<path d="M108 12v12m0-6c0-8-10-8-10 0s10 8 10 0Z"/>
+<path d="M113 24V12m0 5c0-6 10-7 10 0v7"/>
+<path d="m127 12 5 12 5-12"/>
+<path d="M149 12v12m0-6c0-8-10-8-10 0s10 8 10 0Z"/>
+<path transform="translate(5)" stroke-width="2.4" d="M157 13c-6-3-10 3-4 5l2 1c5 2 1 7-5 4"/>
+</g></g></svg>

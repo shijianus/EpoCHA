@@ -1,34 +1,61 @@
-:root { --ec-ink:#1e3857; --ec-paper:#fff; --blue:#246bd6; }
+:root { --ec-ink:#202b3d; --ec-paper:#fff; --blue:#1769d2; }
 html, body { height:100%; }
 body { padding:0; background:var(--ec-paper); color:var(--ec-ink); }
-.ec-card { height:100%; max-width:none; padding:0; border:0; border-radius:0; box-shadow:none; background:var(--ec-paper);
-  display:grid; grid-template-rows:auto minmax(0,1fr) auto; }
-.ec-panel-head { display:block; text-align:left; padding:13px 52px 14px 20px; border:0; background:#246bd6; color:white; }
-.ec-panel-head .ec-brand { display:block; width:105px; height:auto; }
-.ec-panel-head h1 { margin:8px 0 0; font-size:clamp(20px,6vw,24px); line-height:1.2; letter-spacing:-.025em; }
-.ec-panel-head #account { color:#e6efff; margin:3px 0 0; max-height:1.4em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.ec-panel-stage { position:relative; min-height:0; margin:12px 12px 0; border:1px solid #e0eafa; border-radius:7px;
-  display:grid; place-items:center; background:#f1f6fe; }
-.ec-panel-stage .ec-art { position:absolute; inset:0; margin:auto; width:min(180px,78%); height:calc(100% - 12px); max-height:154px; object-fit:contain; }
-.ec-panel-actions { padding:12px 18px 5px; }
-.ec-panel-actions #instruction { color:var(--ec-ink); margin:0 0 11px; min-height:21px; font-size:14px; font-weight:550; }
-.ec-panel-actions .text-action { display:block; margin:0 auto; color:#4c6687; min-height:40px; text-decoration:underline; text-underline-offset:3px; }
-.ec-panel-actions #hold-button { width:min(242px,100%); }
-#feedback { margin:0; min-height:28px; font-size:12px; line-height:14px; display:flex; align-items:center; justify-content:center; }
-#feedback:empty { display:block; }
-.sr { position:absolute; top:0; left:0; width:1px; height:1px; margin:0; padding:0; border:0; clip-path:inset(50%); overflow:hidden; white-space:nowrap; }
-#help { max-height:calc(100% - 16px); margin:auto; padding:16px; border-color:#c5d6ed; border-radius:10px; background:#fff; }
-#help::backdrop { background:#e5edfacf; }
-#help-close { background:#246bd6; }
-@media (max-height:340px) {
-  .ec-panel-head { padding:9px 52px 9px 16px; }
-  .ec-panel-head h1 { margin-top:4px; font-size:20px; }
-  .ec-panel-head .ec-brand { width:90px; }
-  .ec-panel-stage { margin-top:7px; }
-  .ec-panel-actions { padding-top:6px; padding-bottom:0; }
-  .ec-panel-actions #instruction { margin-bottom:5px; }
-  #feedback { min-height:28px; }
-  #help p { margin:8px 0; }
-  #help label { margin:10px 0; }
+.ec-card {
+  height:100%; max-width:none; padding:0; border:0; border-radius:0; box-shadow:none;
+  background:var(--ec-paper); display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto auto;
+  grid-template-areas:"head" "stage" "actions" "footer";
 }
-@media (forced-colors:active) { .ec-panel-head,.ec-panel-stage { border:1px solid CanvasText; } }
+.ec-panel-head { grid-area:head; min-width:0; display:block; text-align:center; padding:23px 48px 0; border:0; background:#fff; }
+.ec-panel-head .ec-brand { display:block; width:132px; height:28px; margin:0 auto; object-fit:contain; }
+.ec-panel-head h1 { margin:16px -28px 0; font-size:23px; line-height:1.25; letter-spacing:-.025em; font-weight:600; }
+.ec-panel-head #account { color:#68768a; margin:5px -22px 0; font-size:12px; line-height:17px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ec-panel-stage { grid-area:stage; position:relative; min-width:0; min-height:0; margin:8px 24px 0; }
+.ec-panel-stage .ec-art { position:absolute; inset:0; margin:auto; width:min(180px,100%); height:calc(100% - 8px); max-height:148px; object-fit:contain; }
+.ec-panel-actions { grid-area:actions; min-width:0; padding:10px 24px 0; }
+.ec-panel-actions #instruction { color:#4b596c; margin:0 0 14px; min-height:20px; font-size:14px; line-height:20px; font-weight:400; }
+.ec-panel-actions #hold-button { width:min(242px,100%); }
+#feedback { margin:7px 0 0; min-height:30px; font-size:12px; line-height:15px; display:flex; align-items:center; justify-content:center; }
+#feedback:empty { display:block; }
+.ec-panel-footer { grid-area:footer; display:flex; justify-content:center; padding:0 12px 8px; }
+.ec-panel-footer .text-action { margin:0; color:#54647a; min-height:44px; padding:10px 14px; font-size:12px; text-decoration:underline; text-underline-offset:3px; }
+.sr { position:absolute; top:0; left:0; width:1px; height:1px; margin:0; padding:0; border:0; clip-path:inset(50%); overflow:hidden; white-space:nowrap; }
+#help { width:min(334px,calc(100% - 24px)); max-height:calc(100% - 16px); margin:auto; padding:18px; border:1px solid #d8e1ee; border-radius:10px; background:#fff; }
+#help::backdrop { background:#f1f5fbeF; }
+#help h2 { font-size:19px; }
+#help p { line-height:1.45; }
+#help label { min-height:44px; margin:8px 0; }
+#help .actions { gap:8px; }
+#help .actions button { min-height:44px; }
+#help-close { background:var(--blue); }
+@media (max-width:330px) {
+  .ec-panel-head { padding-inline:44px; }
+  .ec-panel-head h1 { font-size:22px; }
+  .ec-panel-actions { padding-inline:16px; }
+}
+@media (max-height:370px) {
+  .ec-panel-head { padding-top:12px; }
+  .ec-panel-head .ec-brand { width:120px; height:25px; }
+  .ec-panel-head h1 { margin-top:7px; font-size:20px; }
+  .ec-panel-stage { margin-top:4px; }
+  .ec-panel-actions { padding-top:5px; }
+  .ec-panel-actions #instruction { margin-bottom:9px; }
+  .ec-panel-footer { padding-bottom:0; }
+  #help { padding:12px 16px; }
+  #help p { margin:7px 0; font-size:13px; }
+  #help label { margin:2px 0; font-size:13px; }
+}
+@media (max-height:340px) and (min-width:440px) {
+  .ec-card { grid-template-columns:160px minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:"head head" "stage actions" "footer footer"; }
+  .ec-panel-head { padding-top:14px; }
+  .ec-panel-head h1 { margin-top:9px; font-size:22px; }
+  .ec-panel-stage { margin:8px 0 0 20px; }
+  .ec-panel-stage .ec-art { max-height:130px; }
+  .ec-panel-actions { align-self:center; padding:12px 24px 0 12px; }
+  .ec-panel-actions #instruction { max-width:240px; margin:0 auto 12px; }
+  .ec-panel-footer { padding-bottom:3px; }
+  #help { width:min(430px,calc(100% - 24px)); }
+}
+@media (forced-colors:active) { .ec-panel-head,.ec-panel-stage { border-color:CanvasText; } }

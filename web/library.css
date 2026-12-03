@@ -45,3 +45,4 @@ h2 { font-size: clamp(1.35rem, 2.5vw, 1.7rem); line-height: 1.4; }
   .title-row { margin-bottom: 20px; }
 }
 @media (forced-colors: active) { .card, .plate { border-color: CanvasText; } }
+.archive-link { padding-block:0 28px; font-size:14px; color:#54647a; }

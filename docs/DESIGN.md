@@ -1,5 +1,7 @@
 # EpoCHA — 从零开始的基础验证框
 
+> R017 · 2026-12-04。直接采用用户提供的 epocha-icon.svg 与 epocha-logo.svg，保留原始路径和配色，按竖式比例适配。详见 DECISIONS R017 与 UI-R017-ACCEPTANCE.md。
+
 > R016 · 2026-12-03。标志简化为方形机器头与圆形人头，双色、四个几何形状。详见 DECISIONS R016 与 UI-R016-ACCEPTANCE.md。
 
 > R015 · 2026-12-03。统一为单一人机识别头像，深浅五档蓝色分层，大小图采用同一轮廓。详见 DECISIONS R015，实测与失败记录见 UI-R015-ACCEPTANCE.md。

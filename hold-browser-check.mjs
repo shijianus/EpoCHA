@@ -294,9 +294,9 @@ try{
   await open();
   await check('original mount and new mountHold coexist',"typeof EpoCHA.mount==='function'&&typeof EpoCHA.mountHold==='function'");
   await check('reference card geometry',"(()=>{const r=document.getElementById('card').getBoundingClientRect();return r.width<=400&&r.width>=340&&r.height<460})()",frame);
-  await check('hold entry uses the current human-machine brand',"(()=>{const b=document.querySelector('.epocha-brand'),s=b.querySelector('small');return b.querySelector('svg').viewBox.baseVal.width===48&&s.textContent==='EpoCanvas'&&s.getBoundingClientRect().right<=b.getBoundingClientRect().right+.5})()");
+  await check('hold entry uses the current human-machine brand',"(()=>{const b=document.querySelector('.epocha-brand'),s=b.querySelector('svg'),r=s.getBoundingClientRect(),v=s.viewBox.baseVal;return v.width===80&&v.height===74&&Math.abs(r.width/r.height-80/74)<.01&&r.left>=b.getBoundingClientRect().left-.5&&r.right<=b.getBoundingClientRect().right+.5&&r.bottom<=b.getBoundingClientRect().bottom+.5})()");
   await check('reference typography and button dimensions',"(()=>{const b=document.getElementById('hold-button').getBoundingClientRect();return b.width>=220&&b.height>=40&&document.getElementById('access').getBoundingClientRect().top>=b.bottom})()",frame);
-  await check('custom SVG brand and illustration loaded',"document.images.length===2&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)&&document.querySelector('.ec-brand').alt==='EpoCanvas'&&document.getElementById('account').hidden",frame);
+  await check('custom SVG brand and illustration loaded',"document.images.length===2&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)&&document.querySelector('.ec-brand').alt==='EpoCHA'&&document.getElementById('account').hidden",frame);
   await screenshot('desktop-idle');await press();await delay(1700);const peak=await progress();assert(peak>10&&peak<100);await check('partial blue fill preserves centered lettering', "(()=>{const fill=document.getElementById('fill');return getComputedStyle(fill).clipPath!=='none'&&getComputedStyle(fill).backgroundColor!=='rgba(0, 0, 0, 0)'&&getComputedStyle(document.getElementById('button-label')).visibility==='visible'&&fill.textContent.trim()==='Press and hold'})()",frame);await screenshot('desktop-holding');const beforeRelease=await progress();
   await release();await delay(1000);const retreat=await progress();assert(retreat<beforeRelease,`release retreats: before=${beforeRelease}, after=${retreat}`);results.push('real pointer hold advances and early release retreats');await screenshot('desktop-paused');
   await press();await until("document.getElementById('card').dataset.state==='latched'",10000,frame);await check('full check only acknowledges the hold',"successes===0&&widget.getResponse()===''");await screenshot('latched');await until("document.getElementById('card').dataset.state==='checking'",3000,frame);await check('three dots during verification',"document.querySelectorAll('.ec-dots circle').length===3&&getComputedStyle(document.querySelector('.ec-dots')).display!=='none'",frame);await screenshot('checking');const samples=JSON.parse(await evaluate('JSON.stringify(holdTrace)',frame));
@@ -421,14 +421,14 @@ try{
     const link='article a[href="'+dest+'"]';
     await evaluate("document.querySelector("+JSON.stringify(link)+").scrollIntoView({block:'center'})");await click(link);
     await until("location.pathname==="+JSON.stringify(dest));
-    if(width===320){await ready();await check('library opens branded hold widget',"document.querySelector('.ec-art').currentSrc.endsWith('/epocanvas-scan.svg')",frame);await checkRetreat(false);}
+    if(width===320){await ready();await check('library opens branded hold widget',"document.querySelector('.ec-art').currentSrc.endsWith('/epocha-icon.svg')",frame);await checkRetreat(false);}
     else await until("!!document.querySelector('.epocha-entry')");
   }
   await cmd('browsingContext.setViewport',{context:top,viewport:{width:1553,height:761},devicePixelRatio:1});
   for (const width of [1280,320]) {
     await cmd('browsingContext.setViewport',{context:top,viewport:{width,height:800},devicePixelRatio:1});
     await cmd('browsingContext.navigate',{context:top,url:preview+'/brand',wait:'complete'});
-    await check('brand page visible and loaded '+width,"document.documentElement.scrollWidth<=innerWidth&&document.images.length>=8&&[...document.images].every(i=>i.complete&&i.naturalWidth>0&&i.getBoundingClientRect().right<=innerWidth)&&document.querySelectorAll('a[download]').length===7&&!!document.querySelector('.illustration a[download]')");
+    await check('brand page visible and loaded '+width,"document.documentElement.scrollWidth<=innerWidth&&document.images.length>=8&&[...document.images].every(i=>i.complete&&i.naturalWidth>0&&i.getBoundingClientRect().right<=innerWidth)&&document.querySelectorAll('a[download]').length===2&&[...document.images].filter(i=>i.getAttribute('src')==='/epocha-logo.svg').every(i=>Math.abs(i.getBoundingClientRect().width/i.getBoundingClientRect().height-80/74)<.01)");
     await screenshot('brand-'+width);
   }
   await cmd('browsingContext.setViewport',{context:top,viewport:{width:1280,height:800},devicePixelRatio:1});

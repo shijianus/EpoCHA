@@ -30,11 +30,11 @@ func TestLibraryAndArtwork(t *testing.T) {
 	if get("/materials") != string(archive) {
 		t.Fatal("missing original material collection")
 	}
-	for _, path := range []string{"/library.css", "/epocanvas-scan.svg", "/library-stamp.svg"} {
+	for _, path := range []string{"/library.css", "/epocha-icon.svg", "/library-stamp.svg"} {
 		get(path)
 	}
-	if !strings.Contains(get("/hold-frame"), `src="/epocanvas-scan.svg"`) ||
-		!strings.Contains(page, `src="/epocanvas-scan.svg"`) {
+	if !strings.Contains(get("/hold-frame"), `src="/epocha-icon.svg"`) ||
+		!strings.Contains(page, `src="/epocha-icon.svg"`) {
 		t.Fatal("hold widget and library must show the same artwork")
 	}
 }

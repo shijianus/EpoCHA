@@ -33,11 +33,14 @@ func TestFirstQuestionFrozen(t *testing.T) {
 			if start < 0 {
 				t.Fatal("missing entry brand")
 			}
-			end := strings.Index(source[start:], "</small></span>")
+			end := strings.Index(source[start:], "</span>")
 			if end < 0 {
 				t.Fatal("missing entry brand boundary")
 			}
-			b = []byte(source[:start] + string(legacyBrand) + source[start+end+len("</small></span>"):])
+			b = []byte(source[:start] + string(legacyBrand) + source[start+end+len("</span>"):])
+		}
+		if file == "embed.css" {
+			b = []byte(strings.ReplaceAll(string(b), ".epocha-brand svg{display:block;width:48px;height:44.4px;margin-bottom:0;flex:none}", ".epocha-brand svg{display:block;width:32px;height:32px;margin-bottom:4px;flex:none}"))
 		}
 		if file == "play.html" {
 			b = []byte(strings.ReplaceAll(string(b), `href="/epocanvas-mark.svg"`, `href="/icon.svg"`))

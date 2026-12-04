@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 74" width="80" height="74" role="img" aria-labelledby="epocha-title">
+  <title id="epocha-title">EpoCHA - Human verification</title>
+  <!-- E + C monogram: open challenge ring and middle bar -->
+  <g transform="translate(16 2)">
+    <path d="M36 10 A19 19 0 1 0 36 38 M5 24 H14.5" fill="none" stroke="#275AC8" stroke-width="6" stroke-linecap="round"/>
+    <!-- Human head and check-shaped body -->
+    <circle cx="28" cy="15.5" r="3.8" fill="#007D98"/>
+    <path d="M23 25 L29 32 L43 18" fill="none" stroke="#007D98" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- Custom geometric EpoCHA wordmark; no font dependency -->
+  <g transform="translate(4 55)" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 0 H0 V12 H8 M0 6 H6.5 M12 16 V3.5 M12 7.8 C12 2.1 20.5 2.1 20.5 7.8 S12 13.5 12 7.8" stroke="#17324F"/>
+    <ellipse cx="27.5" cy="7.8" rx="4.2" ry="4.3" stroke="#17324F"/>
+    <path d="M44 1.4 C40.2 -2.2 35.3 0.9 35.3 6 S40.2 14.2 44 10.6 M48.5 0 V12 M57.5 0 V12 M48.5 6 H57.5 M62 12 L67 0 L72 12 M64 7.7 H70" stroke="#275AC8"/>
+  </g>
+</svg>

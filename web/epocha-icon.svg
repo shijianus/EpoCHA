@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-labelledby="epocha-icon-title">
+  <title id="epocha-icon-title">EpoCHA - Human verification</title>
+  <path d="M36 10 A19 19 0 1 0 36 38 M5 24 H14.5" fill="none" stroke="#275AC8" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="28" cy="15.5" r="3.8" fill="#007D98"/>
+  <path d="M23 25 L29 32 L43 18" fill="none" stroke="#007D98" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

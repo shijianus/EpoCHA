@@ -13,7 +13,7 @@ a:focus-visible { outline: 3px solid #18766e; outline-offset: 5px; }
 .masthead-inner, nav, .title-row, .launch { display: flex; align-items: center; }
 .masthead-inner { justify-content: space-between; min-height: 78px; gap: 12px; }
 .brand { display: inline-flex; align-items: center; min-height: 44px; }
-.brand img { display: block; width: 150px; height: auto; }
+.brand img { display: block; width: 64px; height: auto; }
 nav { gap: 26px; font-size: .9rem; }
 nav a { display: grid; align-items: center; min-height: 44px; color: #51635f; }
 nav a[aria-current] { color: #155e59; font-weight: 650; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
@@ -38,7 +38,7 @@ h2 { font-size: clamp(1.35rem, 2.5vw, 1.7rem); line-height: 1.4; }
 @media (max-width: 660px) {
   .wrap { width: calc(100% - 36px); }
   .masthead-inner { min-height: 66px; }
-  .brand img { width: 124px; }
+  .brand img { width: 48px; }
   nav { gap: 14px; font-size: .85rem; }
   .cards { grid-template-columns: 1fr; }
   .plate { aspect-ratio: 2.1; }

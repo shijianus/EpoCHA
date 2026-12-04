@@ -6,13 +6,13 @@ body { padding:0; background:var(--ec-paper); color:var(--ec-ink); }
   background:var(--ec-paper); display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto auto;
   grid-template-areas:"head" "stage" "actions" "footer";
 }
-.ec-panel-head { grid-area:head; min-width:0; display:block; text-align:center; padding:23px 48px 0; border:0; background:#fff; }
-.ec-panel-head .ec-brand { display:block; width:132px; height:28px; margin:0 auto; object-fit:contain; }
-.ec-panel-head h1 { margin:16px -28px 0; font-size:23px; line-height:1.25; letter-spacing:-.025em; font-weight:600; }
+.ec-panel-head { grid-area:head; min-width:0; display:block; text-align:center; padding:18px 48px 0; border:0; background:#fff; }
+.ec-panel-head .ec-brand { display:block; width:64px; height:59.2px; margin:0 auto; object-fit:contain; }
+.ec-panel-head h1 { margin:12px -28px 0; font-size:23px; line-height:1.25; letter-spacing:-.025em; font-weight:600; }
 .ec-panel-head #account { color:#68768a; margin:5px -22px 0; font-size:12px; line-height:17px;
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .ec-panel-stage { grid-area:stage; position:relative; min-width:0; min-height:0; margin:8px 24px 0; }
-.ec-panel-stage .ec-art { position:absolute; inset:0; margin:auto; width:min(180px,100%); height:calc(100% - 8px); max-height:148px; object-fit:contain; }
+.ec-panel-stage .ec-art { position:absolute; inset:0; margin:auto; width:min(120px,100%); height:calc(100% - 8px); max-height:120px; object-fit:contain; }
 .ec-panel-actions { grid-area:actions; min-width:0; padding:10px 24px 0; }
 .ec-panel-actions #instruction { color:#4b596c; margin:0 0 14px; min-height:20px; font-size:14px; line-height:20px; font-weight:400; }
 .ec-panel-actions #hold-button { width:min(242px,100%); }
@@ -36,7 +36,7 @@ body { padding:0; background:var(--ec-paper); color:var(--ec-ink); }
 }
 @media (max-height:370px) {
   .ec-panel-head { padding-top:12px; }
-  .ec-panel-head .ec-brand { width:120px; height:25px; }
+  .ec-panel-head .ec-brand { width:48px; height:44.4px; }
   .ec-panel-head h1 { margin-top:7px; font-size:20px; }
   .ec-panel-stage { margin-top:4px; }
   .ec-panel-actions { padding-top:5px; }

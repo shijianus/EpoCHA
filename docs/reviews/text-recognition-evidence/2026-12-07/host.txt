@@ -1,0 +1,5 @@
+Linux 6.18.60-instabox x86_64
+uid=1000(user) gid=1000(user) groups=1000(user),27(sudo),991(docker)
+go version go1.27.3 linux/amd64
+v22.23.3
+Chromium 154.0.8037.57 built on Debian GNU/Linux 13 (trixie)

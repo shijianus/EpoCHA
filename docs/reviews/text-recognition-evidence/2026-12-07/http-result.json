@@ -1,0 +1,139 @@
+{
+  "platform": "linux",
+  "node": "v22.23.3",
+  "base": "https://8507-agrddwzirdph7xgmckzvdett74.instabox.tech",
+  "checks": [
+    {
+      "name": "health",
+      "status": 200
+    },
+    {
+      "name": "served source /",
+      "status": 200,
+      "sha256": "bf0057acb4044eb2c3bf643a2dcb284f71332ea9d10770f91aa81300be318810"
+    },
+    {
+      "name": "served source /play/text-recognition",
+      "status": 200,
+      "sha256": "3d2544110e713927461d52067eb429d2c3dc3f2f3c8202821ace324c01aeaf25"
+    },
+    {
+      "name": "served source /hold.js",
+      "status": 200,
+      "sha256": "c5705bb6d84943d6d873d406c3b7dea10d4f3b5f6564791edbefe9073a43444b"
+    },
+    {
+      "name": "served source /letters-frame.js",
+      "status": 200,
+      "sha256": "13bccd1acae02718e21d3f39d863b9609cd161f04609d29be48f7e42fe592cc6"
+    },
+    {
+      "name": "merged route /play/letters",
+      "status": 308,
+      "location": "/play/text-recognition?level=classic"
+    },
+    {
+      "name": "merged route /play/letters-veil",
+      "status": 308,
+      "location": "/play/text-recognition"
+    },
+    {
+      "name": "merged route /play?type=letters",
+      "status": 308,
+      "location": "/play/text-recognition?level=classic"
+    },
+    {
+      "name": "merged route /play?type=letters-veil",
+      "status": 308,
+      "location": "/play/text-recognition"
+    },
+    {
+      "name": "canonical challenge text-recognition/classic",
+      "status": 200,
+      "canonicalType": "text-recognition"
+    },
+    {
+      "name": "canonical challenge text-recognition/easy",
+      "status": 200,
+      "canonicalType": "text-recognition"
+    },
+    {
+      "name": "canonical challenge text-recognition/standard",
+      "status": 200,
+      "canonicalType": "text-recognition"
+    },
+    {
+      "name": "canonical challenge text-recognition/enhanced",
+      "status": 200,
+      "canonicalType": "text-recognition"
+    },
+    {
+      "name": "canonical challenge text-recognition/hell",
+      "status": 200,
+      "canonicalType": "text-recognition"
+    },
+    {
+      "name": "canonical challenge letters/classic",
+      "status": 200,
+      "canonicalType": "text-recognition"
+    },
+    {
+      "name": "canonical challenge letters/easy",
+      "status": 200,
+      "canonicalType": "text-recognition"
+    },
+    {
+      "name": "canonical challenge letters/standard",
+      "status": 200,
+      "canonicalType": "text-recognition"
+    },
+    {
+      "name": "canonical challenge letters/enhanced",
+      "status": 200,
+      "canonicalType": "text-recognition"
+    },
+    {
+      "name": "canonical challenge letters/hell",
+      "status": 200,
+      "canonicalType": "text-recognition"
+    },
+    {
+      "name": "canonical challenge letters-veil/classic",
+      "status": 200,
+      "canonicalType": "text-recognition"
+    },
+    {
+      "name": "canonical challenge letters-veil/easy",
+      "status": 200,
+      "canonicalType": "text-recognition"
+    },
+    {
+      "name": "canonical challenge letters-veil/standard",
+      "status": 200,
+      "canonicalType": "text-recognition"
+    },
+    {
+      "name": "canonical challenge letters-veil/enhanced",
+      "status": 200,
+      "canonicalType": "text-recognition"
+    },
+    {
+      "name": "canonical challenge letters-veil/hell",
+      "status": 200,
+      "canonicalType": "text-recognition"
+    },
+    {
+      "name": "/api/admin/sites",
+      "status": 404
+    },
+    {
+      "name": "/admin",
+      "status": 404
+    },
+    {
+      "name": "no unbound text media",
+      "status": 400
+    }
+  ],
+  "completedAt": "2026-12-06T23:38:02.700Z"
+}

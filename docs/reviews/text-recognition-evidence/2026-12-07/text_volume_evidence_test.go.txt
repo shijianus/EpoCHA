@@ -1,0 +1,143 @@
+package main
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"image"
+	"image/color"
+	"image/draw"
+	"image/png"
+	"os"
+	"path/filepath"
+	"sort"
+	"testing"
+	"time"
+
+	"golang.org/x/image/font"
+	"golang.org/x/image/font/basicfont"
+	"golang.org/x/image/math/fixed"
+)
+
+func TestTextRecognitionVolumeEvidence(t *testing.T) {
+	out := os.Getenv("EPOCHA_TEXT_EVIDENCE")
+	if out == "" {
+		t.Fatal("evidence directory required")
+	}
+	const samples = 500
+	type result struct {
+		Level         string         `json:"level"`
+		Samples       int            `json:"samples"`
+		UniqueImages  int            `json:"unique_images"`
+		UniqueAnswers int            `json:"unique_answers"`
+		Characters    int            `json:"characters_covered"`
+		CharacterHits map[string]int `json:"character_hits"`
+		MaxPNG        int            `json:"max_png_bytes"`
+		P95MS         float64        `json:"generation_p95_ms"`
+	}
+	var results []result
+	allImages := map[[32]byte]bool{}
+	allAnswers := map[[32]byte]bool{}
+	sheet := image.NewRGBA(image.Rect(0, 0, 3*frameWidth, 5*(frameHeight+26)))
+	draw.Draw(sheet, sheet.Bounds(), image.NewUniform(color.White), image.Point{}, draw.Src)
+	label := func(dst draw.Image, x, y int, text string) {
+		d := font.Drawer{Dst: dst, Src: image.Black, Face: basicfont.Face7x13, Dot: fixed.P(x, y)}
+		d.DrawString(text)
+	}
+	for row, level := range []string{"classic", "easy", "standard", "enhanced", "hell"} {
+		r := result{Level: level, Samples: samples, CharacterHits: map[string]int{}}
+		images, answers := map[[32]byte]bool{}, map[[32]byte]bool{}
+		durations := make([]time.Duration, 0, samples)
+		label(sheet, 4, row*(frameHeight+26)+17, level)
+		for i := 0; i < samples; i++ {
+			start := time.Now()
+			g, err := generate("text-recognition", level)
+			durations = append(durations, time.Since(start))
+			if err != nil {
+				t.Fatalf("%s sample %d generation failure: %v", level, i, err)
+			}
+			if !validTextAnswer(g.answer) {
+				t.Fatal("answer contract")
+			}
+			raw, err := base64.StdEncoding.DecodeString(g.image)
+			if err != nil || len(raw) > 65536 {
+				t.Fatal("PNG budget")
+			}
+			im, err := png.Decode(bytes.NewReader(raw))
+			if err != nil || im.Bounds().Dx() != frameWidth*frameColumns || im.Bounds().Dy() != frameHeight*frameRows {
+				t.Fatal("atlas contract")
+			}
+			h, a := sha256.Sum256(raw), sha256.Sum256([]byte(g.answer))
+			if images[h] || allImages[h] {
+				t.Fatal("repeated image in measured batch")
+			}
+			images[h], allImages[h], answers[a], allAnswers[a] = true, true, true, true
+			r.MaxPNG = max(r.MaxPNG, len(raw))
+			for _, char := range g.answer {
+				r.CharacterHits[string(char)]++
+			}
+			if i < 3 {
+				draw.Draw(sheet, image.Rect(i*frameWidth, row*(frameHeight+26)+26, (i+1)*frameWidth, row*(frameHeight+26)+26+frameHeight), im, image.Point{}, draw.Src)
+			}
+		}
+		sort.Slice(durations, func(i, j int) bool { return durations[i] < durations[j] })
+		r.UniqueImages, r.UniqueAnswers, r.Characters = len(images), len(answers), len(r.CharacterHits)
+		r.P95MS = float64(durations[samples*95/100-1]) / float64(time.Millisecond)
+		if r.Characters != 62 {
+			t.Fatalf("%s incomplete observed character coverage: %d", level, r.Characters)
+		}
+		t.Logf("%s samples=%d unique_images=%d unique_answers=%d chars=%d max_png=%d p95_ms=%.3f", level, samples, r.UniqueImages, r.UniqueAnswers, r.Characters, r.MaxPNG, r.P95MS)
+		results = append(results, r)
+	}
+	save := func(name string, im image.Image) {
+		f, err := os.Create(filepath.Join(out, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = png.Encode(f, im); err != nil {
+			t.Fatal(err)
+		}
+		if err = f.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save("text-levels.png", sheet)
+	pool, err := fogMaskPool()
+	if err != nil {
+		t.Fatal(err)
+	}
+	masks := 0
+	for _, styles := range pool {
+		masks += len(styles)
+	}
+	materials := image.NewRGBA(image.Rect(0, 0, 16*68, ((masks+15)/16)*90))
+	draw.Draw(materials, materials.Bounds(), image.NewUniform(color.White), image.Point{}, draw.Src)
+	at := 0
+	for i, char := range fogAlphabet {
+		for variant, mask := range pool[i] {
+			x, y := at%16*68, at/16*90
+			label(materials, x+3, y+14, fmt.Sprintf("%c/%d", char, variant+1))
+			draw.DrawMask(materials, image.Rect(x+4, y+19, x+4+mask.sharp.Rect.Dx(), y+19+mask.sharp.Rect.Dy()), image.NewUniform(color.RGBA{49, 77, 108, 255}), image.Point{}, mask.sharp, image.Point{}, draw.Over)
+			at++
+		}
+	}
+	save("text-character-materials.png", materials)
+	power := func(n int64) int64 {
+		result := int64(1)
+		for range 6 {
+			result *= n
+		}
+		return result
+	}
+	space := power(62) - power(52) - 2*power(36) + 2*power(26) + power(10)
+	summary := map[string]any{"levels": results, "samples": samples * 5, "unique_images": len(allImages), "unique_answers": len(allAnswers), "alphabet": fogAlphabet, "source_glyph_masks": masks, "answer_space": space, "uniform_single_guess_probability": 1 / float64(space), "production_ready": false, "human_readability": "NOT_RUN", "modern_ocr_multimodal_m4": "NOT_RUN", "completed_at": time.Now().UTC().Format(time.RFC3339)}
+	data, err := json.MarshalIndent(summary, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(out, "volume.json"), append(data, '\n'), 0600); err != nil {
+		t.Fatal(err)
+	}
+}

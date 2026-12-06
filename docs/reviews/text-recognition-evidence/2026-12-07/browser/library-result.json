@@ -1,0 +1,22 @@
+{
+  "platform": "linux",
+  "url": "https://8507-agrddwzirdph7xgmckzvdett74.instabox.tech",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/154.0.0.0 Safari/537.36",
+  "cards": [
+    "点选确认",
+    "变速长按",
+    "文本识别"
+  ],
+  "viewports": [
+    [
+      1280,
+      900
+    ],
+    [
+      375,
+      667
+    ]
+  ],
+  "trustedPointerNavigation": true,
+  "completedAt": "2026-12-06T23:38:40.620Z"
+}

@@ -1,0 +1,1 @@
+PASS Linux Chromium: exactly one text card, neutral name, desktop/mobile layout and real pointer navigation to canonical entry

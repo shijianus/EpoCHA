@@ -1,0 +1,9 @@
+=== RUN   TestTextRecognitionVolumeEvidence
+    text_volume_evidence_test.go:91: classic samples=500 unique_images=500 unique_answers=500 chars=62 max_png=45520 p95_ms=9.550
+    text_volume_evidence_test.go:91: easy samples=500 unique_images=500 unique_answers=500 chars=62 max_png=48559 p95_ms=16.113
+    text_volume_evidence_test.go:91: standard samples=500 unique_images=500 unique_answers=500 chars=62 max_png=49368 p95_ms=15.411
+    text_volume_evidence_test.go:91: enhanced samples=500 unique_images=500 unique_answers=500 chars=62 max_png=49128 p95_ms=16.528
+    text_volume_evidence_test.go:91: hell samples=500 unique_images=500 unique_answers=500 chars=62 max_png=51523 p95_ms=19.239
+--- PASS: TestTextRecognitionVolumeEvidence (38.03s)
+PASS
+ok  	epocha.foundation	38.033s

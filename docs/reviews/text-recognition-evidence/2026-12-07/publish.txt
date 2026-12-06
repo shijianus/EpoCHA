@@ -1,0 +1,6 @@
+2026/12/06 23:35:18 private configuration created; values are not printed
+/data/home/epocha-text-recognition-20261207/release/epocha-foundation: OK
+Anyone can reach this service at this URL while the sandbox runs, until it is unpublished. Unpublish with: instabox-port unpublish 8507
+https://8507-agrddwzirdph7xgmckzvdett74.instabox.tech
+PASS Linux public HTTPS: single neutral catalog, aliases, 62-character metadata, all five levels and exact served source
+PUBLIC_URL=https://8507-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition

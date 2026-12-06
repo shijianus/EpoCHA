@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>流动字母 · EpoCHA</title>
+  <link rel="stylesheet" href="/hold.css">
+  <link rel="stylesheet" href="/challenge-shell.css">
+  <link rel="stylesheet" href="/letters.css">
+  <script src="/question-proof.js" defer></script>
+  <script src="/letters-frame.js" defer></script>
+</head>
+<body>
+  <main class="ec-card" aria-labelledby="heading">
+    <header class="ec-panel-head">
+      <img class="ec-brand" src="/epocha-logo.svg" width="64" height="59" alt="EpoCHA">
+      <h1 id="heading">流动字母</h1>
+      <p id="account" hidden></p>
+    </header>
+    <div class="ec-panel-stage">
+      <canvas id="sample" width="264" height="96" role="img" aria-label="六个带有流动纹理的大写拉丁字母"></canvas>
+    </div>
+    <form class="ec-panel-actions" id="letters-form">
+      <label for="answer" id="instruction">从左到右输入六个字母，大小写均可</label>
+      <div class="answer-row">
+        <input id="answer" type="text" inputmode="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" aria-describedby="feedback" disabled>
+        <button id="submit" type="submit" disabled>验证</button>
+      </div>
+      <p id="feedback" role="status" aria-live="polite">正在准备题面…</p>
+    </form>
+    <footer class="ec-panel-footer">
+      <button class="text-action" id="motion" type="button" disabled>暂停动画</button>
+      <button class="text-action" id="refresh" type="button">换一题</button>
+    </footer>
+  </main>
+</body>
+</html>

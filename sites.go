@@ -25,14 +25,14 @@ func (e *engine) syncSites(sites []siteConfig) error {
 			}
 		}
 		for _, level := range site.Levels {
-			if level != "easy" && level != "standard" && level != "enhanced" {
+			if _, valid := challengeWork[level]; !valid {
 				return errRejected
 			}
 		}
 		for _, kind := range site.Types {
-			found := false
+			found := isLettersType(kind)
 			for _, item := range catalog() {
-				if item.ID == kind && kind != "accessible" {
+				if item.ID == kind {
 					found = true
 				}
 			}

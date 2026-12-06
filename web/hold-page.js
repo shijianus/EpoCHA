@@ -8,7 +8,10 @@
     const reply = await fetch("/api/catalog");
     if (!reply.ok) throw Error();
     const catalog = await reply.json();
-    EpoCHA.mountHold(slot, {
+    const mounts = {letters: EpoCHA.mountLetters, "letters-veil": EpoCHA.mountVeiledLetters, hold: EpoCHA.mountHold};
+    const mount = mounts[document.body.dataset.question] || EpoCHA.mountHold;
+    const preview = document.getElementById("preview-mode");
+    const options = {
       siteKey: catalog.demo_site,
       async confirm(response, info, signal) {
         const reply = await fetch("/api/demo/verify", {method:"POST", signal,
@@ -18,7 +21,19 @@
       onExpire() { delete slot.dataset.verification; },
       onSuccess() { slot.dataset.verification = "accepted"; },
       onError(code) { if (code === "confirmation-failed") slot.dataset.verification = "failed"; }
-    });
+    };
+    let widget;
+    function show() {
+      widget?.destroy();
+      delete slot.dataset.verification;
+      status.textContent = "";
+      widget = mount(slot, {...options, level:preview?.value || "easy"});
+    }
+    show();
+    if (preview) {
+      preview.addEventListener("change", show);
+      preview.disabled = false;
+    }
   } catch {
     status.textContent = "Could not load verification. Please try again.";
     retry.hidden = false;

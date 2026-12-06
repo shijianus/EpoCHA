@@ -27,3 +27,13 @@
 新站仅提供固定静态路由与 healthz，不提供旧管理 API、数据库、源代码目录或有效认证令牌。图片与字体没有外部依赖；JS/CSS/HTML 均重新编写。
 
 公网链接依赖这台 VPS 持续运行。此次已启动独立预览进程，未配置开机自启。停服使用 `bash /data/home/epocha-restart-20261129/src/stop.sh`，启动使用对应 start.sh；只操作本原型。
+
+## R019 · Linux 主机与公网验收 · 2026-12-05
+
+公开演示：[https://8500-agrddwzirdph7xgmckzvdett74.instabox.tech/play/letters](https://8500-agrddwzirdph7xgmckzvdett74.instabox.tech/play/letters)。该链接由指定 Linux 主机提供，主机停止后不可访问。
+
+Linux/amd64、Go 1.27.3：gofmt、`go vet ./...`、完整 `go test -count=1 ./...`、完整 `go test -race -count=1 ./...`、JS 语法检查、`CGO_ENABLED=0` 生产构建均 **PASS**。Linux 二进制 11,600,032 B，SHA-256 `2b25f483c76ef868d59b3526a8db66a0b6715cd1c0a4137298504d1b9a9fc2af`。
+
+公网 Chromium 158 实际读题和操作：**PASS**。涵盖成功兑换与业务核验、入口回勾、错误后自动换题、一次性重放拒绝（challenge 与凭证均 HTTP 400）、动效偏好与播放/暂停、焦点恢复及八种视口。完整机器运行记录位于指定主机 `/data/home/epocha-letters-r019-20261205/evidence/` 与 `/logs/`。
+
+正式 OCR/AI M4、正式人群可读性盲测、Firefox、真机与辅助技术均 **NOT_RUN**。题型保持 `experimental-visual`；管理状态继续 `production_ready:false`。

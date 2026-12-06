@@ -35,7 +35,21 @@ func newAPIHandler(e *engine, base, demoSite, demoSecret string) http.Handler {
 			return
 		}
 		if r.URL.Path == "/api/catalog" && r.Method == "GET" {
-			sendJSON(w, 200, map[string]any{"types": catalog(), "levels": []map[string]any{{"id": "easy", "name": "轻量环境", "count": 12, "rows": 2, "description": "低价值浏览、可回滚的轻量提交"}, {"id": "standard", "name": "标准环境", "count": 12, "rows": 3, "description": "注册、评论等常规操作"}, {"id": "enhanced", "name": "增强环境", "count": 12, "rows": 4, "description": "异常频次后的附加检查，不可独立保护高价值操作"}}, "unique_types": 12, "configurations": 36, "production_ready": false, "demo_site": demoSite, "base": base})
+			archive := catalog()
+			levels := []map[string]any{
+				{"id": "easy", "name": "轻量环境", "rows": 2, "description": "低价值浏览、可回滚的轻量提交"},
+				{"id": "standard", "name": "标准环境", "rows": 3, "description": "注册、评论等常规操作"},
+				{"id": "enhanced", "name": "增强环境", "rows": 4, "description": "异常频次后的附加检查，不可独立保护高价值操作"},
+			}
+			for _, level := range levels {
+				level["count"] = len(archive)
+			}
+			sendJSON(w, 200, map[string]any{
+				"published_types": publishedTypes(), "types": archive, "levels": levels,
+				"letters_veil_levels": []string{"classic", "easy", "standard", "enhanced", "hell"},
+				"unique_types":        len(archive), "configurations": len(archive) * len(levels),
+				"production_ready": false, "demo_site": demoSite, "base": base,
+			})
 			return
 		}
 		if r.URL.Path == "/api/material" && r.Method == "GET" {
@@ -43,7 +57,12 @@ func newAPIHandler(e *engine, base, demoSite, demoSecret string) http.Handler {
 				sendJSON(w, 429, map[string]string{"error": "rate-limited"})
 				return
 			}
-			g, err := generate(r.URL.Query().Get("type"), r.URL.Query().Get("level"))
+			kind := r.URL.Query().Get("type")
+			if isLettersType(kind) {
+				sendJSON(w, 400, map[string]string{"error": "invalid-request"})
+				return
+			}
+			g, err := generate(kind, r.URL.Query().Get("level"))
 			if err != nil || g.image == "" {
 				sendJSON(w, 400, map[string]string{"error": "invalid-request"})
 				return
@@ -70,16 +89,17 @@ func newAPIHandler(e *engine, base, demoSite, demoSecret string) http.Handler {
 		switch r.URL.Path {
 		case "/api/challenge":
 			var req struct {
-				Site   string `json:"site_key"`
-				Origin string `json:"origin"`
-				Level  string `json:"level"`
-				Type   string `json:"type"`
-				Mode   string `json:"mode"`
+				Site    string `json:"site_key"`
+				Origin  string `json:"origin"`
+				Level   string `json:"level"`
+				Type    string `json:"type"`
+				Mode    string `json:"mode"`
+				Replace string `json:"replace_challenge,omitempty"`
 			}
 			if !decode(w, r, &req) {
 				return
 			}
-			q, err := e.issue(r.Context(), req.Site, req.Origin, req.Level, req.Type, req.Mode)
+			q, err := e.issueReplacing(r.Context(), req.Site, req.Origin, req.Level, req.Type, req.Mode, req.Replace)
 			if err != nil {
 				sendJSON(w, 400, map[string]string{"error": "request-rejected"})
 				return

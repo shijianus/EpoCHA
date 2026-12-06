@@ -18,10 +18,10 @@ func TestLibraryAndArtwork(t *testing.T) {
 		return w.Body.String()
 	}
 	page := get("/")
-	if page != get("/library") || strings.Count(page, "<article") != 2 {
-		t.Fatal("expected two published questions on both library routes")
+	if page != get("/library") || strings.Count(page, "<article") != len(publishedTypes()) {
+		t.Fatal("library does not match the playable catalog")
 	}
-	for _, path := range []string{"/play", "/play/hold", "/materials"} {
+	for _, path := range []string{"/play", "/play/hold", "/play/letters", "/play/letters-veil", "/materials"} {
 		if !strings.Contains(page, `href="`+path+`"`) {
 			t.Fatalf("missing navigation to %s", path)
 		}

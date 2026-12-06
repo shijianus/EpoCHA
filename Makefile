@@ -1,3 +1,10 @@
+ifeq ($(OS),Windows_NT)
+$(error BLOCKED: Linux required; Windows tests, builds and deployment previews are prohibited)
+endif
+ifneq ($(shell uname -s),Linux)
+$(error BLOCKED: Linux required)
+endif
+
 export GOTOOLCHAIN := local
 
 .PHONY: check build run
@@ -7,6 +14,7 @@ check:
 	go test -count=1 ./...
 	CGO_ENABLED=1 go test -race -count=1 ./...
 	for file in web/*.js; do node --check "$$file"; done
+	node --test linux-policy.test.mjs
 
 build:
 	mkdir -p bin

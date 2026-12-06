@@ -36,3 +36,4 @@ try{
   if(ws?.readyState===WebSocket.OPEN){try{if(top)await cmd('browsingContext.close',{context:top});await cmd('session.end')}finally{ws.close()}}
   child.kill('SIGTERM');await new Promise(resolve=>server.close(resolve));await writeFile(taskDir+'/service.log',childLog);
 }
+import './linux-only.mjs';

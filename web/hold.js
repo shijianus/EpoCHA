@@ -179,8 +179,15 @@
 
   const api = window.EpoCHA || (window.EpoCHA = {});
   api.mountHold = (container, options = {}) => mountQuestion(container, options, "/hold-frame");
+  api.mountLetters = (container, options = {}) => mountQuestion(container, options, "/letters-frame");
+  api.mountVeiledLetters = (container, options = {}) => mountQuestion(container, options, "/letters-veil-frame");
   const mount = api.mount;
-  if (mount) api.mount = (container, options = {}) =>
-    options.type === "hold" && (!options.mode || options.mode === "visual")
-      ? api.mountHold(container, options) : mount(container, options);
+  if (mount) api.mount = (container, options = {}) => {
+    if (!options.mode || options.mode === "visual") {
+      if (options.type === "letters") return api.mountLetters(container, options);
+      if (options.type === "letters-veil") return api.mountVeiledLetters(container, options);
+      if (options.type === "hold") return api.mountHold(container, options);
+    }
+    return mount(container, options);
+  };
 })();

@@ -44,7 +44,6 @@ func catalog() []catalogItem {
 		{"overlap", "共同区域", "选出与参照两图重叠部分相同的轮廓。", "两个形状的偏移、交集轮廓与选项随机", "choices", "experimental-visual", "效果待实测"},
 		{"orientation", "指向一致", "选择与文字方向相同的箭头。", "八个方向及六个不同选项随机", "choices", "experimental-visual", "效果待实测"},
 		{"missing", "补全缺角", "选择正好填进缺口的小块。", "四个不同边形的缺口与候选随机", "choices", "experimental-visual", "效果待实测"},
-		{"accessible", "文字辅助通道", "可用读屏、盲文设备和键盘完成；不需要看图或听声音。", "每次新数字与多个独立选择，不设精准计时", "text", "accessible-and-work", "语义可被自动化读取"},
 	}
 }
 
@@ -53,6 +52,26 @@ type generated struct {
 	rows                             int
 	text                             [][]string
 	hints                            []string
+}
+
+var lettersType = catalogItem{"letters", "流动字母", "辨认纹理中起伏的六个字母。", "完整 A–Z 字母表，逐字变形与前后景纹理", "letters", "experimental-visual", "效果待实测"}
+var veilLettersType = catalogItem{"letters-veil", "雾纹字母", "辨认流动纹理中的六位字符，区分字母大小写。", "五档视觉题面，混合字母与数字", "letters", "experimental-visual", "实验题型"}
+
+var challengeWork = map[string]int{"classic": 10, "easy": 10, "standard": 12, "enhanced": 14, "hell": 14}
+
+func fogOnlyLevel(level string) bool {
+	return level == "classic" || level == "hell"
+}
+
+func isLettersType(kind string) bool {
+	return kind == lettersType.ID || kind == veilLettersType.ID
+}
+
+// The materials archive has a frozen client and inventory. The public
+// library lists only questions with a playable, server-verified interaction.
+func publishedTypes() []catalogItem {
+	archive := catalog()
+	return []catalogItem{archive[0], archive[1], lettersType, veilLettersType}
 }
 
 func pick(n int) int {
@@ -237,9 +256,18 @@ func overlap(im *image.RGBA, x, y, dx, dy int, reference bool) {
 }
 
 func generate(kind, level string) (generated, error) {
+	if kind == veilLettersType.ID && fogOnlyLevel(level) {
+		return generateVeiledLetters(level)
+	}
 	g := generated{rows: map[string]int{"easy": 2, "standard": 3, "enhanced": 4}[level]}
 	if g.rows == 0 {
 		return g, errRejected
+	}
+	if kind == lettersType.ID {
+		return generateLetters(level)
+	}
+	if kind == veilLettersType.ID {
+		return generateVeiledLetters(level)
 	}
 	if kind == "entry" {
 		g.instruction = "点击确认，开始验证"
@@ -251,26 +279,6 @@ func generate(kind, level string) (generated, error) {
 		g.instruction = "按住按钮，直到进度走完"
 		g.answer = "continue"
 		g.rows = 0
-		return g, nil
-	}
-	if kind == "accessible" {
-		g.instruction = "每行选择最大的数字，可按 Tab 键逐项移动"
-		parts := []string{}
-		for row := 0; row < g.rows; row++ {
-			p := shuffled(6)
-			values := []string{}
-			base := pick(70) + 10
-			for _, v := range p {
-				values = append(values, strconv.Itoa(base+v))
-			}
-			for i, v := range p {
-				if v == 5 {
-					parts = append(parts, strconv.Itoa(i))
-				}
-			}
-			g.text = append(g.text, values)
-		}
-		g.answer = strings.Join(parts, ",")
 		return g, nil
 	}
 	valid := false

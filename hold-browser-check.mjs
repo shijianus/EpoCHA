@@ -412,8 +412,8 @@ try{
   for (const width of [1280, 320]) {
     await cmd('browsingContext.setViewport',{context:top,viewport:{width,height:800},devicePixelRatio:1});
     await cmd('browsingContext.navigate',{context:top,url:preview+'/',wait:'complete'});
-    await check('two current questions and artwork at '+width,
-      "document.querySelectorAll('article a.card').length===2&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)&&document.documentElement.scrollWidth<=innerWidth");
+    await check('three current questions and artwork at '+width,
+      "document.querySelectorAll('article a.card').length===4&&!!document.querySelector('a[href=\"/play/letters\"]')&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)&&document.documentElement.scrollWidth<=innerWidth");
     await check('responsive library at '+width,
       "(()=>{const [a,b]=document.querySelectorAll('.plate');return innerWidth>660 ? a.offsetTop===b.offsetTop : a.offsetTop<b.offsetTop})()");
     await screenshot('library-'+width);
@@ -445,3 +445,4 @@ finally{
   if(ws?.readyState===WebSocket.OPEN){try{if(top)await cmd('browsingContext.close',{context:top});await cmd('session.end')}finally{ws.close()}}
   if(child.exitCode===null){child.kill('SIGTERM');await new Promise(r=>child.once('exit',r))}await new Promise(r=>fixture.close(r));await writeFile(out+'/service.log',childLog);
 }
+import './linux-only.mjs';

@@ -1,6 +1,6 @@
 # API 接入
 
-示例服务域名 `https://8500-agrbyynqio6qojnhjiwwmbvrce.instabox.tech`。首页和 `/library` 展示当前两题，`/materials` 保留历次素材。`/play` 和 `/play/hold` 使用各自的 SDK 组件。以下命令在 Linux 执行。
+示例服务域名 `https://8500-agrddwzirdph7xgmckzvdett74.instabox.tech`。当前源码的首页和 `/library` 展示四题，`/materials` 保留历次素材。`/play` 和 `/play/hold` 使用各自的 SDK 组件。以下命令在 Linux 执行。
 
 ## 创建应用
 
@@ -9,10 +9,10 @@
 ```sh
 ./epocha-foundation -config /private/config.json -db /data/api.db \
   -provision-site my-app -site-origin https://app.example \
-  -secret-out /private/my-app-credential.json -accessible
+  -secret-out /private/my-app-credential.json
 ```
 
-`secret-out` 必须是不存在的新文件，权限 0600；该文件用于一次性交给业务服务器。验证服务配置和 SQLite 只存摘要。`-accessible` 允许辅助通道；省略则应用不开放它。配置可再指定 types（如 `["count","match"]`）和 levels（如 `["standard"]`），空或省略代表全部。改配置后重启生效。删除站点或改变来源/凭据/通道/题型/等级会使该站点既有挑战与响应失效，重新添加不会复活。
+`secret-out` 必须是不存在的新文件，权限 0600；该文件用于一次性交给业务服务器。验证服务配置和 SQLite 只存摘要。配置可再指定 types（如 `["count","match"]`）和 levels（如 `["standard"]`），空或省略代表全部。改配置后重启生效。删除站点或改变来源、凭据、题型或等级会使该站点既有挑战与响应失效。
 
 ## 浏览器
 
@@ -37,7 +37,7 @@ const widget = EpoCHA.mount("#verification", {
 
 第一题 `entry` + `visual`（默认值）不弹窗。用户点击后在横框内显示加载环，隐藏且不可聚焦的 iframe 执行 challenge → PoW → redeem，成功后勾选。验证期间重复点击/open 不会重启任务；错误可点同一横框重试；超过 30 秒无结果显示可重试错误；响应过期清空，getResponse 同时复核当前时间。reset 清状态，destroy 清令牌、请求窗口、监听与计时器。文字仍为截图中的 “I'm not a robot”；R014 按用户要求将右侧标志与字样统一为 EpoCanvas，JavaScript API 名称仍为 EpoCHA。
 
-历史题型和 `mode: "accessible"` 的题面分支仍保留，未纳入这次 UI 验收；第一题本身无需看图或声音，可用空格/Enter，不需切换到历史文字选择题。
+第一题可用空格或 Enter 操作。自 R024 起，挑战只接受 `mode:"visual"`。旧配置的 `accessible` 字段可读取。
 
 R004 精修：默认条尺寸 315×76；方框收起 70ms、加载弧渐淡、绿勾绘制 400ms。加载最短展示 800ms，须同时满足真实 API 成功与响应未过期；回调和 getResponse 不会提前暴露等待中的响应。reset/destroy 会取消等待；减少动态效果偏好取消动画和最低展示时间。这个展示延迟不提高人机判定强度。
 
@@ -77,6 +77,21 @@ const hold = EpoCHA.mountHold("#verification", {
 
 业务仅在 success:true 后继续。错误密钥不消费凭证；正确密钥消费同一凭证仅一次。请求失败、超时、过期或重放都不能继续业务。令牌两分钟过期。该契约仅是 reCAPTCHA 风格，不声称兼容其全部 SDK。
 
-assurance：interaction-and-work（简单确认、长按）、experimental-visual（视觉题）、accessible-and-work（辅助通道）。结果说明挑战完成与凭证有效，不能直接解释成“已经证明真人”。本公测缺少真人、辅助技术与 AI 攻击效果验收，禁止独立用于高价值业务。
+简单确认和长按返回 `interaction-and-work`，其他视觉题返回 `experimental-visual`。结果说明挑战完成与凭证有效。本公测缺少真人、辅助技术与 AI 攻击效果验收，禁止独立用于高价值业务。
 
 公开 POST /api/challenge、/api/hold、/api/redeem 供 iframe 使用；GET /api/catalog 与 /api/material 展示题库和公开素材，不包含答案。`/api/demo/verify` 只可消费当前域的 demo 站点凭证，不能核验其它站点。
+## 第三题 · 流动字母（R019）
+
+访问 `/play/letters`，或在加载 `/hold.js` 后调用 `EpoCHA.mountLetters(container, {siteKey, confirm})`。同时使用通用入口时依次加载 `/widget.js`、`/hold.js`，然后调用 `EpoCHA.mount(container, {siteKey, type:"letters", confirm})`。站点配置有显式 `types` 白名单时需加入 `letters`。业务后端按原契约调用 `/siteverify`；示例页使用同一核验逻辑的一次性 demo 凭证。
+
+`/api/catalog` 的 `published_types` 是当前可玩的题型。旧素材页使用的 `types`、`levels` 和计数继续描述归档清单。字母题使用 `type:"letters", mode:"visual"`，三个等级均为六字母；`rows:0, choices:0`。题面为一个内联 PNG（四列三行，单帧 264×96），从左到右逐行播放十二帧。每次兑换只提交六个 ASCII 字母和既有 PoW，服务端核对整串；答错消耗该题，页面会领取新题。
+
+从 26 个拉丁字母中随机抽取六个，允许重复。字形和穿字曲纹循环移动，字序在本题内保持稳定。暂停时可继续作答，减少动效偏好使用较轻形变帧。字母题只经 `/api/challenge` 签发，访问 `/api/material?type=letters` 返回 400。
+
+## 雾纹字母（R024）
+
+使用 `EpoCHA.mountVeiledLetters(container, {siteKey, confirm})`，或在通用入口传入 `type:"letters-veil"`。有显式 `types` 白名单的站点需加入 `letters-veil`。挑战 API 使用 `type:"letters-veil", mode:"visual"`，帧尺寸与 `letters` 相同。`/api/material?type=letters-veil` 返回 400。
+
+新签发的题面带有 `case_sensitive:true`。用户按从左到右输入六位 ASCII 字符，保留大小写。每题包含大写、小写和数字。接入方保留原始字符提交，输入框应关闭自动大写。旧签发题沿用各自的大小写规则，原有挑战和响应仍只可各消费一次。刷新时可以附上原来的 `replace_challenge`，服务端在签发新题的同一事务内撤销旧题。
+
+`classic`、`easy`、`standard`、`enhanced`、`hell` 分别为原版简单、普通、增强、高难度、地狱。演示入口选中增强。新档位 `classic` 与 `hell` 仅可用于 `letters-veil`，可在站点 `levels` 中启用，也可通过 `/api/catalog` 的 `letters_veil_levels` 查询。[雾纹字母 R024 公网预览](https://8505-agrddwzirdph7xgmckzvdett74.instabox.tech/play/letters-veil)

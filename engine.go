@@ -22,6 +22,9 @@ import (
 
 var errRejected = errors.New("challenge-rejected")
 
+const fogVerifierVersion byte = 1
+const fogAnswerPurpose = "answer/letters-veil-v2"
+
 type engine struct {
 	db     *sql.DB
 	path   string
@@ -32,21 +35,22 @@ type powSpec struct {
 	Bits  int    `json:"bits"`
 }
 type challengeDTO struct {
-	HoldMS      int        `json:"hold_ms,omitempty"`
-	Token       string     `json:"challenge"`
-	Expires     int64      `json:"expires"`
-	Type        string     `json:"type"`
-	Mode        string     `json:"mode"`
-	Level       string     `json:"level"`
-	Instruction string     `json:"instruction"`
-	Image       string     `json:"image,omitempty"`
-	Mime        string     `json:"mime,omitempty"`
-	Rows        int        `json:"rows"`
-	Choices     int        `json:"choices"`
-	Text        [][]string `json:"text,omitempty"`
-	Pow         powSpec    `json:"pow"`
-	Assurance   string     `json:"assurance"`
-	Hints       []string   `json:"hints,omitempty"`
+	HoldMS        int        `json:"hold_ms,omitempty"`
+	Token         string     `json:"challenge"`
+	Expires       int64      `json:"expires"`
+	Type          string     `json:"type"`
+	Mode          string     `json:"mode"`
+	Level         string     `json:"level"`
+	Instruction   string     `json:"instruction"`
+	CaseSensitive bool       `json:"case_sensitive,omitempty"`
+	Image         string     `json:"image,omitempty"`
+	Mime          string     `json:"mime,omitempty"`
+	Rows          int        `json:"rows"`
+	Choices       int        `json:"choices"`
+	Text          [][]string `json:"text,omitempty"`
+	Pow           powSpec    `json:"pow"`
+	Assurance     string     `json:"assurance"`
+	Hints         []string   `json:"hints,omitempty"`
 }
 type redemption struct {
 	Token     string `json:"response"`
@@ -155,10 +159,9 @@ func (e *engine) putSiteDigest(id string, digest []byte, origins []string, acces
 	_, err := e.db.Exec(`INSERT INTO sites(id,digest,origins,accessible) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET digest=excluded.digest,origins=excluded.origins,accessible=excluded.accessible,enabled=1`, id, digest, string(b), accessible)
 	return err
 }
-func (e *engine) allowed(ctx context.Context, site, origin, mode string) error {
+func (e *engine) allowed(ctx context.Context, site, origin string) error {
 	var s string
-	var a int
-	if err := e.db.QueryRowContext(ctx, "SELECT origins,accessible FROM sites WHERE id=? AND enabled=1", site).Scan(&s, &a); err != nil {
+	if err := e.db.QueryRowContext(ctx, "SELECT origins FROM sites WHERE id=? AND enabled=1", site).Scan(&s); err != nil {
 		return errRejected
 	}
 	var origins []string
@@ -171,37 +174,37 @@ func (e *engine) allowed(ctx context.Context, site, origin, mode string) error {
 			found = true
 		}
 	}
-	if !found || (mode == "accessible" && a != 1) {
+	if !found {
 		return errRejected
 	}
 	return nil
 }
 func (e *engine) issue(ctx context.Context, site, origin, level, kind, mode string) (challengeDTO, error) {
+	return e.issueReplacing(ctx, site, origin, level, kind, mode, "")
+}
+
+func (e *engine) issueReplacing(ctx context.Context, site, origin, level, kind, mode, replace string) (challengeDTO, error) {
 	var q challengeDTO
 	if !validOrigin(origin) || len(site) > 80 {
 		return q, errRejected
 	}
-	if level != "easy" && level != "standard" && level != "enhanced" {
+	bits, validLevel := challengeWork[level]
+	if mode != "visual" || !validLevel || (fogOnlyLevel(level) && kind != veilLettersType.ID) {
 		return q, errRejected
 	}
-	if mode != "visual" && mode != "accessible" {
-		return q, errRejected
+	var previous claims
+	if replace != "" {
+		var err error
+		previous, err = e.parse(replace, "challenge")
+		if err != nil || kind != veilLettersType.ID || mode != "visual" || previous.Site != site || previous.Origin != origin {
+			return q, errRejected
+		}
 	}
-	if kind == "accessible" && mode != "accessible" {
-		return q, errRejected
-	}
-	if err := e.allowed(ctx, site, origin, mode); err != nil {
-		return q, err
-	}
-	if mode == "accessible" {
-		kind = "accessible"
-	}
-	g, err := generate(kind, level)
-	if err != nil {
+	if err := e.allowed(ctx, site, origin); err != nil {
 		return q, err
 	}
 	var types, levels string
-	err = e.db.QueryRowContext(ctx, "SELECT types,levels FROM policies WHERE site=?", site).Scan(&types, &levels)
+	err := e.db.QueryRowContext(ctx, "SELECT types,levels FROM policies WHERE site=?", site).Scan(&types, &levels)
 	if err == nil {
 		var ts, ls []string
 		if json.Unmarshal([]byte(types), &ts) != nil || json.Unmarshal([]byte(levels), &ls) != nil {
@@ -215,28 +218,45 @@ func (e *engine) issue(ctx context.Context, site, origin, level, kind, mode stri
 			}
 			return false
 		}
-		if len(ls) > 0 && !has(ls, level) || mode != "accessible" && len(ts) > 0 && !has(ts, kind) {
+		if len(ls) > 0 && !has(ls, level) || len(ts) > 0 && !has(ts, kind) {
 			return q, errRejected
 		}
 	} else if err != sql.ErrNoRows {
 		return q, err
 	}
+	g, err := generate(kind, level)
+	if err != nil {
+		return q, err
+	}
 	id, nonce := randomID(), randomID()
 	now := time.Now().Unix()
 	expires := now + 300
-	bits := map[string]int{"easy": 10, "standard": 12, "enhanced": 14}[level]
 	tx, err := e.db.BeginTx(ctx, nil)
 	if err != nil {
 		return q, err
 	}
 	defer tx.Rollback()
+	if replace != "" {
+		result, err := tx.ExecContext(ctx, `UPDATE challenges SET state=1 WHERE id=? AND site=? AND origin=? AND kind=? AND mode=? AND expires=? AND expires>? AND state=0`,
+			previous.ID, site, origin, kind, mode, previous.Expires, time.Now().Unix())
+		if err != nil {
+			return q, err
+		}
+		if n, err := result.RowsAffected(); err != nil || n != 1 {
+			return q, errRejected
+		}
+	}
 	if _, err = tx.ExecContext(ctx, "DELETE FROM challenges WHERE expires<=?", now); err != nil {
 		return q, err
 	}
 	if _, err = tx.ExecContext(ctx, "DELETE FROM responses WHERE expires<=?", now); err != nil {
 		return q, err
 	}
-	r, err := tx.ExecContext(ctx, `INSERT INTO challenges(id,site,origin,kind,mode,level,expires,issued,verifier,nonce,bits) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM challenges)<4096`, id, site, origin, kind, mode, level, expires, now, e.digest("answer", id+":"+g.answer), nonce, bits)
+	verifier := e.digest("answer", id+":"+g.answer)
+	if kind == veilLettersType.ID {
+		verifier = append([]byte{fogVerifierVersion}, e.digest(fogAnswerPurpose, id+":"+g.answer)...)
+	}
+	r, err := tx.ExecContext(ctx, `INSERT INTO challenges(id,site,origin,kind,mode,level,expires,issued,verifier,nonce,bits) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM challenges)<4096`, id, site, origin, kind, mode, level, expires, now, verifier, nonce, bits)
 	if err != nil {
 		return q, err
 	}
@@ -259,11 +279,12 @@ func (e *engine) issue(ctx context.Context, site, origin, level, kind, mode stri
 	if kind == "entry" || kind == "hold" {
 		assurance = "interaction-and-work"
 	}
-	if mode == "accessible" {
-		assurance = "accessible-and-work"
-	}
 	q = challengeDTO{Token: e.sign(claims{"challenge", id, site, origin, expires, bits}), Expires: expires, Type: kind, Mode: mode, Level: level, Instruction: g.instruction, Image: g.image, Mime: g.mime, Rows: g.rows, Choices: 6, Text: g.text, Hints: g.hints, Pow: powSpec{nonce, bits}, Assurance: assurance}
 	q.HoldMS = holdMS
+	q.CaseSensitive = kind == veilLettersType.ID
+	if isLettersType(kind) {
+		q.Choices = 0
+	}
 	return q, nil
 }
 func validProof(p powSpec, s string) bool {
@@ -331,7 +352,7 @@ func (e *engine) redeem(ctx context.Context, token, origin, nonce, answer string
 	if err != nil || n != 1 {
 		return out, errRejected
 	}
-	if subtle.ConstantTimeCompare(verifier, e.digest("answer", c.ID+":"+answer)) != 1 {
+	if !e.matchesAnswer(kind, c.ID, verifier, answer) {
 		if err = tx.Commit(); err != nil {
 			return out, err
 		}
@@ -358,6 +379,21 @@ func (e *engine) redeem(ctx context.Context, token, origin, nonce, answer string
 		return out, err
 	}
 	return redemption{Token: e.sign(claims{"response", rid, c.Site, c.Origin, exp, 0}), Expires: exp, Assurance: assurance}, nil
+}
+
+func (e *engine) matchesAnswer(kind, id string, verifier []byte, answer string) bool {
+	purpose := "answer"
+	if kind == veilLettersType.ID && len(verifier) == 1+sha256.Size && verifier[0] == fogVerifierVersion {
+		if !validFogAnswer(answer) {
+			return false
+		}
+		purpose = fogAnswerPurpose
+		verifier = verifier[1:]
+	} else if isLettersType(kind) {
+		// Outstanding unversioned rows still hold the original uppercase digest.
+		answer = foldedLetters(answer)
+	}
+	return subtle.ConstantTimeCompare(verifier, e.digest(purpose, id+":"+answer)) == 1
 }
 func (e *engine) verify(ctx context.Context, secret, token string) (verification, error) {
 	var out verification

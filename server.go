@@ -80,6 +80,13 @@ func newHandler() http.Handler {
 		{"/app.js", "web/app.js", "text/javascript; charset=utf-8"},
 		{"/icon.svg", "web/epocha-icon.svg", "image/svg+xml"},
 		{"/play/hold", "web/hold.html", "text/html; charset=utf-8"},
+		{"/play/letters", "web/letters.html", "text/html; charset=utf-8"},
+		{"/play/letters-veil", "web/letters-veil.html", "text/html; charset=utf-8"},
+		{"/letters-frame", "web/letters-frame.html", "text/html; charset=utf-8"},
+		{"/letters-veil-frame", "web/letters-frame.html", "text/html; charset=utf-8"},
+		{"/letters-frame.js", "web/letters-frame.js", "text/javascript; charset=utf-8"},
+		{"/letters.css", "web/letters.css", "text/css; charset=utf-8"},
+		{"/question-proof.js", "web/question-proof.js", "text/javascript; charset=utf-8"},
 		{"/hold-frame", "web/hold-frame.html", "text/html; charset=utf-8"},
 		{"/hold.js", "web/hold.js", "text/javascript; charset=utf-8"},
 		{"/hold-frame.js", "web/hold-frame.js", "text/javascript; charset=utf-8"},
@@ -99,7 +106,7 @@ func newHandler() http.Handler {
 	routes["/healthz"] = resource{[]byte("foundation-preview\n"), "text/plain; charset=utf-8"}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ancestors := "frame-ancestors 'none'"
-		if r.URL.Path == "/frame" || r.URL.Path == "/hold-frame" {
+		if r.URL.Path == "/frame" || r.URL.Path == "/hold-frame" || r.URL.Path == "/letters-frame" || r.URL.Path == "/letters-veil-frame" {
 			ancestors = "frame-ancestors https: http://localhost:* http://127.0.0.1:*"
 		}
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; "+ancestors)
@@ -122,6 +129,9 @@ func newHandler() http.Handler {
 		if path == "/play" && r.URL.Query().Get("type") == "hold" {
 			path = "/play/hold"
 		}
+		if kind := r.URL.Query().Get("type"); path == "/play" && isLettersType(kind) {
+			path = "/play/" + kind
+		}
 		v, ok := routes[path]
 		if !ok {
 			w.WriteHeader(http.StatusNotFound)
@@ -136,16 +146,17 @@ func newHandler() http.Handler {
 	})
 }
 
+const defaultPreviewOrigin = "https://8500-agrddwzirdph7xgmckzvdett74.instabox.tech"
+
 func main() {
 	listen := flag.String("listen", "0.0.0.0:8500", "preview HTTP listener")
 	configPath := flag.String("config", "", "private JSON configuration file")
 	initOnly := flag.Bool("init", false, "create a private initial demo configuration and exit")
 	dbPath := flag.String("db", "", "SQLite path")
-	base := flag.String("base", "https://8500-agrbyynqio6qojnhjiwwmbvrce.instabox.tech", "public origin for initial demo configuration")
+	base := flag.String("base", defaultPreviewOrigin, "public origin for initial demo configuration")
 	provision := flag.String("provision-site", "", "create a new site offline")
 	siteOrigin := flag.String("site-origin", "", "exact origin for the new site")
 	secretOut := flag.String("secret-out", "", "new private credential handoff file")
-	accessible := flag.Bool("accessible", false, "allow text accessibility route on new site")
 	flag.Parse()
 	if *configPath == "" {
 		log.Fatal("private configuration is required")
@@ -179,7 +190,7 @@ func main() {
 	}
 	defer e.db.Close()
 	if *provision != "" {
-		if err := provisionSite(e, &cfg, *configPath, *provision, *siteOrigin, *secretOut, *accessible); err != nil {
+		if err := provisionSite(e, &cfg, *configPath, *provision, *siteOrigin, *secretOut, false); err != nil {
 			log.Fatal("site creation failed; any credential handoff file has been retained")
 		}
 		log.Print("site created; credentials are in the requested private handoff file")
@@ -256,7 +267,7 @@ func initConfig(path, base string) error {
 	e := &engine{master: key}
 	demo := "epocha-public-trial"
 	secret := base64.RawURLEncoding.EncodeToString(e.digest("demo-client", demo))
-	cfg := configuration{Master: base64.RawURLEncoding.EncodeToString(key), Base: base, DemoSite: demo, Sites: []siteConfig{{ID: demo, Digest: base64.RawURLEncoding.EncodeToString(e.digest("secret", secret)), Origins: []string{base}, Accessible: true}}}
+	cfg := configuration{Master: base64.RawURLEncoding.EncodeToString(key), Base: base, DemoSite: demo, Sites: []siteConfig{{ID: demo, Digest: base64.RawURLEncoding.EncodeToString(e.digest("secret", secret)), Origins: []string{base}}}}
 	b, _ := json.MarshalIndent(cfg, "", "  ")
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {

@@ -108,16 +108,8 @@
     const step=Math.floor(next/25);if(down&&step>announced&&step<4){announced=step;$("announcement").textContent="Keep holding. "+step*25+" percent complete.";}
   }
   async function work(spec,run){
-    const enc=new TextEncoder();
-    for(let n=0;n<10000000;n++){
-      if(run!==generation)return;
-      const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(spec.nonce+":"+n)));
-      let bits=spec.bits,ok=true;
-      for(const byte of hash){if(bits>=8){if(byte!==0){ok=false;break}bits-=8}else{if(bits&&byte>>(8-bits)!==0)ok=false;break}}
-      if(ok){if(run===generation){proof=String(n);finish(run)}return;}
-      if(n%128===0)await new Promise(resolve=>setTimeout(resolve,0));
-    }
-    throw Error("Preparation took too long. Please try again.");
+    const result=await solveQuestionProof(spec,controller.signal);
+    if(run===generation){proof=result;finish(run)}
   }
   function latch(run){
     clearTimeout(fullTimer);

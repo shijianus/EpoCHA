@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>雾纹字母 · EpoCHA</title>
+  <link rel="icon" href="/epocha-icon.svg">
+  <link rel="stylesheet" href="/hold-page.css">
+  <script src="/widget.js" defer></script>
+  <script src="/hold.js" defer></script>
+  <script src="/hold-page.js" defer></script>
+</head>
+<body data-question="letters-veil">
+  <main>
+    <div class="preview-settings">
+      <label for="preview-mode">题目难度</label>
+      <select id="preview-mode" disabled>
+        <option value="classic">原版简单</option>
+        <option value="easy">普通</option>
+        <option value="standard" selected>增强</option>
+        <option value="enhanced">高难度</option>
+        <option value="hell">地狱</option>
+      </select>
+    </div>
+    <div id="hold-widget"></div>
+    <p id="result" role="status"></p>
+    <button id="retry" type="button" hidden>重新加载</button>
+  </main>
+</body>
+</html>

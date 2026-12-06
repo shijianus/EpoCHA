@@ -3,10 +3,21 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"testing"
 )
+
+func TestDefaultPublicOriginMatchesPublishedPreview(t *testing.T) {
+	readme, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(readme), defaultPreviewOrigin+"/") {
+		t.Fatal("default site origin does not match the published preview")
+	}
+}
 
 func TestPublicSurface(t *testing.T) {
 	h := newHandler()

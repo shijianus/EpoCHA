@@ -50,3 +50,4 @@ try{
   assert.equal(errors.length,0,'browser error log');await writeFile(new URL('results.json',out),JSON.stringify({browser:session.capabilities.browserName,version:session.capabilities.browserVersion,url:base,checks:results.length,results,errors,notes:['Private verifier used only in Linux test harness to operate correct visual choices. No public answer endpoint.','Human participants, assistive devices, physical mobile and AI attack evaluation NOT_RUN.']},null,2));console.log(JSON.stringify({result:'PASS',checks:results.length,browser:session.capabilities.browserName,version:session.capabilities.browserVersion}));
 }catch(error){await writeFile(new URL('failure.json',out),JSON.stringify({error:String(error),results,errors},null,2));throw error;}
 finally{try{if(top)await cmd('browsingContext.close',{context:top});await cmd('session.end')}finally{ws.close()}}
+import './linux-only.mjs';

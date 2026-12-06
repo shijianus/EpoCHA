@@ -259,7 +259,7 @@ func TestHoldProgressReleaseAndLatch(t *testing.T) {
 	}
 }
 
-func TestAccessiblePolicyAndGeneration(t *testing.T) {
+func TestRetiredTextChallengeAndSitePolicy(t *testing.T) {
 	e := testEngine(t)
 	if _, err := e.db.Exec("UPDATE sites SET accessible=0 WHERE id='test'"); err != nil {
 		t.Fatal(err)
@@ -273,20 +273,27 @@ func TestAccessiblePolicyAndGeneration(t *testing.T) {
 	if _, err := e.db.Exec("UPDATE sites SET accessible=1 WHERE id='test'"); err != nil {
 		t.Fatal(err)
 	}
-	q, err := e.issue(context.Background(), "test", "https://test.example", "easy", "entry", "accessible")
-	if err != nil {
+	if _, err := e.issue(context.Background(), "test", "https://test.example", "easy", "entry", "accessible"); err == nil {
+		t.Fatal("legacy site flag enabled the retired text challenge")
+	}
+	h := newAPIHandler(e, "https://test.example", "test", "test-secret")
+	catalogResponse := httptest.NewRecorder()
+	h.ServeHTTP(catalogResponse, httptest.NewRequest("GET", "/api/catalog", nil))
+	if catalogResponse.Code != 200 || strings.Contains(catalogResponse.Body.String(), `"id":"accessible"`) {
+		t.Fatal("retired text challenge still listed")
+	}
+	material := httptest.NewRecorder()
+	h.ServeHTTP(material, httptest.NewRequest("GET", "/api/material?type=accessible&level=easy", nil))
+	if material.Code != 400 {
+		t.Fatal("retired text material served")
+	}
+	if _, err := e.db.Exec(`INSERT INTO policies(site,types,levels) VALUES('test','["count"]','["standard"]')`); err != nil {
 		t.Fatal(err)
 	}
-	if q.Type != "accessible" || q.Mode != "accessible" || len(q.Text) != 2 || q.Image != "" {
-		t.Fatal("inaccessible fallback")
-	}
-	if _, err = e.db.Exec(`INSERT INTO policies(site,types,levels) VALUES('test','["count"]','["standard"]')`); err != nil {
-		t.Fatal(err)
-	}
-	if _, err = e.issue(context.Background(), "test", "https://test.example", "easy", "count", "visual"); err == nil {
+	if _, err := e.issue(context.Background(), "test", "https://test.example", "easy", "count", "visual"); err == nil {
 		t.Fatal("level policy bypass")
 	}
-	if _, err = e.issue(context.Background(), "test", "https://test.example", "standard", "entry", "visual"); err == nil {
+	if _, err := e.issue(context.Background(), "test", "https://test.example", "standard", "entry", "visual"); err == nil {
 		t.Fatal("type policy bypass")
 	}
 }

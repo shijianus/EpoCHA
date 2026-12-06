@@ -61,3 +61,4 @@ try{
   console.log(JSON.stringify({browser:session.capabilities.browserName,version:session.capabilities.browserVersion,checks:results.length,result:'PASS'}));
 }catch(error){await writeFile(new URL('browser-failure.json',out),JSON.stringify({error:String(error),results},null,2));throw error;}
 finally{try{if(context)await cmd('browsingContext.close',{context});await cmd('session.end');}finally{ws.close();}}
+import './linux-only.mjs';

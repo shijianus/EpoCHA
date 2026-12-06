@@ -1,0 +1,11 @@
+PASS viewport and focus classic
+PASS viewport and focus easy
+PASS viewport and focus standard
+PASS viewport and focus enhanced
+PASS viewport and focus hell
+PASS five levels and portrait / landscape layouts on Linux
+PASS reduced motion, resume, pause, refresh and wrong-answer retry on Linux
+Reading checkpoint: browser-prompt.png
+ANSWER_ATTEMPT=1 OUTCOME=accepted
+PASS correct case preserved, redeem HTTP 200, business verification HTTP 200, entry accepted
+BROWSER_RC=0

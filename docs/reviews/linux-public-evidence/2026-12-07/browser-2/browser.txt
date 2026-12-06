@@ -1,0 +1,29 @@
+PASS viewport and focus classic
+PASS viewport and focus easy
+PASS viewport and focus standard
+PASS viewport and focus enhanced
+PASS viewport and focus hell
+PASS five levels and portrait / landscape layouts on Linux
+PASS reduced motion, resume, pause, refresh and wrong-answer retry on Linux
+Reading checkpoint: browser-prompt.png
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'retried'
+- 'accepted'
+
+    at file:///data/home/epocha-linux-public-20261207/evidence/browser-linux-synchronized.mjs:150:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'retried',
+  expected: 'accepted',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.23.3
+BROWSER_RC=1

@@ -1,0 +1,256 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-07",
+  "timezone": "Asia/Taipei",
+  "url": "https://8506-agrddwzirdph7xgmckzvdett74.instabox.tech",
+  "lettersUrl": "https://8506-agrddwzirdph7xgmckzvdett74.instabox.tech/play/letters-veil",
+  "platform": "linux",
+  "arch": "x64",
+  "kernel": "Linux 6.18.60-instabox x86_64",
+  "identity": "uid=1000(user) gid=1000(user) groups=1000(user),27(sudo),991(docker)",
+  "go": "go1.27.3 linux/amd64",
+  "node": "v22.23.3",
+  "sourceArchive": "source-final.tar.gz",
+  "sourceSha256": "76522d396bc688cc43c58458eb8b89dfb87a3fd332c5c48d767f328e811ee623",
+  "binaryBytes": 11976864,
+  "binarySha256": "f87793dbbe4750070645f3b71f60fb46a21de3b3153d6a09fd00bdbe7ee14003",
+  "commands": [
+    {
+      "name": "check",
+      "startedAt": "2026-12-06T22:58:40Z",
+      "finishedAt": "2026-12-06T22:59:51Z",
+      "exitCode": 0
+    },
+    {
+      "name": "module-syntax",
+      "startedAt": "2026-12-06T22:59:51Z",
+      "finishedAt": "2026-12-06T22:59:51Z",
+      "exitCode": 0
+    },
+    {
+      "name": "build",
+      "startedAt": "2026-12-06T22:59:51Z",
+      "finishedAt": "2026-12-06T22:59:51Z",
+      "exitCode": 0
+    },
+    {
+      "name": "publish",
+      "startedAt": "2026-12-06T23:00:29Z",
+      "finishedAt": "2026-12-06T23:00:29Z",
+      "exitCode": 1
+    },
+    {
+      "name": "publish-confirm",
+      "startedAt": "2026-12-06T23:01:08Z",
+      "finishedAt": "2026-12-06T23:01:26Z",
+      "exitCode": 0
+    },
+    {
+      "name": "browser",
+      "startedAt": "2026-12-06T23:01:26Z",
+      "finishedAt": "2026-12-06T23:01:54Z",
+      "exitCode": 1
+    },
+    {
+      "name": "browser-2",
+      "startedAt": "2026-12-06T23:02:51Z",
+      "finishedAt": "2026-12-06T23:03:45Z",
+      "exitCode": 1
+    },
+    {
+      "name": "browser-final",
+      "startedAt": "2026-12-06T23:04:33Z",
+      "finishedAt": "2026-12-06T23:05:27Z",
+      "exitCode": 0
+    }
+  ],
+  "browser": {
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v22.23.3",
+    "url": "https://8506-agrddwzirdph7xgmckzvdett74.instabox.tech/play/letters-veil",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/154.0.0.0 Safari/537.36",
+    "levels": [
+      "classic",
+      "easy",
+      "standard",
+      "enhanced",
+      "hell"
+    ],
+    "viewports": [
+      [
+        375,
+        667
+      ],
+      [
+        667,
+        320
+      ]
+    ],
+    "reducedMotion": true,
+    "pauseResume": true,
+    "refresh": true,
+    "wrongAnswerRejected": true,
+    "correctAnswerAccepted": true,
+    "networkStatuses": [
+      [
+        "/api/catalog",
+        200
+      ],
+      [
+        "/api/challenge",
+        200
+      ],
+      [
+        "/api/challenge",
+        200
+      ],
+      [
+        "/api/challenge",
+        200
+      ],
+      [
+        "/api/challenge",
+        200
+      ],
+      [
+        "/api/challenge",
+        200
+      ],
+      [
+        "/api/challenge",
+        200
+      ],
+      [
+        "/api/challenge",
+        200
+      ],
+      [
+        "/api/redeem",
+        400
+      ],
+      [
+        "/api/challenge",
+        200
+      ],
+      [
+        "/api/redeem",
+        200
+      ],
+      [
+        "/api/demo/verify",
+        200
+      ]
+    ],
+    "answerAttempts": [
+      {
+        "attempt": 1,
+        "outcome": "accepted"
+      }
+    ],
+    "completedAt": "2026-12-06T23:05:27.251Z"
+  },
+  "http": {
+    "platform": "linux",
+    "node": "v22.23.3",
+    "base": "https://8506-agrddwzirdph7xgmckzvdett74.instabox.tech",
+    "checks": [
+      {
+        "name": "health",
+        "status": 200
+      },
+      {
+        "name": "served source /",
+        "status": 200,
+        "sha256": "9e8fb748cdbc02585a81cabbd0a552ff4cc92bb62d3f212254e72eee3e316bc5"
+      },
+      {
+        "name": "served source /play/letters-veil",
+        "status": 200,
+        "sha256": "ca71503bc58874f752377b6ac1ab4f266f7633c67722d7ae545694f3c7660c97"
+      },
+      {
+        "name": "served source /hold.js",
+        "status": 200,
+        "sha256": "5e43d4215149d59a20e4c9c949ad973b55894547a4972a5697515e25365b2253"
+      },
+      {
+        "name": "served source /letters-frame.js",
+        "status": 200,
+        "sha256": "6452c4d2305451bfb2c0d0813cbb495c13dad9205b2a28dddc715d81bdb234d2"
+      },
+      {
+        "name": "challenge letters-veil classic visual",
+        "status": 200
+      },
+      {
+        "name": "challenge letters-veil easy visual",
+        "status": 200
+      },
+      {
+        "name": "challenge letters-veil standard visual",
+        "status": 200
+      },
+      {
+        "name": "challenge letters-veil enhanced visual",
+        "status": 200
+      },
+      {
+        "name": "challenge letters-veil hell visual",
+        "status": 200
+      },
+      {
+        "name": "challenge letters hell visual",
+        "status": 400
+      },
+      {
+        "name": "challenge accessible easy visual",
+        "status": 400
+      },
+      {
+        "name": "challenge entry easy accessible",
+        "status": 400
+      },
+      {
+        "name": "/api/admin/sites",
+        "status": 404
+      },
+      {
+        "name": "/admin",
+        "status": 404
+      }
+    ],
+    "completedAt": "2026-12-06T23:01:26.250Z"
+  },
+  "acceptance": {
+    "linuxEngineering": "PASS",
+    "linuxPublicHTTPS": "PASS",
+    "linuxChromiumInteraction": "PASS",
+    "userVisualRequirements": "PENDING_USER_ACCEPTANCE",
+    "humanReadability": "NOT_RUN",
+    "modernOCRAndMultimodalM4": "NOT_RUN",
+    "realDevice": "NOT_RUN",
+    "formalLinuxArm64Acceptance": "NOT_RUN",
+    "productionReady": false
+  },
+  "observedFailures": [
+    {
+      "name": "check-initial",
+      "reason": "Policy test assumed nested make emitted no directory banner; fixed harness and reran full make check."
+    },
+    {
+      "name": "publish",
+      "reason": "PID identity observed before nohup exec completed; verified actual executable and health before publishing."
+    },
+    {
+      "name": "browser",
+      "reason": "Harness raced modal presentation before Escape; added explicit visible modal and focused input checkpoints."
+    },
+    {
+      "name": "browser-2",
+      "reason": "Visual reading was rejected; preserved failed run, next public challenge accepted via normal UI."
+    }
+  ],
+  "scope": "R024 runtime unchanged; Linux-only policy guards and fresh isolated redeployment. Existing services and data retained. Not production release.",
+  "generatedAt": "2026-12-06T23:05:58.835Z"
+}

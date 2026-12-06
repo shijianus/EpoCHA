@@ -1,0 +1,72 @@
+{
+  "platform": "linux",
+  "node": "v22.23.3",
+  "base": "https://8506-agrddwzirdph7xgmckzvdett74.instabox.tech",
+  "checks": [
+    {
+      "name": "health",
+      "status": 200
+    },
+    {
+      "name": "served source /",
+      "status": 200,
+      "sha256": "9e8fb748cdbc02585a81cabbd0a552ff4cc92bb62d3f212254e72eee3e316bc5"
+    },
+    {
+      "name": "served source /play/letters-veil",
+      "status": 200,
+      "sha256": "ca71503bc58874f752377b6ac1ab4f266f7633c67722d7ae545694f3c7660c97"
+    },
+    {
+      "name": "served source /hold.js",
+      "status": 200,
+      "sha256": "5e43d4215149d59a20e4c9c949ad973b55894547a4972a5697515e25365b2253"
+    },
+    {
+      "name": "served source /letters-frame.js",
+      "status": 200,
+      "sha256": "6452c4d2305451bfb2c0d0813cbb495c13dad9205b2a28dddc715d81bdb234d2"
+    },
+    {
+      "name": "challenge letters-veil classic visual",
+      "status": 200
+    },
+    {
+      "name": "challenge letters-veil easy visual",
+      "status": 200
+    },
+    {
+      "name": "challenge letters-veil standard visual",
+      "status": 200
+    },
+    {
+      "name": "challenge letters-veil enhanced visual",
+      "status": 200
+    },
+    {
+      "name": "challenge letters-veil hell visual",
+      "status": 200
+    },
+    {
+      "name": "challenge letters hell visual",
+      "status": 400
+    },
+    {
+      "name": "challenge accessible easy visual",
+      "status": 400
+    },
+    {
+      "name": "challenge entry easy accessible",
+      "status": 400
+    },
+    {
+      "name": "/api/admin/sites",
+      "status": 404
+    },
+    {
+      "name": "/admin",
+      "status": 404
+    }
+  ],
+  "completedAt": "2026-12-06T23:01:26.250Z"
+}

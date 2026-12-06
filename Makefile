@@ -1,3 +1,10 @@
+ifeq ($(OS),Windows_NT)
+$(error BLOCKED: Linux required; Windows tests, builds and deployment previews are prohibited by ADR-042)
+endif
+ifneq ($(shell uname -s),Linux)
+$(error BLOCKED: Linux required by ADR-042)
+endif
+
 SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
 # 显式安装 Go 1.27.3；禁止构建过程下载或切换工具链（ADR-020）
@@ -168,7 +175,7 @@ widget-size:
 
 .PHONY: engineering-rules engineering-check release-check
 engineering-rules: build-receipt-checks
-	@node docs/scripts/node-tests.mjs --test-reporter=tap docs/scripts/release-check.test.mjs
+	@node docs/scripts/node-tests.mjs --test-reporter=tap docs/scripts/release-check.test.mjs docs/scripts/linux-only-policy.test.mjs
 
 engineering-check:
 	@node docs/scripts/release-check.mjs --profile engineering

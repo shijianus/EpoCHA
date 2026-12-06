@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
 import { createCommandRecorder } from './command-evidence.mjs';
-import { assertTestFiles } from './node-tests.mjs';
+import { assertTestFiles, assertLinuxHost } from './node-tests.mjs';
 let activeRecorder = null;
 let activeCheck = null;
 
@@ -517,7 +517,7 @@ function runProfile(profile, output) {
     const compilerOK = linuxOK && goOK ? local('race-compiler', () => must('gcc', ['--version']).split('\n')[0], true, true) : missing('race-compiler', 'Linux and the pinned Go toolchain required');
 
     if (nodeOK) {
-      run('engineering-rules', process.execPath, ['--test', '--test-reporter=tap', 'docs/scripts/release-check.test.mjs', 'docs/scripts/release_integration_regression.test.mjs', 'docs/scripts/stage4b-isolation.test.mjs'], classifyTAP);
+      run('engineering-rules', process.execPath, ['--test', '--test-reporter=tap', 'docs/scripts/release-check.test.mjs', 'docs/scripts/linux-only-policy.test.mjs', 'docs/scripts/release_integration_regression.test.mjs', 'docs/scripts/stage4b-isolation.test.mjs'], classifyTAP);
       run('widget-regressions', process.execPath, ['--test', '--test-reporter=tap', 'docs/scripts/browser/pow_vectors.test.mjs', 'docs/scripts/browser/widget_lifecycle.test.mjs'], classifyTAP);
       run('adminui-regressions', process.execPath, ['--test', '--test-reporter=tap', 'docs/scripts/browser/adminui_lifecycle.test.mjs', 'docs/scripts/browser/adminui_generator_default.test.mjs'], classifyTAP);
       run('tooling-regressions', process.execPath, ['--test', '--test-reporter=tap', 'docs/scripts/ops_controls.test.mjs', 'docs/scripts/command-evidence.test.mjs', 'docs/scripts/build-receipt.test.mjs', 'docs/scripts/soak-evidence.test.mjs', 'docs/scripts/preflight_regression.test.mjs', 'docs/scripts/manual-evidence.test.mjs', 'docs/scripts/stage5a_rules.test.mjs', 'docs/scripts/stage4b-isolation.test.mjs', 'docs/scripts/admin-ui-ownership.test.mjs', 'docs/scripts/image-dimensions.test.mjs', 'docs/scripts/widget-isolation.test.mjs', 'docs/scripts/baseline-evidence.test.mjs', 'docs/scripts/baseline-run.test.mjs'], classifyTAP);
@@ -645,6 +645,7 @@ function runProfile(profile, output) {
 }
 
 function main(argv) {
+  assertLinuxHost();
   if (argv.length === 4 && argv[0] === '--check-browser-manifest') {
     const [, manifestPath, suitePath, tapPath] = argv;
     try {
@@ -677,6 +678,6 @@ function main(argv) {
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
   try { process.exitCode = main(process.argv.slice(2)); }
-  catch (error) { console.error(`[release-check] FAIL: ${error.message}`); process.exitCode = 1; }
+  catch (error) { console.error(`[release-check] ${error.message}`); process.exitCode = error.exitCode ?? 1; }
   console.log(`[release-check] SCRIPT_RC=${process.exitCode ?? 0}`);
 }

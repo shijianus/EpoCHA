@@ -1,0 +1,10 @@
+file:///data/home/epocha-linux-public-20261207/evidence/browser-linux.mjs:26
+  throw Error("Timed out: " + description);
+        ^
+
+Error: Timed out: focus restored
+    at until (file:///data/home/epocha-linux-public-20261207/evidence/browser-linux.mjs:26:9)
+    at async file:///data/home/epocha-linux-public-20261207/evidence/browser-linux.mjs:102:5
+
+Node.js v22.23.3
+BROWSER_RC=1

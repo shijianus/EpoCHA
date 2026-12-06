@@ -1,0 +1,3 @@
+Anyone can reach this service at this URL while the sandbox runs, until it is unpublished. Unpublish with: instabox-port unpublish 8506
+https://8506-agrddwzirdph7xgmckzvdett74.instabox.tech
+PASS Linux public HTTPS, exact served source, five levels, case contract, retired input rejection, admin routes absent

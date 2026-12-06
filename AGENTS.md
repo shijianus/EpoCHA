@@ -3,6 +3,18 @@
 给后续会话的约束。你（agent）在此仓库工作时必须遵守本文。
 设计基线在 `docs/DESIGN.md`（v2）；**修订理由与历史错误表述在 `docs/DECISIONS.md`**。冲突时以 DECISIONS 的 ADR 为准，且必须先改文档再改代码。
 
+## 宪法：测试与部署只允许 Linux（2026-12-07，最高优先级）
+
+**严格禁止任何Windows测试、禁止任何Windows部署展示。**
+
+- 本条覆盖整个项目、`restart/` 内的独立工程、临时副本、CI、诊断工装和浏览器。Windows 只允许编辑源码与文档、Git 操作、打包传输和通过 SSH 操作已授权的 Linux 主机。
+- 所有项目构建、单测、竞态、静态/语法检查、接口探测、浏览器交互、截图采集、评测、演示服务和公测部署，必须在真实 Linux 环境执行；验收与展示必须使用指定的 Linux 目标主机。禁止 Windows 本机 localhost 演示，也禁止 Windows 浏览器测试远端 Linux 页面。
+- 禁止为运行项目而使用 Windows overlay、锁替身、跳过 Linux 专属用例或仅交叉编译后冒充 Linux 验收；旧 ADR 中允许 Windows 诊断的条款自本日起失效，旧证据保留原日期且不得复用为当前验收。
+- Linux 不可达或工具缺失时记录 **BLOCKED**，不得回退 Windows。公测交付必须提供真实 Linux 公网 URL，并记录源码快照与产物 SHA-256、主机 OS/架构、工具链、实际命令和退出码；公开入口由 Linux 浏览器实测。
+- 用户要求重新公测不等于要求改动视觉参数或认定需求通过；工程测试、公测可达性、人工需求验收和抗 AI/OCR 效果分别报告。Linux amd64 公测不扩大既有正式 Linux arm64 支持范围。
+
+理由与旧决策覆盖范围见 `docs/DECISIONS.md` ADR-042。
+
 ## 项目是什么
 自托管人机验证服务（CAPTCHA）：单 Go 二进制 + SQLite。三层防线 = PoW 成本门槛 → 生成式题池 → 风险打分决策。
 `/siteverify` 采用 reCAPTCHA **风格**的契约（`secret`/`response`/`remoteip` → `success`/`challenge_ts`/`hostname`/`error-codes`），

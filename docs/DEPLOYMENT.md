@@ -6,7 +6,7 @@
 2026-11-02 按 ADR-021 收敛既有功能，不等于完整产品已交付：风险评分、题型权重/选择、统计与分级淘汰、
 非视觉等价通道、完整管理页面、`fallback_base` 及 Cloudflare 仍以
 [`部署审计` §6](reviews/DEPLOYMENT-READINESS-AUDIT-2026-11-02.md) 的功能台账为准，不删除待办或冒充完成。
-历史 Linux 阶段记录保留原时间与工具链；当前 Windows 上的静态/桩测试不是 Linux、容器或目标 VPS 验收。
+历史阶段记录保留原时间与工具链。自 2026-12-07 起严格禁止任何 Windows 测试、部署和展示（ADR-042）；Windows 只用于编辑、Git、传输与 SSH，所有检查与公测均在指定 Linux 主机执行。
 
 > **一句话边界**：本文的容器化与运维验收通过 **不等于** CAPTCHA 的抗 AI/抗 OCR 验证通过。
 > 题型仍是 `experimental:true` + `production_ready:false`（DESIGN §8.4、红线 14）。
@@ -421,7 +421,7 @@ node docs/scripts/release-check.mjs --profile full
 
 完整部署脚本有固定名资源清理行为，因此新入口要求**本地、独占、实测为空的 Docker daemon**（无容器/镜像/卷，只有默认网络），以免碰已有资产。它不会清空 daemon 来满足条件。正式范围要求 Linux/arm64 与 UID/GID `1000:1000`；其余平台不会因为工程测试绿灯而自动获支持。还需 Firefox、Docker Compose、curl、jq、openssl、readelf、ss、python3 等既有验收工具。`stage5b` 要求干净提交；当前未授权 commit 时只能交付带 dirty 状态的源代码/二进制收据，不能冒充正式候选。
 
-版本化配置在 `.github/workflows/ci.yml`：托管 Linux arm64/amd64 执行工程子集，Windows 检查 LF 与 Node 回归。完整验收 job 仅手动选择，在预先配置的独占 Linux arm64 runner 上运行；该 runner **尚未由本轮配置或验证**。提交 CI 文件不表示远端跑过，任何远端结论都须附实际 run 记录。仓库 `.gitattributes` 固定文本 LF、二进制不做换行转换；不修改全局 Git 配置。
+版本化配置在 `.github/workflows/ci.yml`：仅托管 Linux arm64/amd64 执行工程子集，LF 与 Node 回归同样在 Linux 执行；Windows 测试任务已按 ADR-042 撤销。完整验收 job 仅手动选择，在预先配置的独占 Linux arm64 runner 上运行；该 runner **尚未由本轮配置或验证**。提交 CI 文件不表示远端跑过，任何远端结论都须附实际 run 记录。仓库 `.gitattributes` 固定文本 LF、二进制不做换行转换；不修改全局 Git 配置。
 
 ## 12. 上线前的人工确认清单（agent 无法替你完成）
 

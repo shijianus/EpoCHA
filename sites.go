@@ -12,6 +12,19 @@ func (e *engine) syncSites(sites []siteConfig) error {
 	if len(sites) > 32 {
 		return errRejected
 	}
+	sites = append([]siteConfig(nil), sites...)
+	for i := range sites {
+		var types []string
+		seen := map[string]bool{}
+		for _, kind := range sites[i].Types {
+			kind = canonicalQuestionType(kind)
+			if !seen[kind] {
+				types = append(types, kind)
+				seen[kind] = true
+			}
+		}
+		sites[i].Types = types
+	}
 	seen := map[string]bool{}
 	for _, site := range sites {
 		d, err := base64.RawURLEncoding.DecodeString(site.Digest)

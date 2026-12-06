@@ -1,6 +1,22 @@
 # API 接入
 
-示例服务域名 `https://8500-agrddwzirdph7xgmckzvdett74.instabox.tech`。当前源码的首页和 `/library` 展示四题，`/materials` 保留历次素材。`/play` 和 `/play/hold` 使用各自的 SDK 组件。以下命令在 Linux 执行。
+示例历史域名 `https://8500-agrddwzirdph7xgmckzvdett74.instabox.tech`。当前源码的首页和 `/library` 展示三题，`/materials` 保留历次素材。文字题统一为 `/play/text-recognition` 和 `EpoCHA.mountTextRecognition`；旧文字题地址与 SDK 方法仅作别名。以下命令在 Linux 执行。
+
+## 文本识别（R026，当前契约）
+
+当前测试基址：`https://8507-agrddwzirdph7xgmckzvdett74.instabox.tech`。
+
+挑战 `type:"text-recognition"`、`mode:"visual"`，五档 `classic/easy/standard/enhanced/hell`。
+每题六位字符，完整覆盖 `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789`，
+至少含一个大写、一个小写和一个数字，`case_sensitive:true`，按原大小写严格核对。
+`/api/catalog` 的 `published_types` 只列一项“文本识别”，`text_levels` / `text_alphabet` 提供公开范围。
+每次签发现场随机组合字符、字形与渲染参数；它不是有限题单轮播，也不承诺有限字符空间永久零重复。
+
+SDK 使用 `EpoCHA.mountTextRecognition(container, {apiBase, siteKey, level})`；
+`mountLetters` / `mountVeiledLetters` 指向同一方法。API 旧类型 `letters` / `letters-veil` 归一为
+`text-recognition`，返回值也是 canonical ID；站点题型白名单同样归一且去重，不绕过白名单。
+旧 `/play/letters` 跳转到同一入口的 `classic`，旧 `/play/letters-veil` 跳转到同一入口。
+新 verifier 与旧题隔离，旧已签发短期凭证按旧规则处理。旧实例及以下历史记录不自动继承新字符范围。
 
 ## 创建应用
 

@@ -64,7 +64,7 @@ func TestVeiledLettersAsset(t *testing.T) {
 					upper = true
 				case c >= 'a' && c <= 'z':
 					lower = true
-				case c >= '2' && c <= '9':
+				case c >= '0' && c <= '9':
 					digit = true
 				default:
 					t.Fatal("unexpected character")
@@ -126,7 +126,7 @@ func TestVeiledLettersUsesOneAttempt(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if q.Type != "letters-veil" || q.Choices != 0 || q.Rows != 0 || len(q.Text) != 0 || len(q.Hints) != 0 || q.Assurance != "experimental-visual" {
+		if q.Type != "text-recognition" || q.Choices != 0 || q.Rows != 0 || len(q.Text) != 0 || len(q.Hints) != 0 || q.Assurance != "experimental-visual" {
 			t.Fatal("unexpected public challenge contract")
 		}
 		raw, err := json.Marshal(q)
@@ -153,12 +153,15 @@ func TestVeiledLettersUsesOneAttempt(t *testing.T) {
 		if err := e.db.QueryRow("SELECT verifier FROM challenges WHERE id=?", c.ID).Scan(&issuedVerifier); err != nil {
 			t.Fatal(err)
 		}
-		if len(issuedVerifier) != 33 || issuedVerifier[0] != 1 {
+		if len(issuedVerifier) != 33 || issuedVerifier[0] != 2 {
 			t.Fatal("fog verifier is missing its version")
 		}
-		fixture := append([]byte{1}, e.digest("answer/letters-veil-v2", c.ID+":Ab7Rty")...)
+		fixture := append([]byte{2}, e.digest("answer/text-recognition-v1", c.ID+":Ab7Rty")...)
 		if tc.legacy {
 			fixture = e.digest("answer", c.ID+":ABCXYZ")
+			if _, err := e.db.Exec("UPDATE challenges SET kind='letters-veil' WHERE id=?", c.ID); err != nil {
+				t.Fatal(err)
+			}
 		}
 		if _, err := e.db.Exec("UPDATE challenges SET verifier=? WHERE id=?", fixture, c.ID); err != nil {
 			t.Fatal(err)
@@ -192,17 +195,17 @@ func TestVeiledLettersUsesOneAttempt(t *testing.T) {
 func TestVeiledLettersRouteAndArchiveBoundary(t *testing.T) {
 	static := newHandler()
 	api := newAPIHandler(testEngine(t), "https://test.example", "test", "test-secret")
-	for _, path := range []string{"/play/letters-veil", "/play?type=letters-veil", "/letters-veil-frame"} {
+	for _, path := range []string{"/play/text-recognition", "/play?type=text-recognition", "/text-recognition-frame"} {
 		w := httptest.NewRecorder()
 		static.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 		if w.Code != 200 {
 			t.Fatalf("%s: %d", path, w.Code)
 		}
 		embeddable := strings.Contains(w.Header().Get("Content-Security-Policy"), "frame-ancestors https:")
-		if embeddable != (path == "/letters-veil-frame") {
+		if embeddable != (path == "/text-recognition-frame") {
 			t.Fatalf("%s: incorrect framing policy", path)
 		}
-		if !embeddable && !strings.Contains(w.Body.String(), `data-question="letters-veil"`) {
+		if !embeddable && !strings.Contains(w.Body.String(), `data-question="text-recognition"`) {
 			t.Fatalf("%s: incorrect entry", path)
 		}
 	}

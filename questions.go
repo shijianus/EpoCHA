@@ -56,6 +56,7 @@ type generated struct {
 
 var lettersType = catalogItem{"letters", "流动字母", "辨认纹理中起伏的六个字母。", "完整 A–Z 字母表，逐字变形与前后景纹理", "letters", "experimental-visual", "效果待实测"}
 var veilLettersType = catalogItem{"letters-veil", "雾纹字母", "辨认流动纹理中的六位字符，区分字母大小写。", "五档视觉题面，混合字母与数字", "letters", "experimental-visual", "实验题型"}
+var textRecognitionType = catalogItem{"text-recognition", "文本识别", "按顺序输入六位字母和数字，区分大小写。", "完整 A–Z、a–z、0–9，五档难度，每题独立生成", "text", "experimental-visual", "实验题型"}
 
 var challengeWork = map[string]int{"classic": 10, "easy": 10, "standard": 12, "enhanced": 14, "hell": 14}
 
@@ -64,14 +65,21 @@ func fogOnlyLevel(level string) bool {
 }
 
 func isLettersType(kind string) bool {
-	return kind == lettersType.ID || kind == veilLettersType.ID
+	return kind == lettersType.ID || kind == veilLettersType.ID || kind == textRecognitionType.ID
+}
+
+func canonicalQuestionType(kind string) string {
+	if isLettersType(kind) {
+		return textRecognitionType.ID
+	}
+	return kind
 }
 
 // The materials archive has a frozen client and inventory. The public
 // library lists only questions with a playable, server-verified interaction.
 func publishedTypes() []catalogItem {
 	archive := catalog()
-	return []catalogItem{archive[0], archive[1], lettersType, veilLettersType}
+	return []catalogItem{archive[0], archive[1], textRecognitionType}
 }
 
 func pick(n int) int {
@@ -256,6 +264,9 @@ func overlap(im *image.RGBA, x, y, dx, dy int, reference bool) {
 }
 
 func generate(kind, level string) (generated, error) {
+	if kind == textRecognitionType.ID {
+		return generateTextRecognition(level)
+	}
 	if kind == veilLettersType.ID && fogOnlyLevel(level) {
 		return generateVeiledLetters(level)
 	}

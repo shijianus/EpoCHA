@@ -24,6 +24,8 @@ var errRejected = errors.New("challenge-rejected")
 
 const fogVerifierVersion byte = 1
 const fogAnswerPurpose = "answer/letters-veil-v2"
+const textVerifierVersion byte = 2
+const textAnswerPurpose = "answer/text-recognition-v1"
 
 type engine struct {
 	db     *sql.DB
@@ -185,18 +187,19 @@ func (e *engine) issue(ctx context.Context, site, origin, level, kind, mode stri
 
 func (e *engine) issueReplacing(ctx context.Context, site, origin, level, kind, mode, replace string) (challengeDTO, error) {
 	var q challengeDTO
+	kind = canonicalQuestionType(kind)
 	if !validOrigin(origin) || len(site) > 80 {
 		return q, errRejected
 	}
 	bits, validLevel := challengeWork[level]
-	if mode != "visual" || !validLevel || (fogOnlyLevel(level) && kind != veilLettersType.ID) {
+	if mode != "visual" || !validLevel || (fogOnlyLevel(level) && kind != textRecognitionType.ID) {
 		return q, errRejected
 	}
 	var previous claims
 	if replace != "" {
 		var err error
 		previous, err = e.parse(replace, "challenge")
-		if err != nil || kind != veilLettersType.ID || mode != "visual" || previous.Site != site || previous.Origin != origin {
+		if err != nil || kind != textRecognitionType.ID || mode != "visual" || previous.Site != site || previous.Origin != origin {
 			return q, errRejected
 		}
 	}
@@ -253,8 +256,8 @@ func (e *engine) issueReplacing(ctx context.Context, site, origin, level, kind, 
 		return q, err
 	}
 	verifier := e.digest("answer", id+":"+g.answer)
-	if kind == veilLettersType.ID {
-		verifier = append([]byte{fogVerifierVersion}, e.digest(fogAnswerPurpose, id+":"+g.answer)...)
+	if kind == textRecognitionType.ID {
+		verifier = append([]byte{textVerifierVersion}, e.digest(textAnswerPurpose, id+":"+g.answer)...)
 	}
 	r, err := tx.ExecContext(ctx, `INSERT INTO challenges(id,site,origin,kind,mode,level,expires,issued,verifier,nonce,bits) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM challenges)<4096`, id, site, origin, kind, mode, level, expires, now, verifier, nonce, bits)
 	if err != nil {
@@ -281,7 +284,7 @@ func (e *engine) issueReplacing(ctx context.Context, site, origin, level, kind, 
 	}
 	q = challengeDTO{Token: e.sign(claims{"challenge", id, site, origin, expires, bits}), Expires: expires, Type: kind, Mode: mode, Level: level, Instruction: g.instruction, Image: g.image, Mime: g.mime, Rows: g.rows, Choices: 6, Text: g.text, Hints: g.hints, Pow: powSpec{nonce, bits}, Assurance: assurance}
 	q.HoldMS = holdMS
-	q.CaseSensitive = kind == veilLettersType.ID
+	q.CaseSensitive = kind == textRecognitionType.ID
 	if isLettersType(kind) {
 		q.Choices = 0
 	}
@@ -382,6 +385,12 @@ func (e *engine) redeem(ctx context.Context, token, origin, nonce, answer string
 }
 
 func (e *engine) matchesAnswer(kind, id string, verifier []byte, answer string) bool {
+	if kind == textRecognitionType.ID {
+		if len(verifier) != 1+sha256.Size || verifier[0] != textVerifierVersion || !validTextAnswer(answer) {
+			return false
+		}
+		return subtle.ConstantTimeCompare(verifier[1:], e.digest(textAnswerPurpose, id+":"+answer)) == 1
+	}
 	purpose := "answer"
 	if kind == veilLettersType.ID && len(verifier) == 1+sha256.Size && verifier[0] == fogVerifierVersion {
 		if !validFogAnswer(answer) {

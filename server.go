@@ -82,6 +82,8 @@ func newHandler() http.Handler {
 		{"/play/hold", "web/hold.html", "text/html; charset=utf-8"},
 		{"/play/letters", "web/letters.html", "text/html; charset=utf-8"},
 		{"/play/letters-veil", "web/letters-veil.html", "text/html; charset=utf-8"},
+		{"/play/text-recognition", "web/text-recognition.html", "text/html; charset=utf-8"},
+		{"/text-recognition-frame", "web/letters-frame.html", "text/html; charset=utf-8"},
 		{"/letters-frame", "web/letters-frame.html", "text/html; charset=utf-8"},
 		{"/letters-veil-frame", "web/letters-frame.html", "text/html; charset=utf-8"},
 		{"/letters-frame.js", "web/letters-frame.js", "text/javascript; charset=utf-8"},
@@ -106,7 +108,7 @@ func newHandler() http.Handler {
 	routes["/healthz"] = resource{[]byte("foundation-preview\n"), "text/plain; charset=utf-8"}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ancestors := "frame-ancestors 'none'"
-		if r.URL.Path == "/frame" || r.URL.Path == "/hold-frame" || r.URL.Path == "/letters-frame" || r.URL.Path == "/letters-veil-frame" {
+		if r.URL.Path == "/frame" || r.URL.Path == "/hold-frame" || r.URL.Path == "/letters-frame" || r.URL.Path == "/letters-veil-frame" || r.URL.Path == "/text-recognition-frame" {
 			ancestors = "frame-ancestors https: http://localhost:* http://127.0.0.1:*"
 		}
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; "+ancestors)
@@ -126,11 +128,26 @@ func newHandler() http.Handler {
 			return
 		}
 		path := r.URL.Path
+		alias := path == "/play/letters" || path == "/play/letters-veil"
+		if path == "/play" && isLettersType(r.URL.Query().Get("type")) {
+			kind := r.URL.Query().Get("type")
+			if kind == textRecognitionType.ID {
+				path = "/play/text-recognition"
+			} else {
+				path = "/play/" + kind
+				alias = true
+			}
+		}
+		if alias {
+			destination := "/play/text-recognition"
+			if path == "/play/letters" {
+				destination += "?level=classic"
+			}
+			http.Redirect(w, r, destination, http.StatusPermanentRedirect)
+			return
+		}
 		if path == "/play" && r.URL.Query().Get("type") == "hold" {
 			path = "/play/hold"
-		}
-		if kind := r.URL.Query().Get("type"); path == "/play" && isLettersType(kind) {
-			path = "/play/" + kind
 		}
 		v, ok := routes[path]
 		if !ok {

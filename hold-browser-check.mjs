@@ -413,7 +413,7 @@ try{
     await cmd('browsingContext.setViewport',{context:top,viewport:{width,height:800},devicePixelRatio:1});
     await cmd('browsingContext.navigate',{context:top,url:preview+'/',wait:'complete'});
     await check('three current questions and artwork at '+width,
-      "document.querySelectorAll('article a.card').length===4&&!!document.querySelector('a[href=\"/play/letters\"]')&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)&&document.documentElement.scrollWidth<=innerWidth");
+      "document.querySelectorAll('article a.card').length===3&&!!document.querySelector('a[href=\"/play/text-recognition\"]')&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)&&document.documentElement.scrollWidth<=innerWidth");
     await check('responsive library at '+width,
       "(()=>{const [a,b]=document.querySelectorAll('.plate');return innerWidth>660 ? a.offsetTop===b.offsetTop : a.offsetTop<b.offsetTop})()");
     await screenshot('library-'+width);

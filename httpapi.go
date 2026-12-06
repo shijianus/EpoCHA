@@ -46,8 +46,9 @@ func newAPIHandler(e *engine, base, demoSite, demoSecret string) http.Handler {
 			}
 			sendJSON(w, 200, map[string]any{
 				"published_types": publishedTypes(), "types": archive, "levels": levels,
-				"letters_veil_levels": []string{"classic", "easy", "standard", "enhanced", "hell"},
-				"unique_types":        len(archive), "configurations": len(archive) * len(levels),
+				"text_levels":   []string{"classic", "easy", "standard", "enhanced", "hell"},
+				"text_alphabet": fogAlphabet,
+				"unique_types":  len(archive), "configurations": len(archive) * len(levels),
 				"production_ready": false, "demo_site": demoSite, "base": base,
 			})
 			return

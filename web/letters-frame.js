@@ -6,12 +6,7 @@
   const input = byID("answer"), submit = byID("submit"), refresh = byID("refresh");
   const canvas = byID("sample"), ctx = canvas.getContext("2d");
   const instruction = byID("instruction");
-  const veiled = location.pathname === "/letters-veil-frame";
-  const kind = veiled ? "letters-veil" : "letters";
-  if (veiled) {
-    document.title = "雾纹字母 · EpoCHA";
-    byID("heading").textContent = "雾纹字母";
-  }
+  const kind = "text-recognition";
   const motion = byID("motion"), preference = matchMedia("(prefers-reduced-motion: reduce)");
   const feedback = byID("feedback");
   const account = byID("account");
@@ -34,7 +29,7 @@
     clearInterval(clock);
     motion.textContent = paused ? "播放动画" : "暂停动画";
     if (atlas && !paused && !document.hidden) {
-      clock = setInterval(() => { frame = (frame + 1) % 12; paint(); }, veiled ? 180 : 125);
+      clock = setInterval(() => { frame = (frame + 1) % 12; paint(); }, 180);
     }
   }
   function enabled() {
@@ -76,7 +71,7 @@
       const q = await api("/api/challenge", {type:kind, mode:"visual", site_key:params.get("site"),
         origin, level:params.get("level") || "easy", ...(replace ? {replace_challenge:replace} : {})}, signal);
       if (signal.aborted) return;
-      if (q.type !== kind || q.mime !== "image/png" || typeof q.image !== "string" ||
+      if (q.type !== kind || q.case_sensitive !== true || q.mime !== "image/png" || typeof q.image !== "string" ||
           q.image.length > 87384 || !Number.isSafeInteger(q.expires) || q.expires * 1000 <= Date.now()) throw Error();
       const image = new Image();
       image.src = "data:image/png;base64," + q.image;
@@ -85,12 +80,9 @@
       if (image.naturalWidth !== 4 * canvas.width || image.naturalHeight !== 3 * canvas.height) throw Error();
       atlas = image;
       question = q;
-      if (veiled) {
-        const mixed = q.case_sensitive === true;
-        instruction.textContent = mixed ? "从左到右输入六位字符，区分大小写。" : "从左到右输入六个字母，大小写均可。";
-        input.autocapitalize = mixed ? "none" : "characters";
-        canvas.setAttribute("aria-label", mixed ? "雾纹中的六位大小写字母与数字" : "雾纹中的六个大写拉丁字母");
-      }
+      instruction.textContent = "从左到右输入六位字符，区分大小写。";
+      input.autocapitalize = "none";
+      canvas.setAttribute("aria-label", "六位大小写字母与数字");
       paint();
       canvas.dataset.ready = "true";
       playback();
@@ -128,7 +120,7 @@
     }
   });
   input.addEventListener("input", enabled);
-  refresh.addEventListener("click", () => load("", veiled && question?.expires * 1000 > Date.now() ? question.challenge : ""));
+  refresh.addEventListener("click", () => load("", question?.expires * 1000 > Date.now() ? question.challenge : ""));
   motion.addEventListener("click", () => { paused = !paused; playback(); });
   preference.addEventListener("change", () => {
     paused = preference.matches;

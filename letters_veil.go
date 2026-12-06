@@ -9,14 +9,23 @@ import (
 )
 
 const (
-	fogUpper       = "ABDEFHJKLMNPQRTUWY"
-	fogLower       = "abdefghjmnrty"
-	fogDigits      = "23456789"
+	fogUpper       = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	fogLower       = "abcdefghijklmnopqrstuvwxyz"
+	fogDigits      = "0123456789"
 	fogAlphabet    = fogUpper + fogLower + fogDigits
 	fogInstruction = "从左到右输入六位字符，区分大小写。"
 )
 
 func validFogAnswer(answer string) bool {
+	const legacyUpper = "ABDEFHJKLMNPQRTUWY"
+	const legacyLower = "abdefghjmnrty"
+	const legacyDigits = "23456789"
+	return len(answer) == letterCount &&
+		!strings.ContainsFunc(answer, func(r rune) bool { return !strings.ContainsRune(legacyUpper+legacyLower+legacyDigits, r) }) &&
+		strings.ContainsAny(answer, legacyUpper) && strings.ContainsAny(answer, legacyLower) && strings.ContainsAny(answer, legacyDigits)
+}
+
+func validTextAnswer(answer string) bool {
 	return len(answer) == letterCount &&
 		!strings.ContainsFunc(answer, func(r rune) bool { return !strings.ContainsRune(fogAlphabet, r) }) &&
 		strings.ContainsAny(answer, fogUpper) && strings.ContainsAny(answer, fogLower) && strings.ContainsAny(answer, fogDigits)
@@ -32,9 +41,12 @@ var veilPalette = func() color.Palette {
 }()
 
 func generateVeiledLetters(level string) (generated, error) {
-	pool, err := fogMaskPool()
-	if err != nil {
-		return generated{}, err
+	return generateTextRecognition(level)
+}
+
+func generateTextRecognition(level string) (generated, error) {
+	if _, ok := challengeWork[level]; !ok {
+		return generated{}, errors.New("invalid text level")
 	}
 	var chars [letterCount]byte
 	var answer string
@@ -42,7 +54,7 @@ func generateVeiledLetters(level string) (generated, error) {
 		for i := range chars {
 			chars[i] = fogAlphabet[pick(len(fogAlphabet))]
 		}
-		if validFogAnswer(string(chars[:])) {
+		if validTextAnswer(string(chars[:])) {
 			answer = string(chars[:])
 			break
 		}
@@ -50,28 +62,39 @@ func generateVeiledLetters(level string) (generated, error) {
 	if answer == "" {
 		return generated{}, errors.New("could not sample mixed fog characters")
 	}
-	profile := fogProfiles[level]
-	if level == "classic" {
-		return encodeFogLetters(classicFogAtlas(answer, pool), answer)
+	if atlas := textRecognitionAtlas(answer, level, pick); atlas != nil {
+		return encodeFogLetters(atlas, answer)
 	}
-	if level == "hell" {
-		for attempt := range 4 {
-			scene := planStructuralFog(answer, pool, pick, attempt == 3)
-			if atlas := structuralFogAtlas(scene); atlas != nil {
-				if g, err := encodeFogLetters(atlas, answer); err == nil {
-					return g, nil
-				}
-			}
+	return generated{}, errors.New("text asset outside its bounds")
+}
+
+func textRecognitionAtlas(answer, level string, sample func(int) int) *image.Paletted {
+	if !validTextAnswer(answer) {
+		return nil
+	}
+	if _, ok := challengeWork[level]; !ok {
+		return nil
+	}
+	pool, err := fogMaskPool()
+	if err != nil {
+		return nil
+	}
+	for attempt := range 4 {
+		var atlas *image.Paletted
+		switch level {
+		case "classic":
+			atlas = classicTextAtlas(answer, pool, sample)
+		case "hell":
+			atlas = structuralFogAtlas(planStructuralFog(answer, pool, sample, attempt == 3))
+		default:
+			profile := fogProfiles[level]
+			atlas = fogLetterAtlas(planFog(answer, profile, pool, sample), profile)
 		}
-		return generated{}, errors.New("structural fog asset outside its bounds")
-	}
-	for range 4 {
-		scene := planFog(answer, profile, pool, pick)
-		if atlas := fogLetterAtlas(scene, profile); atlas != nil {
-			return encodeFogLetters(atlas, answer)
+		if atlas != nil {
+			return atlas
 		}
 	}
-	return generated{}, errors.New("fog glyph coverage out of bounds")
+	return nil
 }
 
 func encodeFogLetters(atlas *image.Paletted, answer string) (generated, error) {
@@ -81,17 +104,34 @@ func encodeFogLetters(atlas *image.Paletted, answer string) (generated, error) {
 }
 
 func classicFogAtlas(answer string, pool [len(fogAlphabet)][]fogMask) *image.Paletted {
+	return classicTextAtlas(answer, pool, pick)
+}
+
+func classicTextAtlas(answer string, pool [len(fogAlphabet)][]fogMask, sample func(int) int) *image.Paletted {
 	var glyphs [letterCount]movingGlyph
+	phase := func() float64 { return float64(sample(1024)) * math.Pi / 512 }
 	for i, char := range answer {
-		mask := pool[strings.IndexRune(fogAlphabet, char)][0]
+		styles := pool[strings.IndexRune(fogAlphabet, char)]
+		mask := styles[sample(3)]
 		w, h := float64(mask.sharp.Rect.Dx()), float64(mask.sharp.Rect.Dy())
 		glyphs[i] = movingGlyph{
 			mask: mask.sharp, width: min(30, .95*w), height: .95 * h,
 			offset: int(65 + .95*(h/2-mask.baseline) - 48),
-			tilt:   float64(pick(13)-6) / 100, phase: randomPhase(),
+			tilt:   float64(sample(13)-6) / 100, phase: phase(),
 		}
 	}
-	return classicLetterAtlas(&glyphs, randomPhase(), randomPhase(), .48)
+	atlas := classicLetterAtlas(&glyphs, phase(), phase(), .48)
+	atlas.Palette = textClassicPalette
+	return atlas
+}
+
+var textClassicPalette = color.Palette{
+	color.RGBA{225, 230, 239, 255}, color.RGBA{220, 225, 234, 255},
+	color.RGBA{193, 203, 217, 255}, color.RGBA{183, 199, 213, 255},
+	color.RGBA{169, 189, 207, 255}, color.RGBA{150, 177, 200, 255},
+	color.RGBA{165, 184, 200, 255}, color.RGBA{124, 153, 177, 255},
+	color.RGBA{49, 77, 108, 255}, color.RGBA{68, 96, 125, 255},
+	color.RGBA{100, 133, 161, 255}, color.RGBA{78, 112, 144, 255},
 }
 
 func veiledLetterAtlas(glyphs *[letterCount]movingGlyph, weave, ripple, gain float64) *image.Paletted {

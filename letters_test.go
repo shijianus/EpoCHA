@@ -169,7 +169,7 @@ func TestLettersUseBoundVerifierAndOneAttempt(t *testing.T) {
 			t.Fatal(err)
 		}
 		// Use a known private digest in this isolated DB to exercise the real redeem path.
-		if _, err = e.db.Exec("UPDATE challenges SET verifier=? WHERE id=?", e.digest("answer", c.ID+":AAZZII"), c.ID); err != nil {
+		if _, err = e.db.Exec("UPDATE challenges SET kind='letters',verifier=? WHERE id=?", e.digest("answer", c.ID+":AAZZII"), c.ID); err != nil {
 			t.Fatal(err)
 		}
 		p := proof(q.Pow)
@@ -194,13 +194,13 @@ func TestLettersUseBoundVerifierAndOneAttempt(t *testing.T) {
 
 func TestLettersRoutes(t *testing.T) {
 	h := newHandler()
-	for _, path := range []string{"/play/letters", "/play?type=letters", "/letters-frame", "/letters-frame.js", "/letters.css"} {
+	for _, path := range []string{"/play/text-recognition", "/play?type=text-recognition", "/text-recognition-frame", "/letters-frame.js", "/letters.css"} {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 		if w.Code != 200 {
 			t.Fatal(path, w.Code)
 		}
-		if strings.Contains(w.Header().Get("Content-Security-Policy"), "frame-ancestors https:") != (path == "/letters-frame") {
+		if strings.Contains(w.Header().Get("Content-Security-Policy"), "frame-ancestors https:") != (path == "/text-recognition-frame") {
 			t.Fatal(path, "embedding policy")
 		}
 	}
@@ -220,7 +220,7 @@ func TestLettersPublishedCatalogAndArchiveBoundary(t *testing.T) {
 	if err := json.Unmarshal(get("/api/catalog").Body.Bytes(), &listing); err != nil {
 		t.Fatal(err)
 	}
-	if len(listing.Published) != 4 || listing.Published[2].ID != "letters" || listing.Published[3].ID != "letters-veil" || len(listing.Archive) != len(catalog()) {
+	if len(listing.Published) != 3 || listing.Published[2].ID != "text-recognition" || len(listing.Archive) != len(catalog()) {
 		t.Fatal("wrong catalog")
 	}
 	if get("/api/material?type=letters&level=easy").Code != 400 {

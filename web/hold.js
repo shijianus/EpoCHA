@@ -179,13 +179,12 @@
 
   const api = window.EpoCHA || (window.EpoCHA = {});
   api.mountHold = (container, options = {}) => mountQuestion(container, options, "/hold-frame");
-  api.mountLetters = (container, options = {}) => mountQuestion(container, options, "/letters-frame");
-  api.mountVeiledLetters = (container, options = {}) => mountQuestion(container, options, "/letters-veil-frame");
+  api.mountTextRecognition = (container, options = {}) => mountQuestion(container, options, "/text-recognition-frame");
+  api.mountLetters = api.mountVeiledLetters = api.mountTextRecognition;
   const mount = api.mount;
   if (mount) api.mount = (container, options = {}) => {
     if (!options.mode || options.mode === "visual") {
-      if (options.type === "letters") return api.mountLetters(container, options);
-      if (options.type === "letters-veil") return api.mountVeiledLetters(container, options);
+      if (["text-recognition", "letters", "letters-veil"].includes(options.type)) return api.mountTextRecognition(container, options);
       if (options.type === "hold") return api.mountHold(container, options);
     }
     return mount(container, options);

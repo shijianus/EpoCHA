@@ -8,9 +8,11 @@
     const reply = await fetch("/api/catalog");
     if (!reply.ok) throw Error();
     const catalog = await reply.json();
-    const mounts = {letters: EpoCHA.mountLetters, "letters-veil": EpoCHA.mountVeiledLetters, hold: EpoCHA.mountHold};
+    const mounts = {"text-recognition": EpoCHA.mountTextRecognition, hold: EpoCHA.mountHold};
     const mount = mounts[document.body.dataset.question] || EpoCHA.mountHold;
     const preview = document.getElementById("preview-mode");
+    const requestedLevel = new URLSearchParams(location.search).get("level");
+    if (preview && Array.from(preview.options).some(option => option.value === requestedLevel)) preview.value = requestedLevel;
     const options = {
       siteKey: catalog.demo_site,
       async confirm(response, info, signal) {

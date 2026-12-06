@@ -140,3 +140,35 @@ M1 由六位混排和逐字造型、雾纹参数构成。M2 的合法候选空�
 OCR 最佳帧平均编辑距离，地狱档 2.80，R023 高难度 4.50。这个引擎更容易部分识别新档，当前数据未显示新增档更抗 OCR。题型保持实验状态。运行证据和 24 张随机题面、同尺寸对照及笔画对照见 Linux 实例的 `/data/home/epocha-letters-r024-20261206/evidence/`。
 
 改动文件按用途列出。视觉生成位于 `letters_veil.go` 和 `letters_structural.go`。挑战与题库位于 `engine.go`、`questions.go`、`httpapi.go`、`sites.go` 和 `server.go`。浏览器代码和页面为 `web/letters-veil.html`、`web/hold-page.js`、`web/frame.html`、`web/frame.js`、`web/bank.html` 和 `web/site.js`。回归覆盖在 `api_contract_test.go`、`letters_fog_test.go` 与 `hold_ui_test.go`。
+
+## R026 文本识别统一与全字符覆盖
+
+2026-12-07 按用户要求将两版文字题合并为一个“文本识别”。首页现为三题，公开文字题只有
+`text-recognition`；`classic/easy/standard/enhanced/hell` 是同一题型的五档。原版容易保留清晰的
+字形与较轻动画，色调与其余档位统一为冷蓝色系。旧页面跳转到同一入口，旧 API/SDK 方法归一为别名。
+
+[当前 Linux 公测](https://8507-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition)
+
+新题完整覆盖 A–Z、a–z、0–9，共 62 个字符。每个字符均有三种已批准字体素材；大写字母还保留
+四种原创笔画，共 290 个基础字形。现场用 crypto/rand 组合六位混合字符、字体、几何和动画参数，
+不使用预先写好的答案题单。新 verifier 版本 2 与旧题隔离，精确区分大小写及 0/O、1/I/l。
+
+| Linux amd64 / Go 1.27.3 检查 | 状态 | 实测 |
+|---|---|---|
+| 完整单测、race、vet、格式、JS/shell 语法 | PASS | 所有命令退出码 0，竞态带 `-count=1` |
+| 62 字符基础素材与变化 | PASS | 每字符至少三个字体素材，完整字形边界与不同像素检查；共 290 个基础字形 |
+| 全字符逐档渲染、同答案不同画面 | PASS | 五档均覆盖 62 字符，输出 12 帧图集；固定答案换渲染参数产生不同画面 |
+| 五档各 500 题，共 2,500 题 | PASS | 图像 2,500/2,500 不同，答案 2,500/2,500 不同，每档均观察到全部 62 个字符 |
+| PNG 与生成时间 | PASS | 最大 51,523 B；五档 p95 9.550 / 16.113 / 15.411 / 16.528 / 19.239 ms，仅本机本批次 |
+| 站点策略、别名与一次性核验 | PASS | 别名统一且去重、不能绕过类型/等级策略；旧 verifier 兼容，新版本/用途错误拒绝，错答与重放拒绝 |
+| 公网 Linux Chromium | PASS | 首页只有一项文本识别、桌面/窄屏、真实点击进入、五档横竖屏、焦点、暂停/换题、地狱档兑换和业务核验均 200 |
+| 静态构建 | PASS | CGO_ENABLED=0，11,976,864 B；SHA-256 `81ae9def54f303342f54982021670aa7db5f2e1c93e959d9c6a0933ba588e5dc` |
+| 用户视觉需求 | 待用户验收 | 工程通过不代替用户判断 |
+| 真人盲测、真机、现代 OCR/多模态 M4 | NOT_RUN | 未因工程通过或扩大字符空间而改变状态 |
+
+六位混合字符的有限答案空间为 33,294,892,800；随机渲染增加画面变化，但不能承诺无限或永久零重复。
+本批次无重复是测量结果，不是永不重复的证明，更不是抗 AI/OCR 认证。
+
+本轮原始证据在 Linux `/data/home/epocha-text-recognition-20261207/evidence/`。
+源码包 SHA-256 为 `f6ddd21c25b85466ec39eed83c72802f4a43ca8bb9ef1ce1554d40949dbf986f`；
+冻结后只回填交付文档，代码与运行产物不再改动。外层完整记录为 `docs/reviews/TEXT-RECOGNITION-2026-12-07.md`。

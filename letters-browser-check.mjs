@@ -7,9 +7,8 @@ import {createInterface} from "node:readline/promises";
 import {setTimeout as delay} from "node:timers/promises";
 
 const base = new URL(process.env.PREVIEW_URL).origin;
-const kind = process.env.LETTERS_VARIANT || "letters";
-assert.ok(["letters", "letters-veil"].includes(kind), "unknown letters variant");
-const mixed = kind === "letters-veil";
+const kind = "text-recognition";
+const mixed = true;
 const out = process.env.EVIDENCE_DIR;
 await mkdir(out, {recursive:true});
 const reader = createInterface({input:process.stdin, output:process.stdout});

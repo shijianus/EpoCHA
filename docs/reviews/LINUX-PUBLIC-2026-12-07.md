@@ -66,7 +66,12 @@ Node 22 是本公测检查脚本实测环境，不声称已执行外层发布门
 外层与公测独立工程 `AGENTS.md` 均写入原句；ADR-042 / R025 覆盖旧 Windows 诊断许可。
 Windows CI 已从工作流源码撤销，外层 Make、Node 测试/发布入口和公测 Make、启动/部署/shell、浏览器
 入口加入 Linux 平台检查。负向测试在 Linux 模拟非 Linux 平台，不在 Windows 实际执行测试。
-本轮未触发远端 CI，不能把工作流文件改好说成 GitHub 已运行通过。
+本轮未核验远端 CI 运行结果，不能把工作流文件改好或 push 成功说成 GitHub 已运行通过。
+
+已推送并用 `git ls-remote` 回读：公测快照 `40034acdab50283946d7016687f8ecf794f71c24`
+位于 `codex/foundation-20261129`；外层宪法与平台守卫首提交
+`2af81d3f48f515fb4ce37e7df792fc7d942bb978` 位于 `p0-p1-production-hardening-next`。
+公测工程工作树已清洁；外层其他既有开发改动保持未提交，未夹带进本次政策提交。未改 main 或阶段标签。
 
 ## 可追溯证据
 

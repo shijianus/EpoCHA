@@ -1,0 +1,15 @@
+command	exit_code
+red: go test -count=1 -run ^TestVisualLab .	1 (expected missing symbols)
+make check	0 (prior CRLF transport failures retained)
+bash experiments/visual-language/run.sh /data/home/epocha-visual-language-20261207/evidence/holdout	0
+CGO_ENABLED=1 go test -race -count=1 -overlay /data/home/epocha-visual-language-20261207/evidence/holdout/overlay.json -run '^TestVisualLab(Structures|GuardRejectsDamage)$' .	0
+go vet -overlay /data/home/epocha-visual-language-20261207/evidence/holdout/overlay.json ./...	0
+node --test experiments/visual-language/score.test.mjs experiments/visual-language/ocr/score.test.mjs	0
+/data/home/epocha-visual-language-20261207/recognizer-v2 -root /data/home/epocha-visual-language-20261207/evidence/holdout/dataset/public -manifest /data/home/epocha-visual-language-20261207/evidence/holdout/dataset/public/manifest.json -out /data/home/epocha-visual-language-20261207/evidence/holdout/dataset/private/predictions.json	0
+initial bash experiments/visual-language/ocr/run.sh (no image)	3 (BLOCKED, not recognition failure)
+docker build -t epocha-visual-ocr:r028 experiments/visual-language/ocr (after user authorization)	0
+bash experiments/visual-language/ocr/run.sh /data/home/epocha-visual-language-20261207/evidence/holdout/dataset /data/home/epocha-visual-language-20261207/evidence/tesseract-r028	0
+node experiments/visual-language/ocr/score.mjs /data/home/epocha-visual-language-20261207/evidence/holdout/dataset /data/home/epocha-visual-language-20261207/evidence/tesseract-r028	0
+node experiments/visual-language/browser.mjs https://8509-agrddwzirdph7xgmckzvdett74.instabox.tech/ /data/home/epocha-visual-language-20261207/evidence/browser-verified	0
+CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /data/home/epocha-visual-language-20261207/gallery-final ./experiments/visual-language/serve	0
+CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /data/home/epocha-visual-language-20261207/recognizer-final ./experiments/visual-language/recognize	0

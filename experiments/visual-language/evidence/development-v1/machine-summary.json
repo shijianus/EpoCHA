@@ -1,0 +1,903 @@
+{
+  "status": "MEASURED_LIMITED_BASELINE",
+  "engine": "fixed-template-v1",
+  "configuration": "3 approved Go fonts; 7 pixel transforms x 3 uniform-grid offsets; case-sensitive; no truth or renderer imports",
+  "total": 864,
+  "control_adequacy": "PASS for this narrow clean-font control only",
+  "groups": {
+    "r027": {
+      "n": 120,
+      "exact": 21,
+      "character_matches": 256,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.175,
+      "exact_rate_95ci": [
+        0.11740448670592563,
+        0.25275868948042857
+      ],
+      "position_character_rate": 0.35555555555555557,
+      "wall_median_ms": 1.76,
+      "wall_p95_ms": 2.231,
+      "cpu_p95_ms": 2.3869999999999436
+    },
+    "negative": {
+      "n": 120,
+      "exact": 0,
+      "character_matches": 16,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0,
+      "exact_rate_95ci": [
+        0,
+        0.031020271055929513
+      ],
+      "position_character_rate": 0.022222222222222223,
+      "wall_median_ms": 2.114,
+      "wall_p95_ms": 2.383,
+      "cpu_p95_ms": 2.808999999999969
+    },
+    "deconstructed": {
+      "n": 120,
+      "exact": 21,
+      "character_matches": 530,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.175,
+      "exact_rate_95ci": [
+        0.11740448670592563,
+        0.25275868948042857
+      ],
+      "position_character_rate": 0.7361111111111112,
+      "wall_median_ms": 2.006,
+      "wall_p95_ms": 2.174,
+      "cpu_p95_ms": 2.227000000000004
+    },
+    "contour": {
+      "n": 120,
+      "exact": 11,
+      "character_matches": 426,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.09166666666666666,
+      "exact_rate_95ci": [
+        0.0519566467894248,
+        0.15670990790625097
+      ],
+      "position_character_rate": 0.5916666666666667,
+      "wall_median_ms": 2.151,
+      "wall_p95_ms": 2.395,
+      "cpu_p95_ms": 2.7710000000001855
+    },
+    "fragmented": {
+      "n": 120,
+      "exact": 114,
+      "character_matches": 713,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.95,
+      "exact_rate_95ci": [
+        0.8951958053541377,
+        0.9768859506955258
+      ],
+      "position_character_rate": 0.9902777777777778,
+      "wall_median_ms": 1.981,
+      "wall_p95_ms": 2.281,
+      "cpu_p95_ms": 2.63799999999992
+    },
+    "gestalt": {
+      "n": 120,
+      "exact": 70,
+      "character_matches": 654,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.5833333333333334,
+      "exact_rate_95ci": [
+        0.49387868684398173,
+        0.6676179346466968
+      ],
+      "position_character_rate": 0.9083333333333333,
+      "wall_median_ms": 1.936,
+      "wall_p95_ms": 2.199,
+      "cpu_p95_ms": 2.531999999999698
+    },
+    "texture": {
+      "n": 120,
+      "exact": 106,
+      "character_matches": 705,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.8833333333333333,
+      "exact_rate_95ci": [
+        0.8136649880680831,
+        0.9292194707890375
+      ],
+      "position_character_rate": 0.9791666666666666,
+      "wall_median_ms": 1.934,
+      "wall_p95_ms": 2.135,
+      "cpu_p95_ms": 2.4480000000000928
+    },
+    "control": {
+      "n": 24,
+      "exact": 24,
+      "character_matches": 144,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 1,
+      "exact_rate_95ci": [
+        0.8620194241710247,
+        1
+      ],
+      "position_character_rate": 1,
+      "wall_median_ms": 1.978,
+      "wall_p95_ms": 2.21,
+      "cpu_p95_ms": 2.616999999999962
+    }
+  },
+  "levels": {
+    "r027/classic": {
+      "n": 24,
+      "exact": 21,
+      "character_matches": 141,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.875,
+      "exact_rate_95ci": [
+        0.6899571185214243,
+        0.9565574496068442
+      ],
+      "position_character_rate": 0.9791666666666666,
+      "wall_median_ms": 2.207,
+      "wall_p95_ms": 2.315,
+      "cpu_p95_ms": 2.3099999999999987
+    },
+    "negative/classic": {
+      "n": 24,
+      "exact": 0,
+      "character_matches": 0,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0,
+      "exact_rate_95ci": [
+        0,
+        0.13798057582897535
+      ],
+      "position_character_rate": 0,
+      "wall_median_ms": 2.101,
+      "wall_p95_ms": 2.459,
+      "cpu_p95_ms": 2.9010000000000105
+    },
+    "deconstructed/classic": {
+      "n": 24,
+      "exact": 7,
+      "character_matches": 122,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.2916666666666667,
+      "exact_rate_95ci": [
+        0.14914460334164278,
+        0.49168063658709704
+      ],
+      "position_character_rate": 0.8472222222222222,
+      "wall_median_ms": 2.022,
+      "wall_p95_ms": 2.139,
+      "cpu_p95_ms": 2.227000000000004
+    },
+    "contour/classic": {
+      "n": 24,
+      "exact": 0,
+      "character_matches": 60,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0,
+      "exact_rate_95ci": [
+        0,
+        0.13798057582897535
+      ],
+      "position_character_rate": 0.4166666666666667,
+      "wall_median_ms": 2.173,
+      "wall_p95_ms": 2.427,
+      "cpu_p95_ms": 2.9669999999999845
+    },
+    "fragmented/classic": {
+      "n": 24,
+      "exact": 23,
+      "character_matches": 143,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.9583333333333334,
+      "exact_rate_95ci": [
+        0.7975777375115778,
+        0.992606734645195
+      ],
+      "position_character_rate": 0.9930555555555556,
+      "wall_median_ms": 1.991,
+      "wall_p95_ms": 2.281,
+      "cpu_p95_ms": 2.605000000000018
+    },
+    "gestalt/classic": {
+      "n": 24,
+      "exact": 20,
+      "character_matches": 139,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.8333333333333334,
+      "exact_rate_95ci": [
+        0.6414652961213058,
+        0.9332143199927109
+      ],
+      "position_character_rate": 0.9652777777777778,
+      "wall_median_ms": 1.952,
+      "wall_p95_ms": 2.362,
+      "cpu_p95_ms": 2.9559999999999995
+    },
+    "texture/classic": {
+      "n": 24,
+      "exact": 23,
+      "character_matches": 143,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.9583333333333334,
+      "exact_rate_95ci": [
+        0.7975777375115778,
+        0.992606734645195
+      ],
+      "position_character_rate": 0.9930555555555556,
+      "wall_median_ms": 1.943,
+      "wall_p95_ms": 2.244,
+      "cpu_p95_ms": 2.8300000000000125
+    },
+    "r027/easy": {
+      "n": 24,
+      "exact": 0,
+      "character_matches": 45,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0,
+      "exact_rate_95ci": [
+        0,
+        0.13798057582897535
+      ],
+      "position_character_rate": 0.3125,
+      "wall_median_ms": 1.689,
+      "wall_p95_ms": 1.894,
+      "cpu_p95_ms": 2.2520000000000664
+    },
+    "negative/easy": {
+      "n": 24,
+      "exact": 0,
+      "character_matches": 3,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0,
+      "exact_rate_95ci": [
+        0,
+        0.13798057582897535
+      ],
+      "position_character_rate": 0.020833333333333332,
+      "wall_median_ms": 2.101,
+      "wall_p95_ms": 2.349,
+      "cpu_p95_ms": 2.7579999999999814
+    },
+    "deconstructed/easy": {
+      "n": 24,
+      "exact": 9,
+      "character_matches": 127,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.375,
+      "exact_rate_95ci": [
+        0.21159133433631458,
+        0.5729038096209293
+      ],
+      "position_character_rate": 0.8819444444444444,
+      "wall_median_ms": 1.982,
+      "wall_p95_ms": 2.253,
+      "cpu_p95_ms": 2.5849999999999795
+    },
+    "contour/easy": {
+      "n": 24,
+      "exact": 0,
+      "character_matches": 63,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0,
+      "exact_rate_95ci": [
+        0,
+        0.13798057582897535
+      ],
+      "position_character_rate": 0.4375,
+      "wall_median_ms": 2.149,
+      "wall_p95_ms": 2.395,
+      "cpu_p95_ms": 2.8780000000000427
+    },
+    "fragmented/easy": {
+      "n": 24,
+      "exact": 24,
+      "character_matches": 144,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 1,
+      "exact_rate_95ci": [
+        0.8620194241710247,
+        1
+      ],
+      "position_character_rate": 1,
+      "wall_median_ms": 1.976,
+      "wall_p95_ms": 2.291,
+      "cpu_p95_ms": 2.7490000000000236
+    },
+    "gestalt/easy": {
+      "n": 24,
+      "exact": 16,
+      "character_matches": 135,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.6666666666666666,
+      "exact_rate_95ci": [
+        0.4670595949408046,
+        0.8202802131162036
+      ],
+      "position_character_rate": 0.9375,
+      "wall_median_ms": 1.935,
+      "wall_p95_ms": 2.283,
+      "cpu_p95_ms": 2.6689999999999827
+    },
+    "texture/easy": {
+      "n": 24,
+      "exact": 24,
+      "character_matches": 144,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 1,
+      "exact_rate_95ci": [
+        0.8620194241710247,
+        1
+      ],
+      "position_character_rate": 1,
+      "wall_median_ms": 1.938,
+      "wall_p95_ms": 2.144,
+      "cpu_p95_ms": 2.524000000000001
+    },
+    "control/standard": {
+      "n": 24,
+      "exact": 24,
+      "character_matches": 144,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 1,
+      "exact_rate_95ci": [
+        0.8620194241710247,
+        1
+      ],
+      "position_character_rate": 1,
+      "wall_median_ms": 1.978,
+      "wall_p95_ms": 2.21,
+      "cpu_p95_ms": 2.616999999999962
+    },
+    "r027/standard": {
+      "n": 24,
+      "exact": 0,
+      "character_matches": 35,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0,
+      "exact_rate_95ci": [
+        0,
+        0.13798057582897535
+      ],
+      "position_character_rate": 0.24305555555555555,
+      "wall_median_ms": 1.711,
+      "wall_p95_ms": 2.014,
+      "cpu_p95_ms": 2.3880000000000337
+    },
+    "negative/standard": {
+      "n": 24,
+      "exact": 0,
+      "character_matches": 4,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0,
+      "exact_rate_95ci": [
+        0,
+        0.13798057582897535
+      ],
+      "position_character_rate": 0.027777777777777776,
+      "wall_median_ms": 2.102,
+      "wall_p95_ms": 2.22,
+      "cpu_p95_ms": 2.2210000000000036
+    },
+    "deconstructed/standard": {
+      "n": 24,
+      "exact": 2,
+      "character_matches": 101,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.08333333333333333,
+      "exact_rate_95ci": [
+        0.02315832784297353,
+        0.2584921520145059
+      ],
+      "position_character_rate": 0.7013888888888888,
+      "wall_median_ms": 2.002,
+      "wall_p95_ms": 2.065,
+      "cpu_p95_ms": 2.1000000000000227
+    },
+    "contour/standard": {
+      "n": 24,
+      "exact": 0,
+      "character_matches": 68,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0,
+      "exact_rate_95ci": [
+        0,
+        0.13798057582897535
+      ],
+      "position_character_rate": 0.4722222222222222,
+      "wall_median_ms": 2.165,
+      "wall_p95_ms": 2.387,
+      "cpu_p95_ms": 2.7609999999999673
+    },
+    "fragmented/standard": {
+      "n": 24,
+      "exact": 22,
+      "character_matches": 142,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.9166666666666666,
+      "exact_rate_95ci": [
+        0.741507847985494,
+        0.9768416721570266
+      ],
+      "position_character_rate": 0.9861111111111112,
+      "wall_median_ms": 1.989,
+      "wall_p95_ms": 2.32,
+      "cpu_p95_ms": 2.7240000000000464
+    },
+    "gestalt/standard": {
+      "n": 24,
+      "exact": 16,
+      "character_matches": 135,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.6666666666666666,
+      "exact_rate_95ci": [
+        0.4670595949408046,
+        0.8202802131162036
+      ],
+      "position_character_rate": 0.9375,
+      "wall_median_ms": 1.931,
+      "wall_p95_ms": 2.061,
+      "cpu_p95_ms": 2.0610000000000355
+    },
+    "texture/standard": {
+      "n": 24,
+      "exact": 20,
+      "character_matches": 139,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.8333333333333334,
+      "exact_rate_95ci": [
+        0.6414652961213058,
+        0.9332143199927109
+      ],
+      "position_character_rate": 0.9652777777777778,
+      "wall_median_ms": 1.93,
+      "wall_p95_ms": 1.996,
+      "cpu_p95_ms": 2.030999999999949
+    },
+    "r027/enhanced": {
+      "n": 24,
+      "exact": 0,
+      "character_matches": 26,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0,
+      "exact_rate_95ci": [
+        0,
+        0.13798057582897535
+      ],
+      "position_character_rate": 0.18055555555555555,
+      "wall_median_ms": 1.706,
+      "wall_p95_ms": 1.76,
+      "cpu_p95_ms": 1.7639999999998963
+    },
+    "negative/enhanced": {
+      "n": 24,
+      "exact": 0,
+      "character_matches": 3,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0,
+      "exact_rate_95ci": [
+        0,
+        0.13798057582897535
+      ],
+      "position_character_rate": 0.020833333333333332,
+      "wall_median_ms": 2.126,
+      "wall_p95_ms": 2.383,
+      "cpu_p95_ms": 2.814000000000078
+    },
+    "deconstructed/enhanced": {
+      "n": 24,
+      "exact": 2,
+      "character_matches": 106,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.08333333333333333,
+      "exact_rate_95ci": [
+        0.02315832784297353,
+        0.2584921520145059
+      ],
+      "position_character_rate": 0.7361111111111112,
+      "wall_median_ms": 2.018,
+      "wall_p95_ms": 2.184,
+      "cpu_p95_ms": 2.1849999999999454
+    },
+    "contour/enhanced": {
+      "n": 24,
+      "exact": 5,
+      "character_matches": 113,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.20833333333333334,
+      "exact_rate_95ci": [
+        0.0924468910478809,
+        0.40470844485235474
+      ],
+      "position_character_rate": 0.7847222222222222,
+      "wall_median_ms": 2.123,
+      "wall_p95_ms": 2.42,
+      "cpu_p95_ms": 2.7079999999998563
+    },
+    "fragmented/enhanced": {
+      "n": 24,
+      "exact": 23,
+      "character_matches": 142,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.9583333333333334,
+      "exact_rate_95ci": [
+        0.7975777375115778,
+        0.992606734645195
+      ],
+      "position_character_rate": 0.9861111111111112,
+      "wall_median_ms": 1.964,
+      "wall_p95_ms": 2.151,
+      "cpu_p95_ms": 2.1520000000000437
+    },
+    "gestalt/enhanced": {
+      "n": 24,
+      "exact": 13,
+      "character_matches": 129,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.5416666666666666,
+      "exact_rate_95ci": [
+        0.35074553553106635,
+        0.7210894164831857
+      ],
+      "position_character_rate": 0.8958333333333334,
+      "wall_median_ms": 1.931,
+      "wall_p95_ms": 2.134,
+      "cpu_p95_ms": 2.5450000000000728
+    },
+    "texture/enhanced": {
+      "n": 24,
+      "exact": 21,
+      "character_matches": 141,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.875,
+      "exact_rate_95ci": [
+        0.6899571185214243,
+        0.9565574496068442
+      ],
+      "position_character_rate": 0.9791666666666666,
+      "wall_median_ms": 1.917,
+      "wall_p95_ms": 2.084,
+      "cpu_p95_ms": 2.4480000000000928
+    },
+    "r027/hell": {
+      "n": 24,
+      "exact": 0,
+      "character_matches": 9,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0,
+      "exact_rate_95ci": [
+        0,
+        0.13798057582897535
+      ],
+      "position_character_rate": 0.0625,
+      "wall_median_ms": 1.964,
+      "wall_p95_ms": 2.099,
+      "cpu_p95_ms": 2.3049999999998363
+    },
+    "negative/hell": {
+      "n": 24,
+      "exact": 0,
+      "character_matches": 6,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0,
+      "exact_rate_95ci": [
+        0,
+        0.13798057582897535
+      ],
+      "position_character_rate": 0.041666666666666664,
+      "wall_median_ms": 2.116,
+      "wall_p95_ms": 2.313,
+      "cpu_p95_ms": 2.7360000000001037
+    },
+    "deconstructed/hell": {
+      "n": 24,
+      "exact": 1,
+      "character_matches": 74,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.041666666666666664,
+      "exact_rate_95ci": [
+        0.007393265354805112,
+        0.20242226248842232
+      ],
+      "position_character_rate": 0.5138888888888888,
+      "wall_median_ms": 2.009,
+      "wall_p95_ms": 2.174,
+      "cpu_p95_ms": 2.5009999999999764
+    },
+    "contour/hell": {
+      "n": 24,
+      "exact": 6,
+      "character_matches": 122,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.25,
+      "exact_rate_95ci": [
+        0.1199920347934233,
+        0.4489982531210644
+      ],
+      "position_character_rate": 0.8472222222222222,
+      "wall_median_ms": 2.129,
+      "wall_p95_ms": 2.384,
+      "cpu_p95_ms": 2.7710000000001855
+    },
+    "fragmented/hell": {
+      "n": 24,
+      "exact": 22,
+      "character_matches": 142,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.9166666666666666,
+      "exact_rate_95ci": [
+        0.741507847985494,
+        0.9768416721570266
+      ],
+      "position_character_rate": 0.9861111111111112,
+      "wall_median_ms": 1.974,
+      "wall_p95_ms": 2.148,
+      "cpu_p95_ms": 2.54099999999994
+    },
+    "gestalt/hell": {
+      "n": 24,
+      "exact": 5,
+      "character_matches": 116,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.20833333333333334,
+      "exact_rate_95ci": [
+        0.0924468910478809,
+        0.40470844485235474
+      ],
+      "position_character_rate": 0.8055555555555556,
+      "wall_median_ms": 1.907,
+      "wall_p95_ms": 2.092,
+      "cpu_p95_ms": 2.4020000000000437
+    },
+    "texture/hell": {
+      "n": 24,
+      "exact": 18,
+      "character_matches": 138,
+      "tool_failures": 0,
+      "malformed": 0,
+      "exact_rate": 0.75,
+      "exact_rate_95ci": [
+        0.5510017468789357,
+        0.8800079652065766
+      ],
+      "position_character_rate": 0.9583333333333334,
+      "wall_median_ms": 1.927,
+      "wall_p95_ms": 2.135,
+      "cpu_p95_ms": 2.40300000000002
+    }
+  },
+  "human": {
+    "status": "NOT_RUN",
+    "participants": 0,
+    "reason": "No human response files supplied"
+  },
+  "general_ocr": {
+    "status": "BLOCKED",
+    "reason": "No installed OCR engine; none installed or downloaded"
+  },
+  "multimodal_ai": "NOT_RUN",
+  "machine_error_examples": [
+    {
+      "image": "samples/negative-classic-00.png",
+      "mode": "negative",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/deconstructed-classic-00.png",
+      "mode": "deconstructed",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/contour-classic-00.png",
+      "mode": "contour",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/negative-classic-01.png",
+      "mode": "negative",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/contour-classic-01.png",
+      "mode": "contour",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/negative-classic-02.png",
+      "mode": "negative",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/deconstructed-classic-02.png",
+      "mode": "deconstructed",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/contour-classic-02.png",
+      "mode": "contour",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/negative-classic-03.png",
+      "mode": "negative",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/deconstructed-classic-03.png",
+      "mode": "deconstructed",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/contour-classic-03.png",
+      "mode": "contour",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/r027-classic-04.png",
+      "mode": "r027",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/deconstructed-classic-04.png",
+      "mode": "deconstructed",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/texture-classic-07.png",
+      "mode": "texture",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/gestalt-classic-09.png",
+      "mode": "gestalt",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/r027-classic-12.png",
+      "mode": "r027",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/gestalt-classic-14.png",
+      "mode": "gestalt",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/gestalt-classic-16.png",
+      "mode": "gestalt",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/r027-classic-20.png",
+      "mode": "r027",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/gestalt-classic-20.png",
+      "mode": "gestalt",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/fragmented-classic-23.png",
+      "mode": "fragmented",
+      "level": "classic",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/r027-easy-00.png",
+      "mode": "r027",
+      "level": "easy",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/texture-standard-04.png",
+      "mode": "texture",
+      "level": "standard",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/fragmented-standard-19.png",
+      "mode": "fragmented",
+      "level": "standard",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/texture-standard-19.png",
+      "mode": "texture",
+      "level": "standard",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/texture-standard-21.png",
+      "mode": "texture",
+      "level": "standard",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/fragmented-standard-22.png",
+      "mode": "fragmented",
+      "level": "standard",
+      "kind": "machine baseline recognition error; not a human failure label"
+    },
+    {
+      "image": "samples/fragmented-enhanced-07.png",
+      "mode": "fragmented",
+      "level": "enhanced",
+      "kind": "machine baseline recognition error; not a human failure label"
+    }
+  ],
+  "limitations": [
+    "white-box fixed-template baseline, no neural OCR",
+    "uniform six-window prior, no true glyph coordinates or private masks",
+    "R027 first frame only; candidate designs static",
+    "120 paired questions per mode, 24 per level; no security certification",
+    "selected font and renderer are shared public knowledge; template source is independent from renderer",
+    "difficulty order is not human calibrated"
+  ]
+}

@@ -1,0 +1,130 @@
+package main
+
+import (
+	"bytes"
+	"image"
+	"testing"
+)
+
+func TestVisualLabStructures(t *testing.T) {
+	seen := map[string]bool{}
+	for _, mode := range labModes {
+		for level := range labLevels {
+			f, e := labRender("Ag4mQ2", mode, level, 17)
+			if e != nil {
+				t.Fatalf("%s/%d: %v", mode, level, e)
+			}
+			if e = labValidate(f); e != nil {
+				t.Fatalf("%s/%d: %v", mode, level, e)
+			}
+			key := string(f.Image.Pix)
+			if seen[key] {
+				t.Fatal("different systems or levels collapsed to the same pixels")
+			}
+			seen[key] = true
+			if mode == "contour" && f.FeatureRatio < .18 {
+				t.Fatal("contour has no measurable hollow interior")
+			}
+			if mode == "negative" && f.FeatureRatio < .20 {
+				t.Fatal("negative space has no polarity alternation")
+			}
+			if mode == "deconstructed" && f.FeatureRatio < .15 {
+				t.Fatal("parts did not move")
+			}
+			if (mode == "fragmented" || mode == "gestalt") && f.FeatureRatio < .06 {
+				t.Fatal("missing structural interruption")
+			}
+			if mode == "texture" && f.FeatureRatio < .25 {
+				t.Fatal("texture collapsed to a solid fill")
+			}
+		}
+	}
+	a, _ := labRender("Ag4mQ2", "contour", 2, 19)
+	b, _ := labRender("Ag4mQ2", "contour", 2, 20)
+	if bytes.Equal(a.Image.Pix, b.Image.Pix) {
+		t.Fatal("independent layout variation absent")
+	}
+	for _, c := range fogAlphabet {
+		answer := "Aa4" + string(c) + "b7"
+		for _, mode := range labModes {
+			for level := range labLevels {
+				f, e := labRender(answer, mode, level, 23)
+				if e != nil {
+					t.Fatal(e)
+				}
+				if e = labValidate(f); e != nil {
+					t.Fatalf("%s/%c/%d: %v", mode, c, level, e)
+				}
+			}
+		}
+	}
+}
+
+func TestVisualLabGuardRejectsDamage(t *testing.T) {
+	makeFrame := func() labFrame {
+		f, e := labRender("Ag4mQ2", "contour", 2, 17)
+		if e != nil {
+			t.Fatal(e)
+		}
+		return f
+	}
+	t.Run("missing glyph", func(t *testing.T) {
+		f := makeFrame()
+		f.Glyphs[2] = nil
+		if labValidate(f) == nil {
+			t.Fatal("accepted missing glyph")
+		}
+	})
+	t.Run("clipped glyph", func(t *testing.T) {
+		f := makeFrame()
+		f.Glyphs[0][0] = 255
+		if labValidate(f) == nil {
+			t.Fatal("accepted edge clipping")
+		}
+	})
+	t.Run("collapsed contour", func(t *testing.T) {
+		f := makeFrame()
+		f.FeatureRatio = 0
+		if labValidate(f) == nil {
+			t.Fatal("accepted absent mode signature")
+		}
+	})
+	t.Run("low visibility", func(t *testing.T) {
+		f := makeFrame()
+		clear(f.Glyphs[4])
+		if labValidate(f) == nil {
+			t.Fatal("accepted erased glyph")
+		}
+	})
+	t.Run("low contrast", func(t *testing.T) {
+		f := makeFrame()
+		copy(f.Image.Pix, f.Background.Pix)
+		if labValidate(f) == nil {
+			t.Fatal("accepted invisible final pixels")
+		}
+	})
+	t.Run("order", func(t *testing.T) {
+		f := makeFrame()
+		f.Glyphs[1], f.Glyphs[4] = f.Glyphs[4], f.Glyphs[1]
+		if labValidate(f) == nil {
+			t.Fatal("accepted reordered layers")
+		}
+	})
+	t.Run("geometry", func(t *testing.T) {
+		f := makeFrame()
+		f.Image = image.NewRGBA(image.Rect(0, 0, 100, 100))
+		if labValidate(f) == nil {
+			t.Fatal("accepted wrong size")
+		}
+	})
+	for _, mode := range []string{"", "solid", "unknown"} {
+		if _, e := labRender("Ag4mQ2", mode, 2, 17); e == nil {
+			t.Fatal("accepted unknown mode")
+		}
+	}
+	for _, a := range []string{"AAAAAA", "A3a", "Aa3!?Z"} {
+		if _, e := labRender(a, "contour", 2, 17); e == nil {
+			t.Fatal("accepted invalid answer")
+		}
+	}
+}

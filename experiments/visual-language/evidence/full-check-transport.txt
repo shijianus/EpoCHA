@@ -1,0 +1,13 @@
+test -z "$(gofmt -l -- *.go)"
+go vet ./...
+go test -count=1 ./...
+--- FAIL: TestBrandAssetsStandalone (0.00s)
+    brand_test.go:31: /epocha-icon.svg must serve the exact user-supplied SVG
+--- FAIL: TestFirstQuestionFrozen (0.00s)
+    hold_ui_test.go:49: first question changed: widget.js
+FAIL
+FAIL	epocha.foundation	12.167s
+ok  	epocha.foundation/experiments/visual-language/recognize	0.017s
+?   	epocha.foundation/experiments/visual-language/serve	[no test files]
+FAIL
+make: *** [Makefile:14: check] Error 1

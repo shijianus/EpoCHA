@@ -1,0 +1,11 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EpoCHA · 机器评估</title><link rel="stylesheet" href="style.css"><script src="results.js" defer></script></head><body><header><a class="brand" href="./">EpoCHA<span>机器评估</span></a><span class="badge">R028 · 独立离线基线</span></header><main>
+<div class="intro"><div><p class="eyebrow">MACHINE READING / HOLDOUT</p><h1>视觉差异，不等于安全收益。</h1><p>固定模板识别器读取公开图片；独立评分进程读取私有真值。所有工具失败和畸形输出均留在分母。</p></div></div>
+<p class="boundary">已完成 Tesseract 5.3.4 离线评估与独立模板基线。结果仅对应这些固定工具。<br>真人可读性：NOT_RUN；多模态 AI 与真机测试：NOT_RUN。</p>
+<p><a href="./">样本预览</a> · <a href="blind.html">独立真人盲测</a> · <a href="machine-summary.json">原始机器报告</a> · <a href="generation.json">实际生成统计</a> · <a href="failures.json">生成拒绝记录</a> · <a href="OCR-PLAN.md">通用 OCR 执行方案与依赖</a></p>
+<h2>整串精确识别 / 区分大小写</h2><p id="configuration"></p><div class="table-scroll"><table><thead><tr><th>体系</th><th>命中 / 全部</th><th>整串率</th><th>95% 区间</th><th>逐位置字符率</th><th>CPU p95</th></tr></thead><tbody id="results"></tbody></table></div>
+<p>R027 与六个候选每体系 120 题（五档各 24 题），使用同答案配对。清晰对照 24 题。R027 仅首帧，候选为静态图；此处不评估动画或多帧攻击。模板基线了解公开的六字布局与三种字体，未读取答案、字形掩码或渲染器。</p>
+<h2>通用 OCR / Tesseract 5.3.4</h2><p>发行版英文模型 4.1.0，原图 / OEM 1 / 严格大小写。PSM 7 和 PSM 13 单独报告，分母包含畸形输出与工具错误。未根据留出集调参。</p>
+<p>清晰对照也仅命中 75.0% / 54.2%，显示本配置本身存在识别盲点。因此低命中不能直接用作安全证明。</p><div class="table-scroll"><table><thead><tr><th>体系</th><th>PSM 7 命中</th><th>PSM 13 命中</th><th>PSM 7 / 13 字符率</th><th>CPU p95</th></tr></thead><tbody id="ocr-results"></tbody></table></div><p id="ocr-resource"></p><p><a href="ocr-summary.json">完整 OCR 报告：逐档、畸形数、工具指纹、模型哈希与资源</a></p>
+<h2>结论的范围</h2><p>分段式和纹理式在此廉价基线下已显示较高机器通过率。其他体系的低命中可能来自预处理或模型覆盖不足，不是通用安全证明。保留全部候选，不选定最终方案。</p>
+<h2>机器识别错误示例</h2><p>以下是机器基线未命中的样本，不代表真人读不出。每体系最多列四张。</p><section id="errors"></section>
+<footer>安全与可用性尚未验收；R027 公测不受本实验影响。</footer></main></body></html>

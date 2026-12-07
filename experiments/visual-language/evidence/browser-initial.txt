@@ -1,0 +1,18 @@
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+262 !== 264
+
+    at file:///data/home/epocha-visual-language-20261207/candidate/experiments/visual-language/browser.mjs:33:76 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 262,
+  expected: 264,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.23.3

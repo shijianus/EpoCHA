@@ -1,0 +1,1 @@
+PASS private answer values absent from public textual outputs; blind 24 sessions x35 distinct source questions, no mode/level metadata

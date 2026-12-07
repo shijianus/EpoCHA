@@ -1,0 +1,6 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EpoCHA · 字符阅读研究</title><link rel="stylesheet" href="style.css"><script src="blind.js" defer></script></head><body>
+<header><span class="brand">EpoCHA<span>字符阅读研究</span></span></header><main><section id="blind">
+<div id="welcome"><h1>读出你看到的六位字符。</h1><p>从左到右输入英文字母和数字，严格区分大小写。共 35 题，可跳过不确定的题；提交后不能重答。</p><p>计时从图片显示开始。离开页面或切换应用的时间会单独记录。完成后请导出记录交给组织者。</p><p>此页面不显示答案、方案名称、难度或即时对错。请在舒适光线下按自己的阅读速度完成。</p><label class="pair"><input id="consent" type="checkbox"> 我未先浏览本次实验的样本预览</label><p><button id="begin" disabled>开始</button></p></div>
+<div id="study" hidden><p id="progress" aria-live="polite"></p><div class="trial"><img id="trial-image" width="264" height="96" alt="待识别六位字符"><label for="answer">输入六位字符</label><input id="answer" type="text" maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text"><div><button id="next">记录并继续</button><button id="skip">跳过</button></div></div></div>
+<p id="trial-status" role="status"></p><button id="export" hidden>导出本次记录</button><p class="note">记录仅在当前页面内存中保存，没有后台上传。关闭页面会丢失尚未导出的记录。此任务仍处于可读性研究阶段。</p>
+</section></main></body></html>

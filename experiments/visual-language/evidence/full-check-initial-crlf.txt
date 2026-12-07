@@ -1,0 +1,2 @@
+test -z "$(gofmt -l -- *.go)"
+make: *** [Makefile:12: check] Error 1

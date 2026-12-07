@@ -1,0 +1,5 @@
+ok  	epocha.foundation	1.812s
+=== RUN   TestVisualLabExport
+--- PASS: TestVisualLabExport (4.97s)
+PASS
+ok  	epocha.foundation	4.982s

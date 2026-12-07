@@ -1,0 +1,1 @@
+PASS 140 mode/level/viewport combinations; 24 PNGs decoded each; blind UI only, zero human records

@@ -1,0 +1,14 @@
+# epocha.foundation [epocha.foundation.test]
+./lab_check_test.go:11:20: undefined: labModes
+./lab_check_test.go:12:20: undefined: labLevels
+./lab_check_test.go:13:9: undefined: labRender
+./lab_check_test.go:15:9: undefined: labValidate
+./lab_check_test.go:25:7: undefined: labRender
+./lab_check_test.go:29:21: undefined: labModes
+./lab_check_test.go:30:9: undefined: labRender
+./lab_check_test.go:31:32: undefined: labValidate
+./lab_check_test.go:37:20: undefined: labFrame
+./lab_check_test.go:37:35: undefined: labRender
+./lab_check_test.go:37:35: too many errors
+FAIL	epocha.foundation [build failed]
+FAIL

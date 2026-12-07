@@ -1,0 +1,138 @@
+[
+  {
+    "attempt": 0,
+    "id": "enhanced-01",
+    "image": "failures/deconstructed-enhanced-01-0.png",
+    "mode": "deconstructed",
+    "reason": "order or fusion"
+  },
+  {
+    "attempt": 0,
+    "id": "enhanced-01",
+    "image": "failures/contour-enhanced-01-0.png",
+    "mode": "contour",
+    "reason": "order or fusion"
+  },
+  {
+    "attempt": 0,
+    "id": "enhanced-23",
+    "image": "failures/deconstructed-enhanced-23-0.png",
+    "mode": "deconstructed",
+    "reason": "order or fusion"
+  },
+  {
+    "attempt": 1,
+    "id": "enhanced-23",
+    "image": "failures/deconstructed-enhanced-23-1.png",
+    "mode": "deconstructed",
+    "reason": "order or fusion"
+  },
+  {
+    "attempt": 0,
+    "id": "enhanced-23",
+    "image": "failures/contour-enhanced-23-0.png",
+    "mode": "contour",
+    "reason": "order or fusion"
+  },
+  {
+    "attempt": 1,
+    "id": "enhanced-23",
+    "image": "failures/contour-enhanced-23-1.png",
+    "mode": "contour",
+    "reason": "order or fusion"
+  },
+  {
+    "attempt": 0,
+    "id": "hell-15",
+    "image": "failures/deconstructed-hell-15-0.png",
+    "mode": "deconstructed",
+    "reason": "order or fusion"
+  },
+  {
+    "attempt": 0,
+    "id": "hell-15",
+    "image": "failures/contour-hell-15-0.png",
+    "mode": "contour",
+    "reason": "order or fusion"
+  },
+  {
+    "attempt": 0,
+    "id": "hell-16",
+    "image": "failures/deconstructed-hell-16-0.png",
+    "mode": "deconstructed",
+    "reason": "order or fusion"
+  },
+  {
+    "attempt": 1,
+    "id": "hell-16",
+    "image": "failures/deconstructed-hell-16-1.png",
+    "mode": "deconstructed",
+    "reason": "order or fusion"
+  },
+  {
+    "attempt": 0,
+    "id": "hell-16",
+    "image": "failures/contour-hell-16-0.png",
+    "mode": "contour",
+    "reason": "order or fusion"
+  },
+  {
+    "attempt": 1,
+    "id": "hell-16",
+    "image": "failures/contour-hell-16-1.png",
+    "mode": "contour",
+    "reason": "order or fusion"
+  },
+  {
+    "attempt": 0,
+    "id": "hell-20",
+    "image": "failures/deconstructed-hell-20-0.png",
+    "mode": "deconstructed",
+    "reason": "order or fusion"
+  },
+  {
+    "attempt": 1,
+    "id": "hell-20",
+    "image": "failures/deconstructed-hell-20-1.png",
+    "mode": "deconstructed",
+    "reason": "order or fusion"
+  },
+  {
+    "attempt": 2,
+    "id": "hell-20",
+    "image": "failures/deconstructed-hell-20-2.png",
+    "mode": "deconstructed",
+    "reason": "order or fusion"
+  },
+  {
+    "attempt": 0,
+    "id": "hell-20",
+    "image": "failures/contour-hell-20-0.png",
+    "mode": "contour",
+    "reason": "order or fusion"
+  },
+  {
+    "attempt": 1,
+    "id": "hell-20",
+    "image": "failures/contour-hell-20-1.png",
+    "mode": "contour",
+    "reason": "order or fusion"
+  },
+  {
+    "attempt": 2,
+    "id": "hell-20",
+    "image": "failures/contour-hell-20-2.png",
+    "mode": "contour",
+    "reason": "order or fusion"
+  },
+  {
+    "image": "failures/synthetic-low-contrast.png",
+    "kind": "synthetic guard fixture",
+    "reason": "insufficient rendered contrast"
+  },
+  {
+    "image": "failures/synthetic-clipped.png",
+    "kind": "synthetic guard fixture",
+    "reason": "clipped glyph"
+  }
+]

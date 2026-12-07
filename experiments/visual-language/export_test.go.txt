@@ -1,0 +1,281 @@
+package main
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"golang.org/x/image/font"
+	"golang.org/x/image/font/basicfont"
+	"golang.org/x/image/font/gofont/gomonobold"
+	"golang.org/x/image/font/opentype"
+	"golang.org/x/image/math/fixed"
+	"image"
+	"image/color"
+	"image/draw"
+	"image/png"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+type labRecord struct {
+	ID           string  `json:"id"`
+	Mode         string  `json:"mode"`
+	Level        string  `json:"level"`
+	Image        string  `json:"image"`
+	SHA256       string  `json:"sha256"`
+	FeatureRatio float64 `json:"feature_ratio"`
+	RemovedRatio float64 `json:"removed_ratio"`
+	DurationMS   float64 `json:"duration_ms"`
+}
+
+func TestVisualLabExport(t *testing.T) {
+	root := os.Getenv("EPOCHA_VISUAL_LAB_OUT")
+	if root == "" {
+		t.Fatal("explicit new private export path required")
+	}
+	for _, dir := range []string{"public/samples", "public/sheets", "public/failures", "private"} {
+		if e := os.MkdirAll(filepath.Join(root, dir), 0700); e != nil {
+			t.Fatal(e)
+		}
+	}
+	writeJSON := func(name string, v any) {
+		b, e := json.MarshalIndent(v, "", "  ")
+		if e != nil {
+			t.Fatal(e)
+		}
+		if e = os.WriteFile(filepath.Join(root, name), append(b, '\n'), 0600); e != nil {
+			t.Fatal(e)
+		}
+	}
+	save := func(name string, im image.Image) string {
+		f, e := os.OpenFile(filepath.Join(root, name), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if e = png.Encode(f, im); e != nil {
+			t.Fatal(e)
+		}
+		if e = f.Close(); e != nil {
+			t.Fatal(e)
+		}
+		raw, e := os.ReadFile(filepath.Join(root, name))
+		if e != nil {
+			t.Fatal(e)
+		}
+		return fmt.Sprintf("%x", sha256.Sum256(raw))
+	}
+	sheet := func(cols, rows int) *image.RGBA {
+		im := image.NewRGBA(image.Rect(0, 0, cols*280+16, rows*122+16))
+		draw.Draw(im, im.Bounds(), image.NewUniform(color.RGBA{236, 240, 240, 255}), image.Point{}, draw.Src)
+		return im
+	}
+	label := func(im draw.Image, x, y int, text string) {
+		d := font.Drawer{Dst: im, Src: image.Black, Face: basicfont.Face7x13, Dot: fixed.P(x, y)}
+		d.DrawString(text)
+	}
+	type truth struct {
+		ID     string `json:"id"`
+		Answer string `json:"answer"`
+		Seed   uint64 `json:"seed"`
+	}
+	records := []labRecord{}
+	truths := []truth{}
+	failures := []map[string]any{}
+	counts := map[string]int{}
+	attempts := map[string]int{}
+	phenotypes := map[string][]float64{}
+	modes := append([]string{"r027"}, labModes...)
+	sheets := map[string]*image.RGBA{}
+	for _, m := range modes {
+		for _, l := range labLevels {
+			sheets[m+"-"+l] = sheet(4, 6)
+		}
+	}
+	comparison := sheet(4, 7)
+	overview := sheet(3, 3)
+	retries := 0
+	controlFont, e := opentype.Parse(gomonobold.TTF)
+	if e != nil {
+		t.Fatal(e)
+	}
+	controlFace, e := opentype.NewFace(controlFont, &opentype.FaceOptions{Size: 49, DPI: 72, Hinting: font.HintingFull})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer controlFace.Close()
+	for li, level := range labLevels {
+		for n := 0; n < 24; n++ {
+			id := fmt.Sprintf("%s-%02d", level, n)
+			answer := ""
+			for retry := 0; retry < 100; retry++ {
+				var chars [6]byte
+				for i := range chars {
+					chars[i] = fogAlphabet[pick(len(fogAlphabet))]
+				}
+				if validTextAnswer(string(chars[:])) {
+					answer = string(chars[:])
+					break
+				}
+			}
+			if answer == "" {
+				t.Fatal("bounded answer sampling exhausted")
+			}
+			var seedBytes [8]byte
+			if _, e := rand.Read(seedBytes[:]); e != nil {
+				t.Fatal(e)
+			}
+			seed := binary.LittleEndian.Uint64(seedBytes[:])
+			truths = append(truths, truth{id, answer, seed})
+			if li == 2 {
+				control := image.NewRGBA(image.Rect(0, 0, 264, 96))
+				draw.Draw(control, control.Bounds(), image.White, image.Point{}, draw.Src)
+				for i, c := range answer {
+					d := font.Drawer{Dst: control, Src: image.Black, Face: controlFace, Dot: fixed.P(16+40*i, 65)}
+					d.DrawString(string(c))
+				}
+				name := "samples/control-" + id + ".png"
+				hash := save("public/"+name, control)
+				records = append(records, labRecord{id, "control", level, name, hash, 0, 0, 0})
+				counts["control"]++
+			}
+			for mi, mode := range modes {
+				var im image.Image
+				feature, removed := 0., 0.
+				start := time.Now()
+				attempts[mode]++
+				if mode == "r027" {
+					atlas := textRecognitionAtlas(answer, level, pick)
+					if atlas == nil {
+						t.Fatalf("baseline rejected %s", id)
+					}
+					tile := image.NewRGBA(image.Rect(0, 0, 264, 96))
+					draw.Draw(tile, tile.Bounds(), atlas, image.Point{}, draw.Src)
+					im = tile
+					// Keep every baseline frame privately for future multiframe evaluation.
+					save("private/r027-"+id+"-atlas.png", atlas)
+				} else {
+					good := false
+					for retry := 0; retry < 4; retry++ {
+						f, e := labRender(answer, mode, li, seed+uint64(retry)*773)
+						if e == nil {
+							e = labValidate(f)
+						}
+						if e != nil {
+							name := fmt.Sprintf("failures/%s-%s-%d.png", mode, id, retry)
+							if f.Image != nil {
+								save("public/"+name, f.Image)
+							}
+							failures = append(failures, map[string]any{"id": id, "mode": mode, "attempt": retry, "reason": e.Error(), "image": name})
+							retries++
+							attempts[mode]++
+							continue
+						}
+						im = f.Image
+						feature = f.FeatureRatio
+						removed = f.RemovedRatio
+						good = true
+						break
+					}
+					if !good {
+						t.Fatalf("no mode-preserving valid render %s/%s", mode, id)
+					}
+				}
+				name := fmt.Sprintf("samples/%s-%s.png", mode, id)
+				hash := save("public/"+name, im)
+				records = append(records, labRecord{id, mode, level, name, hash, feature, removed, float64(time.Since(start).Microseconds()) / 1000})
+				counts[mode]++
+				phenotypes[mode] = append(phenotypes[mode], feature)
+				s := sheets[mode+"-"+level]
+				x, y := 16+(n%4)*280, 16+(n/4)*122
+				label(s, x, y+12, mode+" / "+id)
+				draw.Draw(s, image.Rect(x, y+20, x+264, y+116), im, image.Point{}, draw.Src)
+				if li == 2 && n < 4 {
+					x, y = 16+n*280, 16+mi*122
+					label(comparison, x, y+12, mode+" / "+id)
+					draw.Draw(comparison, image.Rect(x, y+20, x+264, y+116), im, image.Point{}, draw.Src)
+				}
+				if li == 2 && n == 0 {
+					x, y = 16+mi%3*280, 16+mi/3*122
+					label(overview, x, y+12, mode+" / "+id)
+					draw.Draw(overview, image.Rect(x, y+20, x+264, y+116), im, image.Point{}, draw.Src)
+				}
+			}
+		}
+	}
+	for key, im := range sheets {
+		save("public/sheets/"+key+"-24.png", im)
+	}
+	save("public/comparison.png", comparison)
+	save("public/overview.png", overview)
+	// Explicit synthetic rejected fixtures. These are guard tests, not random
+	// failures and not evidence of human unreadability.
+	damaged, _ := labRender("Ag4mQ2", "contour", 2, 17)
+	copy(damaged.Image.Pix, damaged.Background.Pix)
+	reason := labValidate(damaged)
+	if reason == nil {
+		t.Fatal("contrast fixture not rejected")
+	}
+	save("public/failures/synthetic-low-contrast.png", damaged.Image)
+	failures = append(failures, map[string]any{"kind": "synthetic guard fixture", "reason": reason.Error(), "image": "failures/synthetic-low-contrast.png"})
+	damaged, _ = labRender("Ag4mQ2", "contour", 2, 17)
+	damaged.Glyphs[0][0] = 255
+	damaged.Image.SetRGBA(0, 0, labInk)
+	reason = labValidate(damaged)
+	if reason == nil {
+		t.Fatal("clip fixture not rejected")
+	}
+	save("public/failures/synthetic-clipped.png", damaged.Image)
+	failures = append(failures, map[string]any{"kind": "synthetic guard fixture", "reason": reason.Error(), "image": "failures/synthetic-clipped.png"})
+	writeJSON("public/manifest.json", records)
+	writeJSON("private/ground-truth.json", truths)
+	writeJSON("public/failures.json", failures)
+	writeJSON("public/generation.json", map[string]any{"baseline": "R027 7bc9c3d unchanged renderer, newly sampled paired answers; first frame", "modes": modes, "levels": labLevels, "samples_per_mode_level": 24, "counts": counts, "attempts": attempts, "rejected_attempts": retries, "mode_signature_ratios": phenotypes, "human": "NOT_RUN: no participant responses", "general_ocr": "BLOCKED: no installed engine", "mobile_device": "NOT_RUN", "production_ready": false})
+}
+
+// Assemble browser captures without rescaling them. Only explicitly invoked
+// after Linux browser verification; this is an evidence sheet, not UI mockup.
+func TestVisualDisplayEvidence(t *testing.T) {
+	root, browser := os.Getenv("EPOCHA_VISUAL_DATASET"), os.Getenv("EPOCHA_VISUAL_BROWSER")
+	if root == "" || browser == "" {
+		t.Fatal("explicit dataset and Linux capture directories required")
+	}
+	sheet := image.NewRGBA(image.Rect(0, 0, 856, 16+7*122))
+	draw.Draw(sheet, sheet.Bounds(), image.NewUniform(color.RGBA{236, 240, 240, 255}), image.Point{}, draw.Src)
+	modes := append([]string{"r027"}, labModes...)
+	for row, mode := range modes {
+		paths := []string{filepath.Join(root, "public/samples", mode+"-standard-00.png"), filepath.Join(browser, mode+"-1440-actual.png"), filepath.Join(browser, mode+"-375-actual.png")}
+		for col, path := range paths {
+			f, e := os.Open(path)
+			if e != nil {
+				t.Fatal(e)
+			}
+			im, e := png.Decode(f)
+			f.Close()
+			if e != nil {
+				t.Fatal(e)
+			}
+			if im.Bounds().Dx() != 264 || im.Bounds().Dy() != 96 {
+				t.Fatalf("unexpected browser capture size %v", im.Bounds())
+			}
+			x, y := 16+col*280, 16+row*122
+			d := font.Drawer{Dst: sheet, Src: image.Black, Face: basicfont.Face7x13, Dot: fixed.P(x, y+12)}
+			d.DrawString(mode + " / " + []string{"native PNG", "Linux desktop", "Linux 375px"}[col])
+			draw.Draw(sheet, image.Rect(x, y+20, x+264, y+116), im, im.Bounds().Min, draw.Src)
+		}
+	}
+	out := filepath.Join(root, "public/display-comparison.png")
+	f, e := os.OpenFile(out, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = png.Encode(f, sheet); e != nil {
+		t.Fatal(e)
+	}
+	if e = f.Close(); e != nil {
+		t.Fatal(e)
+	}
+}

@@ -1,0 +1,2002 @@
+{
+  "status": "PASS",
+  "base": "https://8509-agrddwzirdph7xgmckzvdett74.instabox.tech/",
+  "platform": "linux",
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/154.0.8037.57",
+    "revision": "@73c14f6228d7cd537c855007e8f88678969cc0eb",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/154.0.0.0 Safari/537.36",
+    "jsVersion": "15.4.80.11"
+  },
+  "checks": [
+    {
+      "mode": "negative",
+      "level": "classic",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "negative",
+      "level": "easy",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "negative",
+      "level": "standard",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "negative",
+      "level": "enhanced",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "negative",
+      "level": "hell",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "classic",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "easy",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "standard",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "enhanced",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "hell",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "classic",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "easy",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "standard",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "enhanced",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "hell",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "classic",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "easy",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "standard",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "enhanced",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "hell",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "classic",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "easy",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "standard",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "enhanced",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "hell",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "classic",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "easy",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "standard",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "enhanced",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "hell",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "classic",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "easy",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "standard",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "enhanced",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "hell",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "negative",
+      "level": "classic",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "negative",
+      "level": "easy",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "negative",
+      "level": "standard",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "negative",
+      "level": "enhanced",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "negative",
+      "level": "hell",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "classic",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "easy",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "standard",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "enhanced",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "hell",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "classic",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "easy",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "standard",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "enhanced",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "hell",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "classic",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "easy",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "standard",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "enhanced",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "hell",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "classic",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "easy",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "standard",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "enhanced",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "hell",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "classic",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "easy",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "standard",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "enhanced",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "hell",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "classic",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "easy",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "standard",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "enhanced",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "hell",
+      "viewport": [
+        375,
+        812
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "negative",
+      "level": "classic",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "negative",
+      "level": "easy",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "negative",
+      "level": "standard",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "negative",
+      "level": "enhanced",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "negative",
+      "level": "hell",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "classic",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "easy",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "standard",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "enhanced",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "hell",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "classic",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "easy",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "standard",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "enhanced",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "hell",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "classic",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "easy",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "standard",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "enhanced",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "hell",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "classic",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "easy",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "standard",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "enhanced",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "hell",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "classic",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "easy",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "standard",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "enhanced",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "hell",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "classic",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "easy",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "standard",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "enhanced",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "hell",
+      "viewport": [
+        320,
+        667
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "negative",
+      "level": "classic",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "negative",
+      "level": "easy",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "negative",
+      "level": "standard",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "negative",
+      "level": "enhanced",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "negative",
+      "level": "hell",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "classic",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "easy",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "standard",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "enhanced",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "deconstructed",
+      "level": "hell",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "classic",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "easy",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "standard",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "enhanced",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "contour",
+      "level": "hell",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "classic",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "easy",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "standard",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "enhanced",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "fragmented",
+      "level": "hell",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "classic",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "easy",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "standard",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "enhanced",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "gestalt",
+      "level": "hell",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "classic",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "easy",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "standard",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "enhanced",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "texture",
+      "level": "hell",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "classic",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "easy",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "standard",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "enhanced",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    },
+    {
+      "mode": "r027",
+      "level": "hell",
+      "viewport": [
+        667,
+        320
+      ],
+      "sample_count": 24,
+      "display": [
+        264,
+        96
+      ],
+      "overflow": false
+    }
+  ],
+  "paired_narrow": true,
+  "blind_ui_only": {
+    "modeHidden": true,
+    "noAnswerInDOM": true,
+    "case": "off",
+    "count": "第 1 / 35 题"
+  },
+  "private_paths": [
+    [
+      "/private/ground-truth.json",
+      404
+    ],
+    [
+      "/ground-truth.json",
+      404
+    ],
+    [
+      "/../private/ground-truth.json",
+      404
+    ],
+    [
+      "/predictions.json",
+      404
+    ]
+  ],
+  "human_trials_recorded": 0,
+  "real_mobile": "NOT_RUN",
+  "sdk_integration": "NOT_RUN: offline visual lab, production unchanged"
+}

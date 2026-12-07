@@ -1,0 +1,1 @@
+BLOCKED: OCR image epocha-visual-ocr:r028 is absent. No image pulled, packages installed or samples recognized. See OCR-PLAN.md.

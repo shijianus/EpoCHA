@@ -1,0 +1,1 @@
+PASS all R027 Go and web input bytes match frozen git snapshot

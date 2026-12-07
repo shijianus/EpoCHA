@@ -185,3 +185,5 @@ node experiments/visual-language/score.mjs /absolute/new/evidence/dataset /absol
 原/最终产物分别登记，不把修改入口产生的新哈希混作原评估二进制。
 
 工作仅新增实验工具、样本/证据与设计记录；无生产依赖更新、无数据库修改、无完成标签。
+
+源码冻结、证据归档SHA-256、3,145个Git文件与Linux文件逐字节对账，以及最终产物身份见 [SOURCE-RECEIPT.md](SOURCE-RECEIPT.md)。

@@ -134,7 +134,7 @@ SDK（v2/v3 的额外参数未实现）。
 - **密钥体系**：主密钥按 purpose 域分隔派生 `chal`/`resp`/`qver` 三把（签发 challenge、签发 token、
   题目判分），外加 pepper（站点 secret 与管理凭据摘要）。支持 `EPOCHA_<NAME>_FILE` 密钥文件入口
   （env 与 `_FILE` 同时非空 ⇒ 拒绝启动；文件 group/other 权限位必须为空）。
-- **verifier 三种形态**：48B 精确 HMAC（v1/v2 文字题）、208B 逐字 HMAC（v3，允许 ≤1 字符替换）、
+- **verifier 三种形态**：48B 精确 HMAC（v1/v2 文字题）、208B 逐字 HMAC（v3/v4，允许 ≤1 字符替换）、
   TSV Tag-Set Verifier（`ETSV` v1，≤127 tag，交互题连续容差：angle 0.1° 量化、point 千分位坐标、
   timing 毫秒相位）。TSV 只能测试"候选是否命中集合"，不存答案明文或可逆种子。
 - **verifier/payload/资产上限**：MaxVerifierBytes 4096、MaxPayloadBytes 8192（0005 迁移）、
@@ -172,7 +172,7 @@ SDK（v2/v3 的额外参数未实现）。
 | 2026-11-05 | text-image-v2、Cloady amd64 测试部署、API 接入面（ADR-023） | 已交付（测试里程碑） |
 | 2026-11-05~06 | 交互题型底座与题型扩展 Phase 1–4.5（ADR-024~029） | 已交付（见 5.3） |
 
-### 5.3 题型库（12 个已注册，全部 `experimental:true` / `production_ready:false`）
+### 5.3 题型库（20 个已注册，全部 `experimental:true` / `production_ready:false`）
 
 | generator_id | 介质 / answer_type | 一句话 |
 |---|---|---|
@@ -180,6 +180,7 @@ SDK（v2/v3 的额外参数未实现）。
 | `text-image-v1` | image / text | 6 字符视觉基线；OCR 基线低/中/高档 96%/31%/3% [实测 4B] |
 | `text-image-v2` | image / text | 8 字符强形变；tesseract 严格通过率 0% [实测 2026-11-05，仅该固定工具] |
 | `text-image-v3` | image / text | 6 字符抽象文字（模糊/正弦位移/擦除点/低对比），逐字 verifier 允许 ≤1 字符替换 |
+| `text-image-v4` | image / text | 6 字符独立局部多频形变 + 多尺度背景；M4/OCR 与人工可读性 NOT_RUN |
 | `shape-grid-v1` | image / cells | 3×3 图形点选（非纯文字输入） |
 | `shape-count-v1` | image / pairs | 两类图形计数（两个数字输入） |
 | `parallax-code-v1` | image / text | 4 位数字分散在 8–12 帧视差动画（单帧截图不完整） |
@@ -188,11 +189,18 @@ SDK（v2/v3 的额外参数未实现）。
 | `pipe-connect-v1` | image / cells | 4×4 拓扑网格点选主路径 2 个断点 |
 | `intersection-point-v1` | image / point | 两条虚线延长线交点点选，3×3 邻格 TSV |
 | `accessible-choice-v1` | text / text | 无障碍 12 选 1 纯文本单选；显式 `accessibility:true` + 24h 一次，critical 风险带不开放 |
+| `tile-rotation-v1` | image / masks | 3×3 路径块旋转，唯一解由枚举证明 |
+| `symbol-path-v1` | image / path | 6×6 相邻格符号路径，唯一匹配路径由 DFS 证明 |
+| `crowd-find-v1` | image / select | 36 个程序化角色中找唯一特征组合 |
+| `visual-rank-v1` | image / order | 5 张卡按线段数量排序 |
+| `progressive-target-v1` | image / sequence | 三轮 3×3 目标定位 |
+| `shell-track-v1` | image / sequence | 三轮四容器交换，服务端预渲染雪碧图 |
+| `silhouette-assembly-v1` | image / placements | 5 部件与 5 槽位离散旋转装配 |
 
 M1（题面随机空间）/ M2（接受域）/ M3（3 次随机猜测上界，全部低于 10% 红线）已有纸面论证
 （数字见 `docs/QUESTION-TYPES.md` §7）；**M4（每次尝试成本）全部未测**。
 `docs/CAPTCHA-BANK-DESIGN.md` 还设计了 8 族 27 变体（滑动拼图、三杯跟踪、棋局一步杀、画圆轨迹等），
-**仅 12 个已登记实现，其余是设计提案**，不得当成已有能力。
+**已登记的 20 个题型之外，其余仍是设计提案**，不得当成已有能力。
 
 ### 5.4 风险调度 / 遥测 / 无障碍（Phase 3，ADR-026/027/029）
 
@@ -250,7 +258,7 @@ M1（题面随机空间）/ M2（接受域）/ M3（3 次随机猜测上界，�
 ### 6.3 全部题型的共同 NOT_RUN（不随任何工程进展自动改变）
 
 M4 每次尝试成本、人工可读性（真人数据）、辅助技术真机实测、真机移动端（headless 窄视口不算）、
-v3 的 OCR 基线（不得把 v2 的 0% 外推）、一切"抗 AI/抗 OCR/抗多模态"结论。
+v3/v4 的 OCR 基线（不得把 v2 的 0% 外推）、一切"抗 AI/抗 OCR/抗多模态"结论。
 
 ## 7. 给在本仓库工作的 AI 的行为红线（历史踩坑浓缩）
 

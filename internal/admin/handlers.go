@@ -846,6 +846,10 @@ func noteForGenerator(id string) string {
 			"逐字容差 verifier 只降低“认错一个字”的误伤，不改变无密钥时的安全边界；" +
 			"图片中可见字符本来就要给答题者看，不具备密码学保密性；" +
 			"M4/OCR 基线、多模态、人工可读性均未验收（NOT_RUN），production_ready 保持 false"
+	case generator.TextImageV4ID:
+		return "抽象文字题型 v4（6 字符，逐字独立局部多频形变、多尺度背景、略低对比，允许 1 个字符替换）：" +
+			"视觉参数只是待测假设，不代表抗 OCR；图片中的字符本来就是公开题面；" +
+			"M4/OCR、多模态与人工可读性均未验收（NOT_RUN），experimental=true / production_ready=false"
 	case generator.ShapeGridID:
 		return "图形点选题（3×3，点选所有满足判据的格子；kind/category 模式可带 negative polarity " +
 			"指令修饰器，k 仍 2/3、答案空间不变，不提高随机猜测下界）：非纯文字输入；" +

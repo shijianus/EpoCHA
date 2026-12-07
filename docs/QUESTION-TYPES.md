@@ -1,4 +1,4 @@
-# 题型目录与操作边界（2026-11-06 首版，ADR-024；2026-11-22 事实同步，ADR-034）
+# 题型目录与操作边界（2026-11-06 首版，2026-12-05 事实同步，ADR-034/040）
 
 本文说明当前登记了哪些题型、怎么选、怎么本地预览、答案怎么编码，以及**哪些结论还没测**。
 它不是效果评测报告：除特别标注的历史数字外，本文的 M4、人工可读性、抗 AI/抗 OCR 都是
@@ -14,6 +14,7 @@
 | `text-image-v1` | image | `text` | 6 字符视觉基线；有历史单工具 OCR 数字 | 否 |
 | `text-image-v2` | image | `text` | 8 字符强形变；v1 的独立替代 | 否 |
 | `text-image-v3` | image | `text` | 6 字符抽象文字；字形层模糊/位移/擦除 + 单字容差 | 否（M4/OCR/人工可读性 NOT_RUN） |
+| `text-image-v4` | image | `text` | 6 字符逐字局部多频形变 + 多尺度背景；v3 的独立实验 | 否（M4/OCR/人工可读性 NOT_RUN） |
 | `shape-grid-v1` | image | `cells` | 3×3 图形点选：点选所有满足判据的格子 | 否（M4 NOT_RUN） |
 | `shape-count-v1` | image | `pairs` | 两类图形计数：两个数字 | 否（M4 NOT_RUN） |
 | `parallax-code-v1` | image | `text` | 4 位数字分散在 8–12 帧视差动画中；单帧只有部分笔画 | 否（M4 已实测：2026-11-12（1000 题/型×7）与 11-14 复核均 FAIL（机器可解；当前源码未复测，数字不自动继承）；人工可读性 NOT_RUN） |
@@ -39,6 +40,8 @@
 
 `text-image-v3` 的 d1/d2 是相对保守的档位；d4/d5 的后处理更强（模糊 2 遍、位移 3px、更多擦除点），
 在人工验收完成前不要把 d4/d5 当作"人能轻松读出来"的默认配置。任何档位的人工可读性都是 NOT_RUN。
+`text-image-v4` 保留 v3 的六字符文本交互与单字符容差，主要改为逐字独立局部形变；整体降灰度对比
+只是受限的实验变量，可能被 OCR 预处理归一化。尚未测 OCR 或真人通过率，勿据渲染参数宣称更安全。
 
 ## 2. 站点怎么选题型
 
@@ -131,7 +134,7 @@ go run ./cmd/preview \
   --generator shape-grid-v1 --difficulty 3
 ```
 
-`--generator` 支持全部已登记题型：`text-image-v1/v2/v3`、`shape-grid-v1`、`shape-count-v1`、
+`--generator` 支持全部已登记题型：`text-image-v1/v2/v3/v4`、`shape-grid-v1`、`shape-count-v1`、
 `parallax-code-v1`、`bank-shot-v1`、`accessible-choice-v1`、`energy-window-v1`、`pipe-connect-v1`、
 `intersection-point-v1`、`tile-rotation-v1`、`symbol-path-v1`、`crowd-find-v1`、`visual-rank-v1`、
 `progressive-target-v1`、`shell-track-v1`、`silhouette-assembly-v1`、
@@ -143,22 +146,23 @@ go run ./cmd/preview \
 
 ## 6. 离线样本与 OCR 基线
 
-`cmd/evalgen` 支持 v3 的样本生成（dev/holdout 分离，holdout seed 写死）：
+`cmd/evalgen` 支持 v3/v4 的样本生成（dev/holdout 分离，各自固定 holdout seed）：
 
 ```bash
 go run ./cmd/evalgen --set dev --generator text-image-v3 --difficulty 3 --count 40
+go run ./cmd/evalgen --set dev --generator text-image-v4 --difficulty 3 --count 40
 ```
 
-manifest 的 `render_params` 只序列化 `ImageParams` 的导出字段；v3 的逐字形后处理参数
-（模糊/位移/擦除点）由生成器版本固定，不在 manifest 的 JSON 里逐项展开。复现以
+manifest 的 `render_params` 只序列化 `ImageParams` 的导出字段；v3/v4 的字形后处理参数
+由生成器版本固定，不在 manifest 的 JSON 里逐项展开。复现以
 “生成器 ID+版本+seed+已生成样本文件”为准，样本文件本身才是评测对象。
 
-`cmd/evalocr --normalize textimage-v3` 会使用 v3 的生产 `NormalizeAnswer`，但评分器
-**只做严格整串比较**：它不会应用 v3 的"允许 1 个字符替换"规则。因此从这里读到的
+`cmd/evalocr --normalize textimage-v3` 或 `textimage-v4` 会使用对应题型的生产 `NormalizeAnswer`，但评分器
+**只做严格整串比较**：它不会应用逐字 verifier 的"允许 1 个字符替换"规则。因此从这里读到的
 `StrictAccuracy` 是生产接受率的**下界**，不是等价指标。要测量生产接受率需要容差感知的
 评分器（目前没有），不要用严格数字反推"人能过/不能过"。
 
-v3 的 OCR 基线（M4）**尚未执行**；不得把 v2 的 0% 结果外推到 v3。
+v3/v4 的 OCR 基线（M4）**尚未执行**；不得把 v2 的 0% 结果外推到这两个题型。
 `shape-grid-v1` / `shape-count-v1` / `pipe-connect-v1` / `intersection-point-v1` 也没有 OCR 基线：
 OCR 不是它们的威胁模型，它们对机器视觉本来就容易（见 §7）。`energy-window-v1` 的 M4 同样未测。
 
@@ -169,6 +173,7 @@ OCR 不是它们的威胁模型，它们对机器视觉本来就容易（见 §7
 | `shape-grid-v1` | 判据组合 × 种类/填充 × 9 格排列 | 唯一规范化集合；`C(9,2)=36` 或 `C(9,3)=84` | 最坏 `1/36`；3 次上界 `1-(35/36)^3 ≈ 8.1%` | **未测** |
 | `shape-count-v1` | 两类类别组合 × 数量 × 干扰排列 | 唯一 `a,b`；`6×6=36` | `1/36`；3 次 ≈8.1% | **未测** |
 | `text-image-v3` | `32^6` 答案串 × 形变参数 | 精确答案 + 6×31 个单字替换 = **187** 个规范化串；答案空间 `32^6=1,073,741,824` | `187/32^6 ≈ 1.74e-7`；3 次 ≈5.2e-7 | **未测** |
+| `text-image-v4` | `32^6` 答案串 × 逐字局部形变参数 | 精确答案 + 6×31 个单字替换 = **187** 个规范化串；答案空间 `32^6=1,073,741,824` | `187/32^6 ≈ 1.74e-7`；3 次 ≈5.2e-7 | **未测** |
 | `parallax-code-v1` | `10^4` 代码 × 帧数/背景/分层速度 | 精确 4 位数字；接受域 1 | `1e-4`；3 次 ≈`3e-4` | **未测** |
 | `bank-shot-v1` | 母球/目标袋/障碍/视觉种子组合 | 3600 个 0.1° 桶；接受域 `2×tolerance+1`，d1 最大 41 个桶 | 最坏 `41/3600 ≈ 1.14%`；3 次 ≈3.4%；API 仍只给 1 次有效尝试 | **未测** |
 | `accessible-choice-v1` | 12 个数值选项 × 判据 | 精确选项；12 选 1 | `1/12 ≈ 8.3%` 单次；仅 1 次 + 24h 限额 | **未测** |
@@ -206,9 +211,9 @@ d1 至少 7 个死路（`E=9`）保证 3 次上界 8.1% 仍在 10% 内。能顺�
 只靠显式 accessibility 请求、站点池显式包含、24h 一次和一次性 challenge 限制；
 它不进入普通用户的题池，也不得被写成生产可用或抗 AI。
 
-## 8. v3 的逐字容差 verifier 边界
+## 8. v3/v4 的逐字容差 verifier 边界
 
-v3 的私有 verifier 是：
+v3/v4 的私有 verifier 是同一种格式：
 
 ```
 nonce(16B) || tag_0 || … || tag_{L-1},   L=6
@@ -216,14 +221,14 @@ tag_i = HMAC(K(qver), "epocha/v1|qver-char|" || nonce || 0x00 || byte(i) || 0x00
 ```
 
 `Verify` 对每个位置重算标签、常数时间比较、累计不匹配数，`≤1` 才通过；没有读回答案的接口。
-v1/v2 仍是 48B 的精确 HMAC，路径与长度不变。
+v1/v2 仍是 48B 的精确 HMAC，路径与长度不变。v4 使用独立 ID，但不改变 v3 已有的容差协议。
 
 必须如实写出的限制：**拿到 qver 密钥的人本来就能离线枚举 verifier**（ADR-011 的残余风险）；
 逐字标签把"有密钥时的离线枚举"从 `32^6` 降到 `6×32`。它不改变无密钥时的安全边界，
 也不是比精确 HMAC 更强的构造。
 
 这条容差同时降低了 OCR 的整串门槛：OCR 读错一个字符仍可能通过。它是为"人认错一个字仍能过"
-付出的代价，**不是**抗 OCR 措施；v3 的 M4 未测，不得据此声称抗 OCR/抗 AI。
+付出的代价，**不是**抗 OCR 措施；v3/v4 的 M4 未测，不得据此声称抗 OCR/抗 AI。
 
 ## 9. 明确未做 / 未测
 

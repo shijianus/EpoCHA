@@ -20,7 +20,7 @@ URL 是**版本化**的：改协议或有不兼容变更就发 `v2.js`，不要�
 
 ## 1. 最小接入
 
-当前 `v1.js` 支持 `text-image-v1/v2/v3`、`shape-grid-v1`、`shape-count-v1`、`parallax-code-v1`、
+当前 `v1.js` 支持 `text-image-v1/v2/v3/v4`、`shape-grid-v1`、`shape-count-v1`、`parallax-code-v1`、
 `bank-shot-v1`、`accessible-choice-v1`、`energy-window-v1`、`pipe-connect-v1`、`intersection-point-v1`，
 以及实验型交互题 `tile-rotation-v1`、`symbol-path-v1`、`crowd-find-v1`、`visual-rank-v1`（Wave 1）。
 Wave 2 的 `progressive-target-v1`、`shell-track-v1`、`silhouette-assembly-v1` 复用同一批
@@ -143,7 +143,7 @@ widget 按服务端 `question.answer_type` 选择控件；接入方不需要、�
 
 | `answer_type` | 控件 | 提交串 | 边界 |
 |---|---|---|---|
-| `text` | 文本输入（`text-image-v1/v2/v3`） | 规范化后的 6/8 字符 | v3 的题面带 `tolerant:1`，组件会显示"允许 1 个字符认错"的说明 |
+| `text` | 文本输入（`text-image-v1/v2/v3/v4`） | 规范化后的 6/8 字符 | v3/v4 的题面带 `tolerant:1`，组件会显示"允许 1 个字符认错"的说明 |
 | `cells` | 图片上的可聚焦格子按钮（`shape-grid-v1`） | 1-based 序号排序去重后的逗号串（`3,7`） | 按钮位置只取自题面 `grid_*` 几何；几何越界即 fail closed |
 | `pairs` | 两个数字输入（`shape-count-v1`） | `a,b` | 两个字段都有值才允许提交 |
 | `angle` | 角度滑块 + 图片拖拽辅助线（Phase 1/2） | 0.1° 整数（`0..3599`） | 题面给 `angle_min/angle_max/angle_step`；有 `cue_x/cue_y/aim_len` 时显示可拖拽瞄准线，键盘仍可用滑块微调 |

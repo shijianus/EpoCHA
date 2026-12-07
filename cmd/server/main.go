@@ -454,6 +454,7 @@ func generatorFactories(qKey []byte) []generatorFactory {
 		{generator.TextImageID, func() (generator.Generator, error) { return generator.NewTextImage(qKey) }},
 		{generator.TextImageV2ID, func() (generator.Generator, error) { return generator.NewTextImageV2(qKey) }},
 		{generator.TextImageV3ID, func() (generator.Generator, error) { return generator.NewTextImageV3(qKey) }},
+		{generator.TextImageV4ID, func() (generator.Generator, error) { return generator.NewTextImageV4(qKey) }},
 		{generator.ShapeGridID, func() (generator.Generator, error) { return generator.NewShapeGrid(qKey) }},
 		{generator.ShapeCountID, func() (generator.Generator, error) { return generator.NewShapeCount(qKey) }},
 		{generator.ParallaxID, func() (generator.Generator, error) { return generator.NewParallax(qKey) }},

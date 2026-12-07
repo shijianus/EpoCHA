@@ -158,6 +158,7 @@ func testRegistry(t *testing.T, master []byte) *generator.Registry {
 	register(generator.NewTextImage(k))
 	register(generator.NewTextImageV2(k))
 	register(generator.NewTextImageV3(k))
+	register(generator.NewTextImageV4(k))
 	register(generator.NewShapeGrid(k))
 	register(generator.NewShapeCount(k))
 	register(generator.NewParallax(k))

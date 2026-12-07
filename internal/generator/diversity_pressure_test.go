@@ -26,7 +26,7 @@ func pressureConstructor[T Generator](f func([]byte) (T, error)) func([]byte) (G
 func TestGeneratorDiversityPressure(t *testing.T) {
 	factories := []func([]byte) (Generator, error){
 		pressureConstructor(NewArithmeticBaseline), pressureConstructor(NewTextImage),
-		pressureConstructor(NewTextImageV2), pressureConstructor(NewTextImageV3),
+		pressureConstructor(NewTextImageV2), pressureConstructor(NewTextImageV3), pressureConstructor(NewTextImageV4),
 		pressureConstructor(NewShapeGrid), pressureConstructor(NewShapeCount),
 		pressureConstructor(NewParallax), pressureConstructor(NewBankShot),
 		pressureConstructor(NewAccessibleChoice), pressureConstructor(NewEnergyWindow),
@@ -36,7 +36,7 @@ func TestGeneratorDiversityPressure(t *testing.T) {
 		pressureConstructor(NewProgressiveTarget), pressureConstructor(NewShellTrack),
 		pressureConstructor(NewSilhouetteAssembly),
 	}
-	if len(factories) != 19 {
+	if len(factories) != 20 {
 		t.Fatal("pressure constructor coverage changed")
 	}
 	global := make(map[[32]byte]string)

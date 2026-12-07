@@ -7,11 +7,11 @@ import (
 	"github.com/shijianus/EpoCHA/internal/generator"
 )
 
-// TestExtensionGeneratorsStayExperimental 钉住 ADR-024 的边界：
+// TestExtensionGeneratorsStayExperimental 钉住各自 ADR 的边界：
 // 新题型在得到 M4/人工可读性证据之前不得被标成生产可用。
 func TestExtensionGeneratorsStayExperimental(t *testing.T) {
 	for _, id := range []string{
-		generator.TextImageV3ID, generator.ShapeGridID, generator.ShapeCountID,
+		generator.TextImageV3ID, generator.TextImageV4ID, generator.ShapeGridID, generator.ShapeCountID,
 		generator.ParallaxID, generator.BankShotID, generator.AccessibleChoiceID,
 		generator.EnergyWindowID, generator.PipeConnectID,
 		generator.IntersectionPointID,
@@ -40,6 +40,9 @@ func TestExtensionGeneratorsStayExperimental(t *testing.T) {
 	}
 	if note := noteForGenerator(generator.TextImageV3ID); !strings.Contains(note, "NOT_RUN") {
 		t.Fatalf("text-image-v3 说明没有写 NOT_RUN: %q", note)
+	}
+	if note := noteForGenerator(generator.TextImageV4ID); !strings.Contains(note, "NOT_RUN") {
+		t.Fatalf("text-image-v4 说明没有写 NOT_RUN: %q", note)
 	}
 	if note := noteForGenerator(generator.ParallaxID); !strings.Contains(note, "M4") {
 		t.Fatalf("parallax 说明没有写 M4 状态: %q", note)

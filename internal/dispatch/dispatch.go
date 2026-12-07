@@ -223,6 +223,11 @@ func Catalog() map[string]Candidate {
 			RiskFit:   fit(BandLow, 0.6, BandMedium, 1.2, BandHigh, 1, BandCritical, 0.5),
 			DeviceFit: dev(DeviceDesktop, 1, DeviceTouch, 1, DeviceKeyboard, 0.2),
 		},
+		generator.TextImageV4ID: {
+			ID: generator.TextImageV4ID, Family: "visual-text", BaseWeight: 1,
+			RiskFit:   fit(BandLow, 0.6, BandMedium, 1.2, BandHigh, 1, BandCritical, 0.5),
+			DeviceFit: dev(DeviceDesktop, 1, DeviceTouch, 1, DeviceKeyboard, 0.2),
+		},
 		generator.ShapeGridID: {
 			ID: generator.ShapeGridID, Family: "shape", BaseWeight: 1,
 			RiskFit:   fit(BandLow, 1.2, BandMedium, 1, BandHigh, 0.4, BandCritical, 0.1),

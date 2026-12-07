@@ -115,7 +115,7 @@ func TestPickDistribution(t *testing.T) {
 func TestCatalogAndFallback(t *testing.T) {
 	cat := Catalog()
 	for _, id := range []string{
-		generator.ArithID, generator.TextImageID, generator.TextImageV2ID, generator.TextImageV3ID,
+		generator.ArithID, generator.TextImageID, generator.TextImageV2ID, generator.TextImageV3ID, generator.TextImageV4ID,
 		generator.ShapeGridID, generator.ShapeCountID, generator.ParallaxID, generator.BankShotID,
 		generator.AccessibleChoiceID, generator.EnergyWindowID, generator.PipeConnectID,
 		generator.IntersectionPointID, generator.TileRotationID, generator.SymbolPathID,

@@ -35,10 +35,12 @@ const (
 	holdoutSeed   = "epocha-3b-holdout-v1-do-not-retune"
 	holdoutSeedV2 = "epocha-3b-holdout-v2-do-not-retune"
 	holdoutSeedV3 = "epocha-3b-holdout-v3-do-not-retune"
+	holdoutSeedV4 = "epocha-3b-holdout-v4-do-not-retune"
 	// devSeedHint 只是默认值；dev 集鼓励换 seed（换 seed = 换一批新样本）。
 	devSeedHint   = "epocha-3b-dev-v1"
 	devSeedHintV2 = "epocha-3b-dev-v2"
 	devSeedHintV3 = "epocha-3b-dev-v3"
+	devSeedHintV4 = "epocha-3b-dev-v4"
 )
 
 func main() {
@@ -65,7 +67,7 @@ func run(args []string) error {
 	fs.StringVar(&o.set, "set", "", "样本集：dev（调参集）或 holdout（固定验收集）")
 	fs.IntVar(&o.count, "count", 40, "样本数量（1..300）")
 	fs.IntVar(&o.difficulty, "difficulty", 3, "难度档 1..5")
-	fs.StringVar(&o.generator, "generator", generator.TextImageID, "题型：text-image-v1 / text-image-v2 / text-image-v3")
+	fs.StringVar(&o.generator, "generator", generator.TextImageID, "题型：text-image-v1 / text-image-v2 / text-image-v3 / text-image-v4")
 	fs.StringVar(&o.seed, "seed", "", "运行种子；留空则 dev 用默认值、holdout 用固定值")
 	if err := fs.Parse(args); err != nil {
 		return fmt.Errorf("命令行参数: %w", err)
@@ -96,9 +98,11 @@ func generate(o *options) error {
 		baseHoldout, baseDev = holdoutSeedV2, devSeedHintV2
 	case generator.TextImageV3ID:
 		baseHoldout, baseDev = holdoutSeedV3, devSeedHintV3
+	case generator.TextImageV4ID:
+		baseHoldout, baseDev = holdoutSeedV4, devSeedHintV4
 	default:
-		return fmt.Errorf("未知题型 %q（只支持 %s / %s / %s）", o.generator,
-			generator.TextImageID, generator.TextImageV2ID, generator.TextImageV3ID)
+		return fmt.Errorf("未知题型 %q（只支持 %s / %s / %s / %s）", o.generator,
+			generator.TextImageID, generator.TextImageV2ID, generator.TextImageV3ID, generator.TextImageV4ID)
 	}
 	switch o.set {
 	case "holdout":
@@ -144,6 +148,16 @@ func generate(o *options) error {
 		}
 		g, answerFrom = img, generator.TextImageV3AnswerFrom
 		params, err = generator.TextImageV3Params(o.difficulty)
+		if err != nil {
+			return err
+		}
+	case generator.TextImageV4ID:
+		img, err := generator.NewTextImageV4(devKey())
+		if err != nil {
+			return fmt.Errorf("构造 v4: %w", err)
+		}
+		g, answerFrom = img, generator.TextImageV4AnswerFrom
+		params, err = generator.TextImageV4Params(o.difficulty)
 		if err != nil {
 			return err
 		}

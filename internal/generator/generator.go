@@ -201,7 +201,7 @@ func verifyAnswer(macKey []byte, v PrivateVerifier, canonicalAnswer string) bool
 	return subtle.ConstantTimeCompare(want, v[verifierNonceSz:]) == 1
 }
 
-// --- 逐字容差 verifier（ADR-024，仅 text-image-v3 使用）---
+// --- 逐字容差 verifier（ADR-024/040，仅 text-image-v3/v4 使用）---
 //
 // 形态：nonce(16B) || tag_0 || … || tag_{L-1}，每标签 32B。
 // tag_i = HMAC(K(qver), "epocha/v1|qver-char|" || nonce || 0x00 || byte(i) || char_i)

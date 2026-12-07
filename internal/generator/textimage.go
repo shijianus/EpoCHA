@@ -50,6 +50,9 @@ const (
 	// 擦除点/低对比，并允许最多 1 个字符替换。它同样不替换 v1/v2。
 	TextImageV3ID      = "text-image-v3"
 	textImageV3Version = "v3"
+	// TextImageV4ID is an independent visual experiment; it does not replace v3.
+	TextImageV4ID      = "text-image-v4"
+	textImageV4Version = "v4"
 
 	// TextImageLength 是**固定**答案长度。不做可变长度：长度本身会变成答案的一部分信息，
 	// 归一化也要多一条"4..7 都算合法"的分支，而代价是 M3 变差（短答案的猜中率更高）。
@@ -60,6 +63,8 @@ const (
 	// TextImageV3Length 回到 6：v3 有单字容差，但仍要保持答案空间足够大（32^6），
 	// 同时给模糊/位移后的字形留出人眼可读的余地。
 	TextImageV3Length = 6
+	// TextImageV4Length keeps the six-character answer contract.
+	TextImageV4Length = 6
 
 	// TextImageCharset 是公开常量：32 个字符，剔除肉眼易混的 I/1 与 O/0（本集合无小写，
 	// 所以也不再排除 l）。它是题面的一部分（进 payload），**不是秘密**。
@@ -69,6 +74,8 @@ const (
 	TextImageV2Charset = TextImageCharset
 	// TextImageV3Charset 与 v1/v2 相同；v3 的差异在渲染与容差，不在字符集。
 	TextImageV3Charset = TextImageCharset
+	// TextImageV4Charset matches the existing public character set.
+	TextImageV4Charset = TextImageCharset
 
 	// MimeTypePNG 必须与 store.MimeTypePNG 逐字节一致；交叉检查在 internal/pool 里有测试。
 	MimeTypePNG = "image/png"
@@ -146,15 +153,15 @@ type ImageParams struct {
 	Noise        int
 
 	// Margin 是字形包围盒与画布边缘的最小距离（像素）；0 表示沿用 glyphEdgeMargin(2)。
-	// v3 的模糊/正弦位移会把墨迹向外扩，因此必须用更大的边距，否则"不裁切"的几何保证失效。
+	// v3/v4 的后处理会把墨迹向外扩，因此必须用更大的边距，否则"不裁切"的几何保证失效。
 	Margin int
 
-	// style 只给 text-image-v2/v3 使用。零值必须与 v1 的渲染路径完全一致：
+	// style 只给 text-image-v2/v3/v4 使用。零值必须与 v1 的渲染路径完全一致：
 	// v1 的每个档位都不填它，于是 v1 的字节级形状不因这次扩展而改变。
 	style textImageStyle
 }
 
-// textImageStyle 是 v2 的附加形变参数。它们只改题面形状，不参与答案与判分。
+// textImageStyle 是 v2/v3/v4 的附加形变参数。它们只改题面形状，不参与答案与判分。
 //
 // 为什么不复制一份渲染器：v1 与 v2 共用同一条"字形测量 → 布局 → 画布 → PNG"路径，
 // 私有 verifier 也共用 generator.go 的那一条。复制会让"加一个档位"变成两处同时改，
@@ -180,27 +187,29 @@ type textImageStyle struct {
 	// Stroke 是加粗半径（像素）；0 = 不加粗。
 	Stroke int
 
-	// --- v3 的字形层后处理（ADR-024）---
+	// --- v3/v4 的字形层后处理（ADR-024/040）---
 	// 这些字段只改题面形状，不参与答案与判分；零值 = 不启用。
 	// BlurPasses 是 3×3 加权模糊（核 1-2-1）的遍数，只模糊字形层。
 	BlurPasses int
-	// WarpAmp/WarpPeriod 是平滑正弦位移的幅度（像素）与周期（像素）。
+	// WarpAmp/WarpPeriod 是 v3 全字形层位移的幅度（像素）与周期（像素）；v4 用 WarpPeriod 做局部周期。
 	WarpAmp    int
 	WarpPeriod float64
 	// EraseDots 是字形包围盒并集内的稀疏擦除点数。
 	EraseDots int
-	// InkGray/PaperGray 是 v3 的墨色/纸色；0 表示沿用包级默认。
+	// InkGray/PaperGray 是 v3/v4 的墨色/纸色；0 表示沿用包级默认。
 	InkGray   int
 	PaperGray int
-	// PaperTexture 是纸面低频纹理幅度（0..16）。
+	// PaperTexture 是纸面纹理幅度（0..16）；v4 使用多尺度纹理。
 	PaperTexture int
+	// LocalWarpAmp 仅 v4 使用：每个字形独立相位的二维局部形变幅度。
+	LocalWarpAmp int
 }
 
-// abstract 判断是否启用 v3 的字形层后处理。零值 style（v1/v2）一律走旧路径，
+// abstract 判断是否启用 v3/v4 的字形层后处理。零值 style（v1/v2）一律走旧路径，
 // 这是"v1/v2 的字节形状不被本次扩展改变"的代码依据。
 func (s textImageStyle) abstract() bool {
 	return s.BlurPasses > 0 || s.WarpAmp > 0 || s.EraseDots > 0 ||
-		s.InkGray > 0 || s.PaperGray > 0 || s.PaperTexture > 0
+		s.InkGray > 0 || s.PaperGray > 0 || s.PaperTexture > 0 || s.LocalWarpAmp > 0
 }
 
 func (s textImageStyle) validate() error {
@@ -235,18 +244,25 @@ func (s textImageStyle) validate() error {
 		return fmt.Errorf("%w: v3 位移幅度 %d 越界（≤6）", ErrBadParams, s.WarpAmp)
 	case s.WarpAmp > 0 && (s.WarpPeriod < 24 || s.WarpPeriod > 80):
 		return fmt.Errorf("%w: v3 位移周期 %v 越界（24..80）", ErrBadParams, s.WarpPeriod)
-	case s.WarpAmp == 0 && s.WarpPeriod != 0:
+	case s.WarpAmp == 0 && s.LocalWarpAmp == 0 && s.WarpPeriod != 0:
 		return fmt.Errorf("%w: v3 未启用位移但给了周期 %v", ErrBadParams, s.WarpPeriod)
+	case s.LocalWarpAmp < 0 || s.LocalWarpAmp > 6:
+		return fmt.Errorf("%w: v4 局部形变幅度 %d 越界（≤6）", ErrBadParams, s.LocalWarpAmp)
+	case s.LocalWarpAmp > 0 && (s.WarpPeriod < 26 || s.WarpPeriod > 42):
+		return fmt.Errorf("%w: v4 局部周期 %v 越界（26..42）", ErrBadParams, s.WarpPeriod)
 	case s.EraseDots < 0 || s.EraseDots > 32:
-		return fmt.Errorf("%w: v3 擦除点 %d 越界（≤32）", ErrBadParams, s.EraseDots)
+		return fmt.Errorf("%w: 字形后处理擦除点 %d 越界（≤32）", ErrBadParams, s.EraseDots)
 	case s.InkGray < 0 || s.InkGray > 255:
-		return fmt.Errorf("%w: v3 墨色 %d 越界", ErrBadParams, s.InkGray)
+		return fmt.Errorf("%w: 字形后处理墨色 %d 越界", ErrBadParams, s.InkGray)
 	case s.PaperGray < 0 || s.PaperGray > 255:
-		return fmt.Errorf("%w: v3 纸色 %d 越界", ErrBadParams, s.PaperGray)
+		return fmt.Errorf("%w: 字形后处理纸色 %d 越界", ErrBadParams, s.PaperGray)
 	case s.InkGray > 0 && s.PaperGray > 0 && s.PaperGray-s.InkGray < 96:
-		return fmt.Errorf("%w: v3 墨/纸对比 %d 过低（需要 ≥96）", ErrBadParams, s.PaperGray-s.InkGray)
+		return fmt.Errorf("%w: 墨/纸基底对比 %d 过低（需要 ≥96）", ErrBadParams, s.PaperGray-s.InkGray)
 	case s.PaperTexture < 0 || s.PaperTexture > 16:
-		return fmt.Errorf("%w: v3 纸面纹理 %d 越界（≤16）", ErrBadParams, s.PaperTexture)
+		return fmt.Errorf("%w: 纸面纹理幅度 %d 越界（≤16）", ErrBadParams, s.PaperTexture)
+	case s.LocalWarpAmp > 0 && (s.PaperGray <= 0 || s.InkGray <= 0 ||
+		s.PaperGray-(s.InkGray+s.InkSpread) < 114):
+		return fmt.Errorf("%w: v4 墨纸最小对比低于 114", ErrBadParams)
 	}
 	return nil
 }
@@ -327,6 +343,27 @@ var textImageV3Tiers = map[int]ImageParams{
 			BlurPasses: 2, WarpAmp: 3, WarpPeriod: 40, EraseDots: 20, InkGray: 52, PaperGray: 238, PaperTexture: 8}},
 }
 
+// textImageV4Tiers keeps the same six-character answer contract while
+// increasing only the visual transformation. M4 and human readability remain
+// independent measurements, not properties implied by these parameters.
+var textImageV4Tiers = map[int]ImageParams{
+	1: {Width: 480, Height: 160, FontSize: 50, DPI: 72, BaselineJitter: 4, SpacingJitter: 5, Lines: 2, LineSegments: 4, Noise: 500, Margin: 10,
+		style: textImageStyle{RotationDeg: 9, Shear: 0.08, ScaleMin: 0.92, ScaleMax: 1.08, OverlapDivisor: 5.0, WaveAmplitude: 1, WavePeriod: 88, CrossLines: 1, InkSpread: 14, Stroke: 0,
+			BlurPasses: 1, WarpPeriod: 42, EraseDots: 8, InkGray: 66, PaperGray: 236, PaperTexture: 6, LocalWarpAmp: 2}},
+	2: {Width: 480, Height: 160, FontSize: 50, DPI: 72, BaselineJitter: 5, SpacingJitter: 6, Lines: 2, LineSegments: 5, Noise: 650, Margin: 12,
+		style: textImageStyle{RotationDeg: 13, Shear: 0.12, ScaleMin: 0.90, ScaleMax: 1.10, OverlapDivisor: 4.5, WaveAmplitude: 1, WavePeriod: 82, CrossLines: 1, InkSpread: 20, Stroke: 0,
+			BlurPasses: 1, WarpPeriod: 38, EraseDots: 12, InkGray: 70, PaperGray: 234, PaperTexture: 8, LocalWarpAmp: 3}},
+	3: {Width: 480, Height: 160, FontSize: 50, DPI: 72, BaselineJitter: 6, SpacingJitter: 7, Lines: 3, LineSegments: 5, Noise: 800, Margin: 14,
+		style: textImageStyle{RotationDeg: 17, Shear: 0.16, ScaleMin: 0.88, ScaleMax: 1.12, OverlapDivisor: 4.0, WaveAmplitude: 2, WavePeriod: 76, CrossLines: 2, InkSpread: 24, Stroke: 0,
+			BlurPasses: 1, WarpPeriod: 34, EraseDots: 16, InkGray: 74, PaperGray: 232, PaperTexture: 10, LocalWarpAmp: 4}},
+	4: {Width: 480, Height: 160, FontSize: 50, DPI: 72, BaselineJitter: 7, SpacingJitter: 8, Lines: 3, LineSegments: 6, Noise: 950, Margin: 16,
+		style: textImageStyle{RotationDeg: 22, Shear: 0.20, ScaleMin: 0.84, ScaleMax: 1.16, OverlapDivisor: 3.5, WaveAmplitude: 2, WavePeriod: 70, CrossLines: 2, InkSpread: 28, Stroke: 0,
+			BlurPasses: 2, WarpPeriod: 30, EraseDots: 22, InkGray: 78, PaperGray: 230, PaperTexture: 12, LocalWarpAmp: 5}},
+	5: {Width: 480, Height: 160, FontSize: 50, DPI: 72, BaselineJitter: 8, SpacingJitter: 9, Lines: 4, LineSegments: 7, Noise: 1100, Margin: 18,
+		style: textImageStyle{RotationDeg: 26, Shear: 0.24, ScaleMin: 0.80, ScaleMax: 1.20, OverlapDivisor: 3.0, WaveAmplitude: 3, WavePeriod: 64, CrossLines: 3, InkSpread: 32, Stroke: 0,
+			BlurPasses: 2, WarpPeriod: 26, EraseDots: 28, InkGray: 82, PaperGray: 228, PaperTexture: 14, LocalWarpAmp: 6}},
+}
+
 // TextImageV3Params 返回 v3 某个难度档的渲染参数。
 func TextImageV3Params(difficulty int) (ImageParams, error) {
 	p, ok := textImageV3Tiers[difficulty]
@@ -336,15 +373,24 @@ func TextImageV3Params(difficulty int) (ImageParams, error) {
 	return p, nil
 }
 
+// TextImageV4Params returns the bounded visual profile for one difficulty.
+func TextImageV4Params(difficulty int) (ImageParams, error) {
+	p, ok := textImageV4Tiers[difficulty]
+	if !ok {
+		return ImageParams{}, fmt.Errorf("%w: 难度 %d 没有对应的 v4 档位", ErrBadParams, difficulty)
+	}
+	return p, nil
+}
+
 // textImageProfile 是同一套渲染器上的一组"题型身份"：id/version、答案长度、字符集与档位表。
-// v1/v2/v3 只在 profile 上不同，判分路径共用；tolerance>0 时改用逐字 verifier（ADR-024）。
+// v1..v4 只在 profile 上不同，判分路径共用；tolerance>0 时改用逐字 verifier（ADR-024）。
 type textImageProfile struct {
 	id      string
 	version string
 	length  int
 	charset string
 	tiers   map[int]ImageParams
-	// tolerance 是允许的字符替换数。0 = 精确 HMAC（v1/v2）；1 = 逐字标签容差（v3）。
+	// tolerance 是允许的字符替换数。0 = 精确 HMAC（v1/v2）；1 = 逐字标签容差（v3/v4）。
 	tolerance int
 }
 
@@ -361,6 +407,12 @@ var textImageV2Profile = textImageProfile{
 var textImageV3Profile = textImageProfile{
 	id: TextImageV3ID, version: textImageV3Version,
 	length: TextImageV3Length, charset: TextImageV3Charset, tiers: textImageV3Tiers,
+	tolerance: 1,
+}
+
+var textImageV4Profile = textImageProfile{
+	id: TextImageV4ID, version: textImageV4Version,
+	length: TextImageV4Length, charset: TextImageV4Charset, tiers: textImageV4Tiers,
 	tolerance: 1,
 }
 
@@ -397,9 +449,10 @@ func (p ImageParams) validate() error {
 		return err
 	}
 	// 后处理会把墨迹向外扩：边距必须覆盖位移 + 模糊半径，否则"不裁切"的几何保证失效。
-	if p.style.abstract() && p.margin() < p.style.WarpAmp+2*p.style.BlurPasses+2 {
+	warpMargin := max(p.style.WarpAmp, p.style.LocalWarpAmp)
+	if p.style.abstract() && p.margin() < warpMargin+2*p.style.BlurPasses+2 {
 		return fmt.Errorf("%w: 边距 %d 小于位移 %d + 模糊 %d 所需的余量",
-			ErrBadParams, p.margin(), p.style.WarpAmp, p.style.BlurPasses)
+			ErrBadParams, p.margin(), warpMargin, p.style.BlurPasses)
 	}
 	// 字形必须放得下：字号 × 6 个字符至少要有可辨认的宽度，否则布局重试会变成忙循环。
 	if p.Width <= (glyphEdgeMargin+1)*2 {
@@ -429,7 +482,7 @@ type TextImagePublic struct {
 	MaxAnswerLen int    `json:"max_answer_len"`
 	ImageWidth   int    `json:"image_width"`
 	ImageHeight  int    `json:"image_height"`
-	// Tolerant 是允许的字符替换数：0/缺省 = 精确匹配（v1/v2），1 = v3。
+	// Tolerant 是允许的字符替换数：0/缺省 = 精确匹配（v1/v2），1 = v3/v4。
 	// 它必须与 profile 一致，否则 SanitizePublic 报错（防止库里的旧题面被新实现换一套判分口径）。
 	Tolerant int `json:"tolerant,omitempty"`
 }
@@ -479,6 +532,11 @@ func NewTextImageV2(macKey []byte) (TextImage, error) {
 // 它使用逐字 HMAC verifier（ADR-024），与 v1/v2 的 48B 精确 verifier 是两条构造。
 func NewTextImageV3(macKey []byte) (TextImage, error) {
 	return newTextImage(macKey, textImageV3Profile)
+}
+
+// NewTextImageV4 constructs the independent local-warp profile.
+func NewTextImageV4(macKey []byte) (TextImage, error) {
+	return newTextImage(macKey, textImageV4Profile)
 }
 
 func newTextImage(macKey []byte, profile textImageProfile) (TextImage, error) {
@@ -551,6 +609,11 @@ func TextImageV2AnswerFrom(entropy io.Reader) (string, error) {
 // TextImageV3AnswerFrom 是 v3 的离线评测入口；与生产 Generate 使用同一 profile 和抽样顺序。
 func TextImageV3AnswerFrom(entropy io.Reader) (string, error) {
 	return textImageAnswerFrom(textImageV3Profile, entropy)
+}
+
+// TextImageV4AnswerFrom is the offline evaluator input for the production v4 answer stream.
+func TextImageV4AnswerFrom(entropy io.Reader) (string, error) {
+	return textImageAnswerFrom(textImageV4Profile, entropy)
 }
 
 func textImageAnswerFrom(profile textImageProfile, entropy io.Reader) (string, error) {
@@ -729,8 +792,8 @@ func layoutGlyphs(face xfont.Face, answer string, ip ImageParams, jitter *mrand.
 			ip.Height, baselineLo, baselineHi)
 	}
 	baseline := (baselineLo + baselineHi) / 2
-	// v3 的 6 个字符在 480px 宽画布上左对齐会留下大半张空白，既难看也把字形挤在
-	// 干扰线最密的一侧。只对 v3 做近似居中（v1/v2 的布局与字节形状保持不变）。
+	// v3/v4 的 6 个字符在 480px 宽画布上左对齐会留下大半张空白，既难看也把字形挤在
+	// 干扰线最密的一侧。只对抽象文字 profiles 近似居中（v1/v2 的布局与字节形状保持不变）。
 	// 估算宽度加上字间抖动上界，宁可靠左一点也不要让末字压到右边缘。
 	if ip.style.abstract() {
 		total := 0
@@ -919,9 +982,12 @@ func applyAff3(m f64.Aff3, x, y float64) (float64, float64) {
 // 画布用 **image.Gray**（单通道）而不是 RGBA：同一尺寸的裸数据小 4 倍，PNG 体积也随之下降，
 // 而视觉题不需要颜色。抖动与抗识别都不依赖色彩。
 //
-// v1/v2 的 style 是零值，走下面这条**原样保留**的路径；v3 走 renderAbstractCanvas。
+// v1/v2 的 style 是零值，走下面这条**原样保留**的路径；v3/v4 分别走独立的抽象渲染分支。
 // 分支条件只由 style 决定，所以"v1/v2 的字节形状不变"是代码结构上的事实，不靠测试碰巧覆盖。
 func renderCanvas(ip ImageParams, glyphs []placedGlyph, jitter *mrand.Rand) ([]byte, error) {
+	if ip.style.LocalWarpAmp > 0 {
+		return renderLocalAbstractCanvas(ip, glyphs, jitter)
+	}
 	if ip.style.abstract() {
 		return renderAbstractCanvas(ip, glyphs, jitter)
 	}
@@ -965,7 +1031,7 @@ func renderCanvas(ip ImageParams, glyphs []placedGlyph, jitter *mrand.Rand) ([]b
 	return encodeGrayPNG(img)
 }
 
-// minInkRetainPct 是 v3 后处理允许保留的最小字墨覆盖率（百分比）。
+// minInkRetainPct 是 v3/v4 后处理允许保留的最小字墨覆盖率（百分比）。
 // 它证明的是"字没有被模糊/擦除吃掉"，不是"人能读出来"——后者仍须人工验收。
 const minInkRetainPct = 55
 
@@ -1030,6 +1096,128 @@ func renderAbstractCanvas(ip ImageParams, glyphs []placedGlyph, jitter *mrand.Ra
 	// 穿越线最后画：它切断字形的连通域，是 v3 与 v2 共有的"反切片"手段。
 	drawRandomLines(img, ip, jitter, ip.style.CrossLines, lineCrossGray)
 	return encodeGrayPNG(img)
+}
+
+func renderLocalAbstractCanvas(ip ImageParams, glyphs []placedGlyph, jitter *mrand.Rand) ([]byte, error) {
+	img := image.NewGray(image.Rect(0, 0, ip.Width, ip.Height))
+	paper := uint8(ip.style.PaperGray)
+	fillMultiFrequencyPaper(img, paper, ip.style.PaperTexture, jitter)
+
+	inkBase := ip.style.InkGray
+	line := uint8((int(paper) + inkBase + ip.style.InkSpread/2) / 2)
+	drawRandomLines(img, ip, jitter, ip.Lines, line)
+	for range ip.Noise {
+		x, y := jitter.Intn(ip.Width), jitter.Intn(ip.Height)
+		v := int(paper) - jitter.Intn(noiseGraySpread/2+1)
+		img.SetGray(x, y, color.Gray{Y: uint8(clampInt(v, 0, 255))})
+	}
+
+	var originalInk, keptInk uint64
+	dotsLeft := ip.style.EraseDots
+	for i, glyph := range glyphs {
+		layer := image.NewAlpha(img.Bounds())
+		cx := float64(glyph.alpha.Bounds().Dx()) / 2
+		cy := float64(glyph.alpha.Bounds().Dy()) / 2
+		drawGlyph := func(offset image.Point) {
+			m := glyphAbout(cx, cy, glyph.angle, glyph.shear, glyph.sx, glyph.sy, glyph.dr.Min.Add(offset))
+			xdraw.ApproxBiLinear.Transform(layer, m, glyph.alpha, glyph.alpha.Bounds(), xdraw.Over, nil)
+		}
+		drawGlyph(image.Pt(0, 0))
+		for j := 0; j < ip.style.Stroke; j++ {
+			for _, offset := range []image.Point{{X: -j - 1}, {X: j + 1}, {Y: -j - 1}, {Y: j + 1}} {
+				drawGlyph(offset)
+			}
+		}
+		originalInk += alphaSum(layer)
+
+		warped := warpAlphaLocal(layer, ip.style.LocalWarpAmp, ip.style.WarpPeriod, jitter)
+		for range ip.style.BlurPasses {
+			warped = blurAlpha3x3(warped)
+		}
+		dots := dotsLeft / (len(glyphs) - i)
+		dotsLeft -= dots
+		eraseAlphaDots(warped, []placedGlyph{glyph}, dots, jitter)
+		keptInk += alphaSum(warped)
+		if alphaSum(warped) == 0 {
+			return nil, fmt.Errorf("%w: v4 字形层为空", ErrGenerateExhausted)
+		}
+		ink := uint8(inkBase + jitter.Intn(ip.style.InkSpread+1))
+		xdraw.DrawMask(img, img.Bounds(), image.NewUniform(color.Gray{Y: ink}), image.Point{}, warped, image.Point{}, xdraw.Over)
+	}
+	if originalInk == 0 || keptInk*100 < originalInk*minInkRetainPct {
+		return nil, fmt.Errorf("%w: v4 字墨覆盖率不足", ErrGenerateExhausted)
+	}
+	// These strokes sit at mid-gray so they intersect contours without reverting to v3's
+	// high-contrast foreground/background separation.
+	drawRandomLines(img, ip, jitter, ip.style.CrossLines, line)
+	return encodeGrayPNG(img)
+}
+
+func fillMultiFrequencyPaper(img *image.Gray, paper uint8, amp int, rng *mrand.Rand) {
+	if amp <= 0 {
+		xdraw.Draw(img, img.Bounds(), image.NewUniform(color.Gray{Y: paper}), image.Point{}, xdraw.Src)
+		return
+	}
+	b := img.Bounds()
+	w, h := b.Dx(), b.Dy()
+	periodX1, periodY1 := 23+rng.Float64()*26, 19+rng.Float64()*23
+	periodX2, periodY2 := periodX1*0.63, periodY1*0.71
+	phaseX1, phaseY1 := rng.Float64()*2*math.Pi, rng.Float64()*2*math.Pi
+	phaseX2, phaseY2 := rng.Float64()*2*math.Pi, rng.Float64()*2*math.Pi
+	tx1, tx2 := make([]float64, w), make([]float64, w)
+	ty1, ty2 := make([]float64, h), make([]float64, h)
+	for x := range tx1 {
+		tx1[x] = math.Sin(2*math.Pi*float64(x)/periodX1 + phaseX1)
+		tx2[x] = math.Sin(2*math.Pi*float64(x)/periodX2 + phaseX2)
+	}
+	for y := range ty1 {
+		ty1[y] = math.Sin(2*math.Pi*float64(y)/periodY1 + phaseY1)
+		ty2[y] = math.Sin(2*math.Pi*float64(y)/periodY2 + phaseY2)
+	}
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			field := 0.65*tx1[x]*ty1[y] + 0.35*tx2[x]*ty2[y]
+			v := int(float64(paper) + float64(amp)*field)
+			img.SetGray(b.Min.X+x, b.Min.Y+y, color.Gray{Y: uint8(clampInt(v, 0, 255))})
+		}
+	}
+}
+
+func warpAlphaLocal(src *image.Alpha, amp int, period float64, rng *mrand.Rand) *image.Alpha {
+	if amp <= 0 || period <= 0 {
+		return src
+	}
+	b := src.Bounds()
+	w, h := b.Dx(), b.Dy()
+	phase := [6]float64{}
+	for i := range phase {
+		phase[i] = rng.Float64() * 2 * math.Pi
+	}
+	dxY, dyX := make([]float64, h), make([]float64, w)
+	dxDiag, dyDiag := make([]float64, w+h-1), make([]float64, w+h-1)
+	for y := range dxY {
+		dy := float64(y)
+		dxY[y] = float64(amp) * (0.55*math.Sin(2*math.Pi*dy/period+phase[0]) +
+			0.25*math.Sin(2*math.Pi*dy/(period*0.67)+phase[1]))
+	}
+	for x := range dyX {
+		dx := float64(x)
+		dyX[x] = float64(amp) * (0.55*math.Sin(2*math.Pi*dx/(period*0.91)+phase[2]) +
+			0.25*math.Sin(2*math.Pi*dx/(period*0.61)+phase[3]))
+	}
+	for i := range dxDiag {
+		dxDiag[i] = 0.20 * float64(amp) * math.Sin(2*math.Pi*float64(i)/(period*0.83)+phase[4])
+		dyDiag[i] = 0.20 * float64(amp) * math.Sin(2*math.Pi*float64(i)/(period*0.77)+phase[5])
+	}
+	dst := image.NewAlpha(b)
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			dx := float64(x) + dxY[y] + dxDiag[x+y]
+			dy := float64(y) + dyX[x] + dyDiag[x-y+h-1]
+			dst.SetAlpha(b.Min.X+x, b.Min.Y+y, color.Alpha{A: sampleAlphaBilinear(src, dx, dy)})
+		}
+	}
+	return dst
 }
 
 func encodeGrayPNG(img *image.Gray) ([]byte, error) {
@@ -1286,7 +1474,7 @@ func (g TextImage) NormalizeAnswer(input string) (string, bool) {
 }
 
 // textImageVerifier 按 profile 选择 verifier 构造：
-// tolerance=0 ⇒ 48B 精确 HMAC（v1/v2）；tolerance>0 ⇒ 逐字标签（v3，ADR-024）。
+// tolerance=0 ⇒ 48B 精确 HMAC（v1/v2）；tolerance>0 ⇒ 逐字标签（v3/v4，ADR-024/040）。
 // 这里不能"统一用逐字标签再要求 0 不匹配"：那会改变 v1/v2 的历史 verifier 形态与长度。
 func textImageVerifier(macKey, nonce []byte, answer string, tolerance int) []byte {
 	if tolerance > 0 {
@@ -1295,7 +1483,7 @@ func textImageVerifier(macKey, nonce []byte, answer string, tolerance int) []byt
 	return answerVerifier(macKey, nonce, answer)
 }
 
-// Verify 判分：v1/v2 与算术基线同一条 HMAC 路径（容差为零）；v3 用逐字标签，
+// Verify 判分：v1/v2 与算术基线同一条 HMAC 路径（容差为零）；v3/v4 用逐字标签，
 // 允许最多 profile.tolerance 个字符替换。
 func (g TextImage) Verify(v PrivateVerifier, input string) bool {
 	canon, ok := g.NormalizeAnswer(input)

@@ -39,7 +39,7 @@ type seededQuestion struct {
 	// Answer 是**规范化之后**的答案串（与生成器 NormalizeAnswer 的输出同形）。
 	Answer string
 	Asset  []byte // 图片资产（阶段 3B）；nil 表示文本题
-	// Tolerance > 0 表示该题使用逐字容差 verifier（text-image-v3，ADR-024）。
+	// Tolerance > 0 表示该题使用逐字容差 verifier（text-image-v3/v4，ADR-024/040）。
 	// 夹具必须按同一个线格式独立构造 verifier，才能证明"库里的字节被服务端按预期解释"。
 	Tolerance int
 	// Verifier 非 nil 时直接使用（ADR-028 的 TSV 契约夹具）；nil 走旧的精确/逐字构造。

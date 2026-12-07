@@ -118,6 +118,33 @@ func textImageV3Fixture(t *testing.T, difficulty int, seed string) seededQuestio
 	}
 }
 
+func textImageV4Fixture(t *testing.T, difficulty int, seed string) seededQuestion {
+	t.Helper()
+	g, err := generator.NewTextImageV4(tokenQuestionKey(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := "epocha-api-v4-" + seed
+	answer, err := generator.TextImageV4AnswerFrom(evalStream(t, stream))
+	if err != nil {
+		t.Fatal(err)
+	}
+	q, err := g.Generate(context.Background(), generator.Params{Difficulty: difficulty}, evalStream(t, stream))
+	if err != nil {
+		t.Fatalf("生成 v4 夹具: %v", err)
+	}
+	if !g.Verify(q.Verifier, answer) {
+		t.Fatalf("v4 夹具答案与该图判分不符")
+	}
+	return seededQuestion{
+		GeneratorID: generator.TextImageV4ID,
+		Payload:     payloadMap(t, q.Payload),
+		Answer:      answer,
+		Asset:       q.Asset,
+		Tolerance:   1,
+	}
+}
+
 func questionOf(t *testing.T, r reply) map[string]any {
 	t.Helper()
 	if r.status != http.StatusOK {
@@ -229,6 +256,22 @@ func TestTextImageV3TolerantRedeem(t *testing.T) {
 	}
 }
 
+func TestTextImageV4TolerantRedeem(t *testing.T) {
+	h := newHarness(t, nil)
+	site, _ := h.siteWithGenerator(t, "v4", "sk-v4", generator.TextImageV4ID, 2)
+	fx := textImageV4Fixture(t, 2, "tolerant")
+	h.seedQuestions(t, site.Policy.Difficulty, fx)
+	r := h.challengeReply("sk-v4")
+	q := questionOf(t, r)
+	if q["kind"] != "text-image" || num(q["length"]) != 6 || num(q["tolerant"]) != 1 || q["generator"] != generator.TextImageV4ID {
+		t.Fatalf("v4 DTO 形状不符: %v", q)
+	}
+	rr := h.redeemAnswer(r.str("token"), h.solvePow(t, r), corruptOne(fx.Answer))
+	if rr.status != http.StatusOK {
+		t.Fatalf("v4 单字容差兑换失败：%d %s", rr.status, rr.body)
+	}
+}
+
 func TestExtensionQuestionsDoNotLeakPrivateMaterial(t *testing.T) {
 	h := newHarness(t, nil)
 	cases := []struct {
@@ -239,6 +282,7 @@ func TestExtensionQuestionsDoNotLeakPrivateMaterial(t *testing.T) {
 		{"shape-grid", generator.ShapeGridID, shapeGridFixture(t, 1, "leak")},
 		{"shape-count", generator.ShapeCountID, shapeCountFixture(t, 1, "leak")},
 		{"text-image-v3", generator.TextImageV3ID, textImageV3Fixture(t, 1, "leak")},
+		{"text-image-v4", generator.TextImageV4ID, textImageV4Fixture(t, 1, "leak")},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

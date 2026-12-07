@@ -63,7 +63,7 @@ func run(args []string) (int, error) {
 	fs.Var(&stringList{dst: &o.ocrArgs}, "ocr-arg", "OCR 参数，可重复；{image} 会替换成图片路径")
 	fs.IntVar(&timeoutSec, "timeout-sec", 20, "单张超时（秒，1..120）")
 	fs.IntVar(&o.limit, "limit", 0, "只跑前 N 张（0 = 全部）")
-	fs.StringVar(&o.normalize, "normalize", "textimage", "归一化实现：textimage / textimage-v2 / textimage-v3（= 对应生产 NormalizeAnswer）| none（逐字节比较）")
+	fs.StringVar(&o.normalize, "normalize", "textimage", "归一化实现：textimage / textimage-v2 / textimage-v3 / textimage-v4（= 对应生产 NormalizeAnswer）| none（逐字节比较）")
 	if err := fs.Parse(args); err != nil {
 		return 1, fmt.Errorf("命令行参数: %w", err)
 	}
@@ -242,10 +242,17 @@ func normalizer(kind string) (eval.Normalizer, error) {
 		fmt.Println("注意：textimage-v3 的生产判分允许 1 个字符替换；本评分器只做严格整串比较，")
 		fmt.Println("      因此 StrictAccuracy 是生产接受率的下界，不是等价指标。")
 		return g.NormalizeAnswer, nil
+	case "textimage-v4":
+		g, err := generator.NewTextImageV4(bytes.Repeat([]byte{0x11}, 32))
+		if err != nil {
+			return nil, fmt.Errorf("构造 v4 归一化器: %w", err)
+		}
+		fmt.Println("注意：textimage-v4 的生产判分允许 1 个字符替换；StrictAccuracy 是生产接受率下界。")
+		return g.NormalizeAnswer, nil
 	case "none":
 		return nil, nil // 逐字节比较（eval.Score 的 nil 分支）
 	default:
-		return nil, fmt.Errorf("--normalize 只支持 textimage | textimage-v2 | textimage-v3 | none，实得 %q", kind)
+		return nil, fmt.Errorf("--normalize 只支持 textimage | textimage-v2 | textimage-v3 | textimage-v4 | none，实得 %q", kind)
 	}
 }
 

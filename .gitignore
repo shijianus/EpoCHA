@@ -39,3 +39,9 @@ deploy/docker/keys/
 deploy/docker/backups/
 deploy/docker/.env
 deploy/docker/*.env.local
+
+# 本机传输、浏览器会话与独立产品检出；不进入旧工程的 Git 快照。
+/.playwright-mcp/
+/artifacts/
+/cookies.txt
+/restart/

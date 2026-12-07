@@ -19,6 +19,7 @@ func TestTextImagePayloadDimensionsMatchPNG(t *testing.T) {
 		{name: TextImageID, new: func() (TextImage, error) { return NewTextImage(key) }},
 		{name: TextImageV2ID, new: func() (TextImage, error) { return NewTextImageV2(key) }},
 		{name: TextImageV3ID, new: func() (TextImage, error) { return NewTextImageV3(key) }},
+		{name: TextImageV4ID, new: func() (TextImage, error) { return NewTextImageV4(key) }},
 	}
 
 	for _, profile := range profiles {

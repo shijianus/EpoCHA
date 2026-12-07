@@ -5,10 +5,10 @@ import "errors"
 var ErrProductionProfile = errors.New("generator: production profile 没有可用的生产就绪题型或包含未就绪题型")
 
 // Lifecycle is shared by admission and the admin DTO. Unknown IDs fail closed;
-// none of the current 19 generators has production approval (ADR-036).
+// none of the current 20 generators has production approval (ADR-036).
 func Lifecycle(id string) (experimental, productionReady bool) {
 	switch id {
-	case ArithID, TextImageID, TextImageV2ID, TextImageV3ID,
+	case ArithID, TextImageID, TextImageV2ID, TextImageV3ID, TextImageV4ID,
 		ShapeGridID, ShapeCountID, ParallaxID, BankShotID,
 		AccessibleChoiceID, EnergyWindowID, PipeConnectID, IntersectionPointID,
 		TileRotationID, SymbolPathID, CrowdFindID, VisualRankID,

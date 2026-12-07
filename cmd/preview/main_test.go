@@ -121,7 +121,7 @@ func TestParseFlags(t *testing.T) {
 		t.Fatal("未实现的题型应被拒（预览不猜题型）")
 	}
 	for _, gen := range []string{
-		generator.TextImageV2ID, generator.TextImageV3ID,
+		generator.TextImageV2ID, generator.TextImageV3ID, generator.TextImageV4ID,
 		generator.ShapeGridID, generator.ShapeCountID,
 		generator.ParallaxID, generator.BankShotID, generator.AccessibleChoiceID,
 		generator.EnergyWindowID, generator.PipeConnectID, generator.IntersectionPointID,

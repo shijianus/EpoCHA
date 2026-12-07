@@ -1,7 +1,7 @@
 // adminlife.generator-default：管理台创建表单不得有任何隐式默认题型（ADR-034 §7）。
 // Registry.IDs() 按字母排序，accessible-choice-v1（无障碍专用）是首项——旧实现把它
 // 预选成默认值，切到 pow_question 就会提交一个普通通道永远 503 的站点。
-// 这条测试用**真实 19 型目录与排序**（镜像 Registry.IDs() + dispatch.Catalog 的
+// 这条测试用**真实 20 型目录与排序**（镜像 Registry.IDs() + dispatch.Catalog 的
 // accessible/motion 事实），在 Node DOM 仿真里走创建表单的真实路径。
 
 import test from "node:test";
@@ -16,7 +16,7 @@ function caseTitle(id) {
   return title;
 }
 
-// 真实 19 型目录（与生产 Registry 注册集一致）+ dispatch.Catalog 的通道事实。
+// 真实 20 型目录（与生产 Registry 注册集一致）+ dispatch.Catalog 的通道事实。
 // 排序必须与 Registry.IDs() 的 sort.Strings 输出一致：accessible-choice-v1 是首项。
 const REAL_CATALOG = [
   { id: "accessible-choice-v1", media: "text", version: "v1", experimental: true, production_ready: false, accessible: true, motion: false },
@@ -34,18 +34,19 @@ const REAL_CATALOG = [
   { id: "silhouette-assembly-v1", media: "image", version: "v1", experimental: true, production_ready: false, accessible: false, motion: false },
   { id: "symbol-path-v1", media: "image", version: "v1", experimental: true, production_ready: false, accessible: false, motion: false },
   { id: "text-image-v1", media: "image", version: "v1", experimental: true, production_ready: false, accessible: false, motion: false },
-  { id: "text-image-v2", media: "image", version: "v1", experimental: true, production_ready: false, accessible: false, motion: false },
-  { id: "text-image-v3", media: "image", version: "v1", experimental: true, production_ready: false, accessible: false, motion: false },
+  { id: "text-image-v2", media: "image", version: "v2", experimental: true, production_ready: false, accessible: false, motion: false },
+  { id: "text-image-v3", media: "image", version: "v3", experimental: true, production_ready: false, accessible: false, motion: false },
+  { id: "text-image-v4", media: "image", version: "v4", experimental: true, production_ready: false, accessible: false, motion: false },
   { id: "tile-rotation-v1", media: "image", version: "v1", experimental: true, production_ready: false, accessible: false, motion: false },
   { id: "visual-rank-v1", media: "image", version: "v1", experimental: true, production_ready: false, accessible: false, motion: false },
 ];
-assert.equal(REAL_CATALOG.length, 19, "catalog must mirror the real 19 registered generators");
+assert.equal(REAL_CATALOG.length, 20, "catalog must mirror the real 20 registered generators");
 const sorted = [...REAL_CATALOG].map((item) => item.id).sort();
 assert.deepEqual(REAL_CATALOG.map((item) => item.id), sorted, "catalog order must match Registry.IDs() alphabetical output");
 
 test(caseTitle("adminlife.generator-default"), async (t) => {
   const h = harness(t);
-  // 注入真实 19 型目录（一次性 responder 优先于默认夹具）：
+  // 注入真实 20 型目录（一次性 responder 优先于默认夹具）：
   h.queue("GET", "/api/admin/generators", () => Promise.resolve(h.response({ max_difficulty: 5, generators: REAL_CATALOG })));
   await h.login();
 
@@ -54,7 +55,7 @@ test(caseTitle("adminlife.generator-default"), async (t) => {
   assert.equal(gen.children[0].selected, true, "no implicit generator default");
   assert.match(gen.children[0].textContent, /明确选择题型/);
   const values = gen.children.map((option) => option.value).filter((value) => value !== "");
-  assert.deepEqual(values, sorted, "options must list the real 19 generators in registry order; actual=" + JSON.stringify(values));
+  assert.deepEqual(values, sorted, "options must list the real 20 generators in registry order; actual=" + JSON.stringify(values));
   const accOption = gen.children.find((option) => option.value === "accessible-choice-v1");
   assert.match(accOption.textContent, /无障碍专用/, "accessible-only generator must be labeled");
 

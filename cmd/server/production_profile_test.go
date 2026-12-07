@@ -18,7 +18,7 @@ import (
 
 func TestP0ProductionProfileRejectsRealCatalog(t *testing.T) {
 	known, err := knownGenerators(bytes.Repeat([]byte{7}, 32))
-	if err != nil || len(known) != 19 {
+	if err != nil || len(known) != 20 {
 		t.Fatalf("real catalog: count=%d error=%v", len(known), err)
 	}
 	for _, whitelist := range []string{"", "arithmetic-baseline-v1", "text-image-v1"} {

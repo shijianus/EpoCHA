@@ -103,12 +103,12 @@ CRLF 传输先触发冻结/品牌守卫，后恢复 Git 原始字节（没有更
 
 ## 修改范围与接续
 
-修改既有：README.md；api_contract_test.go；docs/API-INTEGRATION.md、DECISIONS.md、DESIGN.md；
+修改既有：.gitattributes（证据原字节/原空白保留）；README.md；api_contract_test.go；docs/API-INTEGRATION.md、DECISIONS.md、DESIGN.md；
 engine.go、httpapi.go、letters_veil.go、server.go、sites.go；
 web/hold-page.css、hold-page.js、hold.js、letters-frame.js、library.html、text-recognition.html。
 
 新增：visual_candidates.go、visual_modes.go；visual_integration_test.go、visual_browser_test.go、visual_sdk_test.go；
-docs/CONTINUITY.md、R029-INTEGRATION.md、r029-check.sh、r029-publish.sh、r029-browser.mjs、
+docs/CONTINUITY.md、R029-INTEGRATION.md、R029-SOURCE-RECEIPT.md、r029-check.sh、r029-publish.sh、r029-browser.mjs、
 r029-http.mjs、r029-sdk.mjs、r029-equivalence_test.go.txt；无机密交付证据另放 docs/r029-evidence。
 
 删除文件 0。第一题冻结九文件、长按题面/服务算法、questions.go 的三题和历史 catalog、

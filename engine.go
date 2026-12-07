@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -33,30 +34,35 @@ type engine struct {
 	master           []byte
 	visualModes      map[string]bool
 	generateQuestion func(kind, level, renderMode string) (generated, error)
+	telemetry        renderTelemetry
+	budgetMu         sync.Mutex
+	renderBudgets    map[string]renderPermit
+	renderSlots      chan struct{}
 }
 type powSpec struct {
 	Nonce string `json:"nonce"`
 	Bits  int    `json:"bits"`
 }
 type challengeDTO struct {
-	RenderMode    string     `json:"render_mode,omitempty"`
-	Presentation  string     `json:"presentation,omitempty"`
-	HoldMS        int        `json:"hold_ms,omitempty"`
-	Token         string     `json:"challenge"`
-	Expires       int64      `json:"expires"`
-	Type          string     `json:"type"`
-	Mode          string     `json:"mode"`
-	Level         string     `json:"level"`
-	Instruction   string     `json:"instruction"`
-	CaseSensitive bool       `json:"case_sensitive,omitempty"`
-	Image         string     `json:"image,omitempty"`
-	Mime          string     `json:"mime,omitempty"`
-	Rows          int        `json:"rows"`
-	Choices       int        `json:"choices"`
-	Text          [][]string `json:"text,omitempty"`
-	Pow           powSpec    `json:"pow"`
-	Assurance     string     `json:"assurance"`
-	Hints         []string   `json:"hints,omitempty"`
+	RendererVersion string     `json:"renderer_version,omitempty"`
+	RenderMode      string     `json:"render_mode,omitempty"`
+	Presentation    string     `json:"presentation,omitempty"`
+	HoldMS          int        `json:"hold_ms,omitempty"`
+	Token           string     `json:"challenge"`
+	Expires         int64      `json:"expires"`
+	Type            string     `json:"type"`
+	Mode            string     `json:"mode"`
+	Level           string     `json:"level"`
+	Instruction     string     `json:"instruction"`
+	CaseSensitive   bool       `json:"case_sensitive,omitempty"`
+	Image           string     `json:"image,omitempty"`
+	Mime            string     `json:"mime,omitempty"`
+	Rows            int        `json:"rows"`
+	Choices         int        `json:"choices"`
+	Text            [][]string `json:"text,omitempty"`
+	Pow             powSpec    `json:"pow"`
+	Assurance       string     `json:"assurance"`
+	Hints           []string   `json:"hints,omitempty"`
 }
 type redemption struct {
 	Token     string `json:"response"`
@@ -97,12 +103,13 @@ CREATE TABLE IF NOT EXISTS responses(id TEXT PRIMARY KEY,site TEXT NOT NULL,orig
 CREATE TABLE IF NOT EXISTS holds(id TEXT PRIMARY KEY REFERENCES challenges(id) ON DELETE CASCADE,progress REAL NOT NULL DEFAULT 0,last_ms INTEGER NOT NULL,down INTEGER NOT NULL DEFAULT 0,speed REAL NOT NULL,phase REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS policies(site TEXT PRIMARY KEY,types TEXT NOT NULL,levels TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS visual_policies(site TEXT PRIMARY KEY,modes TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS challenge_renders(challenge_id TEXT PRIMARY KEY REFERENCES challenges(id) ON DELETE CASCADE,render_mode TEXT NOT NULL,renderer_version TEXT NOT NULL,profile TEXT NOT NULL,attempts INTEGER NOT NULL,elapsed_ns INTEGER NOT NULL,image_bytes INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS responses_exp ON responses(expires);`)
 	if err != nil {
 		db.Close()
 		return nil, err
 	}
-	return &engine{db: db, path: path, master: append([]byte(nil), key...)}, nil
+	return &engine{db: db, path: path, master: append([]byte(nil), key...), telemetry: renderTelemetry{groups: map[string]renderMetrics{}}, renderBudgets: map[string]renderPermit{}, renderSlots: make(chan struct{}, 2)}, nil
 }
 func (e *engine) digest(purpose, value string) []byte {
 	derive := hmac.New(sha256.New, e.master)
@@ -249,10 +256,43 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 		return q, err
 	}
 	render := e.generateQuestion
-	if render == nil {
-		render = generateVisualQuestion
+	if kind == textRecognitionType.ID {
+		release, err := e.acquireRender(ctx, site)
+		if err != nil {
+			return q, err
+		}
+		defer release()
+		var active int
+		if err = e.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM challenges WHERE site=? AND state=0 AND expires>?", site, time.Now().Unix()).Scan(&active); err != nil || active >= 128 {
+			return q, errRejected
+		}
 	}
-	g, err := render(kind, level, renderMode)
+	started := time.Now()
+	var g generated
+	if render == nil {
+		g, err = generateVisualQuestionContext(ctx, kind, level, renderMode)
+	} else {
+		g, err = render(kind, level, renderMode)
+	}
+	elapsed := time.Since(started)
+	if err == nil {
+		err = ctx.Err()
+	}
+	if kind == textRecognitionType.ID {
+		e.metric(renderMode, level, func(m *renderMetrics) {
+			if err == nil {
+				m.Generated++
+			} else {
+				m.Failed++
+			}
+			m.Attempts += uint64(max(1, g.renderReport.Attempts))
+			m.Nanoseconds += uint64(elapsed)
+			m.Bytes += uint64(pngPayloadBytes(g.image))
+			for reason, n := range g.renderReport.Reasons {
+				m.Reasons[reason] += uint64(n)
+			}
+		})
+	}
 	if err != nil {
 		return q, err
 	}
@@ -264,6 +304,19 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 		return q, err
 	}
 	defer tx.Rollback()
+	if err = e.issuancePolicyTx(ctx, tx, site, origin, kind, level, renderMode); err != nil {
+		return q, err
+	}
+	var replacedMode, replacedLevel string
+	if replace != "" {
+		if err = tx.QueryRowContext(ctx, "SELECT render_mode,profile FROM challenge_renders WHERE challenge_id=?", previous.ID).Scan(&replacedMode, &replacedLevel); err != nil && err != sql.ErrNoRows {
+			return q, err
+		}
+	}
+	expired, err := expiredRenderGroups(ctx, tx, now)
+	if err != nil {
+		return q, err
+	}
 	if replace != "" {
 		result, err := tx.ExecContext(ctx, `UPDATE challenges SET state=1 WHERE id=? AND site=? AND origin=? AND kind=? AND mode=? AND expires=? AND expires>? AND state=0`,
 			previous.ID, site, origin, kind, mode, previous.Expires, time.Now().Unix())
@@ -284,13 +337,18 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	if kind == textRecognitionType.ID {
 		verifier = append([]byte{textVerifierVersion}, e.digest(textAnswerPurpose, id+":"+g.answer)...)
 	}
-	r, err := tx.ExecContext(ctx, `INSERT INTO challenges(id,site,origin,kind,mode,level,expires,issued,verifier,nonce,bits) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM challenges)<4096`, id, site, origin, kind, mode, level, expires, now, verifier, nonce, bits)
+	r, err := tx.ExecContext(ctx, `INSERT INTO challenges(id,site,origin,kind,mode,level,expires,issued,verifier,nonce,bits) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM challenges)<4096 AND (SELECT COUNT(*) FROM challenges WHERE site=? AND state=0 AND expires>?)<128`, id, site, origin, kind, mode, level, expires, now, verifier, nonce, bits, site, now)
 	if err != nil {
 		return q, err
 	}
 	n, err := r.RowsAffected()
 	if err != nil || n != 1 {
 		return q, errRejected
+	}
+	if kind == textRecognitionType.ID {
+		if _, err = tx.ExecContext(ctx, "INSERT INTO challenge_renders VALUES(?,?,?,?,?,?,?)", id, renderMode, visualVersion(renderMode), level, max(1, g.renderReport.Attempts), elapsed.Nanoseconds(), pngPayloadBytes(g.image)); err != nil {
+			return q, err
+		}
 	}
 	var holdMS int
 	if kind == "hold" {
@@ -303,6 +361,15 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	if err = tx.Commit(); err != nil {
 		return q, err
 	}
+	if kind == textRecognitionType.ID {
+		e.metric(renderMode, level, func(m *renderMetrics) { m.Issued++ })
+	}
+	if replacedMode != "" {
+		e.metric(replacedMode, replacedLevel, func(m *renderMetrics) { m.Replaced++ })
+	}
+	for _, identity := range expired {
+		e.metric(identity[0], identity[1], func(m *renderMetrics) { m.Expired++ })
+	}
 	assurance := "experimental-visual"
 	if kind == "entry" || kind == "hold" {
 		assurance = "interaction-and-work"
@@ -311,10 +378,7 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	q.HoldMS = holdMS
 	q.CaseSensitive = kind == textRecognitionType.ID
 	if q.CaseSensitive {
-		q.RenderMode, q.Presentation = renderMode, "animated"
-		if renderMode != "r027" {
-			q.Presentation = "static"
-		}
+		q.RenderMode, q.Presentation, q.RendererVersion = renderMode, visualPresentation(renderMode), visualVersion(renderMode)
 	}
 	if isLettersType(kind) {
 		q.Choices = 0
@@ -350,8 +414,7 @@ func proof(p powSpec) string {
 		}
 	}
 }
-func (e *engine) redeem(ctx context.Context, token, origin, nonce, answer string) (redemption, error) {
-	var out redemption
+func (e *engine) redeem(ctx context.Context, token, origin, nonce, answer string) (out redemption, resultErr error) {
 	if len(answer) > 64 || len(answer) == 0 {
 		return out, errRejected
 	}
@@ -359,6 +422,7 @@ func (e *engine) redeem(ctx context.Context, token, origin, nonce, answer string
 	if err != nil || c.Origin != origin {
 		return out, errRejected
 	}
+	defer func() { e.recordRedemption(c.ID, resultErr == nil) }()
 	tx, err := e.db.BeginTx(ctx, nil)
 	if err != nil {
 		return out, err

@@ -1,0 +1,60 @@
+package main
+
+import (
+ "bytes"
+ "crypto/sha256"
+ "encoding/base64"
+ "encoding/json"
+ "fmt"
+ "image"
+ "image/color"
+ "image/draw"
+ "image/png"
+ "os"
+ "path/filepath"
+ "testing"
+ "time"
+ "golang.org/x/image/font"
+ "golang.org/x/image/font/basicfont"
+ "golang.org/x/image/math/fixed"
+)
+type r030Record struct {ID string `json:"id"`;Mode string `json:"mode"`;Level string `json:"level"`;Image string `json:"image"`;Frames []string `json:"frames"`;SHA256 string `json:"sha256"`;DurationMS float64 `json:"duration_ms"`;Attempts int `json:"attempts"`}
+func TestR030Export(t *testing.T){
+ root:=os.Getenv("EPOCHA_R030_EXPORT");if root==""{t.Fatal("new absolute private output path required")}
+ count:=12;if os.Getenv("EPOCHA_R030_SPLIT")=="development"{count=4}
+ for _,d:=range []string{"public/samples","public/atlases","public/sheets","private"}{if err:=os.MkdirAll(filepath.Join(root,d),0700);err!=nil{t.Fatal(err)}}
+ save:=func(name string,im image.Image)string{var b bytes.Buffer;if err:=png.Encode(&b,im);err!=nil{t.Fatal(err)};if err:=os.WriteFile(filepath.Join(root,"public",name),b.Bytes(),0600);err!=nil{t.Fatal(err)};return fmt.Sprintf("%x",sha256.Sum256(b.Bytes()))}
+ write:=func(name string,v any){b,_:=json.MarshalIndent(v,"","  ");if err:=os.WriteFile(filepath.Join(root,name),append(b,'\n'),0600);err!=nil{t.Fatal(err)}}
+ label:=func(im draw.Image,x,y int,text string){d:=font.Drawer{Dst:im,Src:image.Black,Face:basicfont.Face7x13,Dot:fixed.P(x,y)};d.DrawString(text)}
+ manifest:=[]r030Record{};truth:=[]map[string]string{};stats:=map[string]any{};failures:=map[string]int{};characters:=map[string]int{}
+ for _,mode:=range []string{"r027","negative","adaptive","adaptive-negative"}{
+  sheet:=image.NewRGBA(image.Rect(0,0,4*280,6*120));draw.Draw(sheet,sheet.Bounds(),image.NewUniform(color.RGBA{236,243,249,255}),image.Point{},draw.Src)
+  for _,level:=range candidateLevels {for n:=0;n<count;n++ {
+   start:=time.Now();g,err:=generateVisualQuestion("text-recognition",level,mode);duration:=float64(time.Since(start).Microseconds())/1000
+   if err!=nil{failures[mode+"/"+level]++;t.Fatal("real generation failed",mode,level,err)}
+   for reason,v:=range g.renderReport.Reasons{failures[mode+"/"+level+"/"+reason]+=v;for _,c:=range g.answer{characters[mode+"/"+level+"/"+string(c)]+=v}}
+   id:=randomID();sum:=sha256.Sum256([]byte(id));id=fmt.Sprintf("%x",sum[:16])
+   raw,_:=base64.StdEncoding.DecodeString(g.image);im,err:=png.Decode(bytes.NewReader(raw));if err!=nil{t.Fatal(err)}
+   save("atlases/"+id+".png",im)
+   r:=r030Record{ID:id,Mode:mode,Level:level,DurationMS:duration,Attempts:max(1,g.renderReport.Attempts)}
+   frames:=1;if visualPresentation(mode)=="animated"{frames=12}
+   for f:=0;f<frames;f++{crop:=image.NewRGBA(image.Rect(0,0,264,96));draw.Draw(crop,crop.Bounds(),im,image.Pt(f%4*264,f/4*96),draw.Src);name:=fmt.Sprintf("samples/%s-%02d.png",id,f);hash:=save(name,crop);r.Frames=append(r.Frames,name);if f==0{r.Image=name;r.SHA256=hash;if level=="standard"&&n<24{x,y:=n%4*280+8,n/4*120+19;draw.Draw(sheet,image.Rect(x,y,x+264,y+96),crop,image.Point{},draw.Src);label(sheet,x,y-4,fmt.Sprintf("%s / %02d",mode,n+1))}}}
+   manifest=append(manifest,r);truth=append(truth,map[string]string{"id":id,"answer":g.answer})
+  }}
+  // Fill the 24-image visual sheet with genuine fresh standard-profile renders.
+  for n:=count;n<24;n++{g,err:=generateVisualQuestion("text-recognition","standard",mode);if err!=nil{t.Fatal(err)};raw,_:=base64.StdEncoding.DecodeString(g.image);im,_:=png.Decode(bytes.NewReader(raw));x,y:=n%4*280+8,n/4*120+19;draw.Draw(sheet,image.Rect(x,y,x+264,y+96),im,image.Point{},draw.Src);label(sheet,x,y-4,fmt.Sprintf("%s / %02d",mode,n+1))}
+  save("sheets/"+mode+"-24.png",sheet)
+ }
+ pool,err:=fogMaskPool();if err!=nil{t.Fatal(err)}
+ for n:=0;n<24;n++{answer,err:=sampleTextAnswer();if err!=nil{t.Fatal(err)};id:=fmt.Sprintf("%x",sha256.Sum256([]byte(randomID())));im:=image.NewRGBA(image.Rect(0,0,264,96));draw.Draw(im,im.Bounds(),image.White,image.Point{},draw.Src)
+  for i,c:=range answer{m:=pool[bytes.IndexByte([]byte(fogAlphabet),byte(c))][0];y:=65-int(m.baseline);draw.DrawMask(im,image.Rect(12+40*i,y,12+40*i+m.sharp.Rect.Dx(),y+m.sharp.Rect.Dy()),image.Black,image.Point{},m.sharp,image.Point{},draw.Over)}
+  name:="samples/"+id+".png";hash:=save(name,im);manifest=append(manifest,r030Record{ID:id,Mode:"control",Level:"clean",Image:name,Frames:[]string{name},SHA256:hash,Attempts:1});truth=append(truth,map[string]string{"id":id,"answer":answer})
+ }
+ // Explicit confusion audit. Labels describe characters, never actual random challenge answers.
+ audit:=image.NewRGBA(image.Rect(0,0,4*280,5*120));draw.Draw(audit,audit.Bounds(),image.White,image.Point{},draw.Src)
+ probes:=[]string{"Oo0Il1","Zz2Ss5","Bb8Pp9","Cc0Vv1","Ww2Xx3"}
+ for row,a:=range probes{for col,mode:=range []string{"r027","negative","adaptive","adaptive-negative"}{var im image.Image;if mode=="r027"{im=textRecognitionAtlas(a,"standard",pick)}else if mode=="negative"{f,err:=candidateRender(a,mode,2,uint64(row+29));if err!=nil{t.Fatal(err)};im=f.Image}else{atlas,_,err:=adaptiveAtlas(t.Context(),a,mode,"standard",uint64(row+29));if err!=nil{t.Fatal(err)};im=atlas};x,y:=col*280+8,row*120+20;draw.Draw(audit,image.Rect(x,y,x+264,y+96),im,image.Point{},draw.Src);label(audit,x,y-4,mode+" / "+a)}}
+ save("sheets/confusion-audit.png",audit)
+ stats["status"]="MEASURED";stats["split"]=os.Getenv("EPOCHA_R030_SPLIT");stats["groups"]=len(manifest);stats["attempt_rejections"]=failures;stats["characters_present_on_rejected_attempts"]=characters;stats["renderer_version"]=adaptiveVersion;stats["human"]="NOT_RUN";stats["legibility_scope"]="geometry, critical structures, 220px support and quantized contrast only; no human or low vision certification"
+ write("public/manifest.json",manifest);write("private/ground-truth.json",truth);write("public/generation.json",stats)
+}

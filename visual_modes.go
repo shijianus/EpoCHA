@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"image/png"
 	"slices"
+	"time"
 )
 
 type textRenderMode struct {
@@ -22,7 +23,7 @@ type textRenderMode struct {
 func (e *engine) configureVisualModes(modes []string) error {
 	allowed := make(map[string]bool, len(modes))
 	for _, mode := range modes {
-		if !slices.Contains(candidateModes, mode) || allowed[mode] {
+		if !slices.Contains(allVisualModes(), mode) || allowed[mode] {
 			return errRejected
 		}
 		allowed[mode] = true
@@ -57,10 +58,40 @@ func (e *engine) textRenderModes(ctx context.Context, site string) []textRenderM
 			modes = append(modes, textRenderMode{mode, names[i] + " · 静态实验", "static", "experimental-visual"})
 		}
 	}
+	for i, mode := range adaptiveModes {
+		if e.visualModeAllowed(ctx, site, mode) == nil {
+			modes = append(modes, textRenderMode{mode, []string{"R030 · 冷蓝流形 · 动画", "R030 · 曲面正负空间 · 静态"}[i], visualPresentation(mode), "experimental-visual"})
+		}
+	}
 	return modes
 }
 
 func generateVisualQuestion(kind, level, mode string) (generated, error) {
+	return generateVisualQuestionContext(context.Background(), kind, level, mode)
+}
+func generateVisualQuestionContext(ctx context.Context, kind, level, mode string) (generated, error) {
+	if slices.Contains(adaptiveModes, mode) {
+		if canonicalQuestionType(kind) != textRecognitionType.ID {
+			return generated{}, errRejected
+		}
+		ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		defer cancel()
+		answer, err := sampleTextAnswer()
+		if err != nil {
+			return generated{}, err
+		}
+		var seed [8]byte
+		if _, err = rand.Read(seed[:]); err != nil {
+			return generated{}, err
+		}
+		atlas, report, err := adaptiveAtlas(ctx, answer, mode, level, binary.LittleEndian.Uint64(seed[:]))
+		if err != nil {
+			return generated{renderReport: report}, err
+		}
+		g, err := encodeFogLetters(atlas, answer)
+		g.renderReport = report
+		return g, err
+	}
 	if mode == "" || mode == "r027" {
 		return generate(kind, level)
 	}

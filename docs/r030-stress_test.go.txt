@@ -1,0 +1,16 @@
+package main
+import("encoding/base64";"encoding/json";"os";"sort";"testing";"time")
+func TestR030Stability(t *testing.T){
+ out:=os.Getenv("EPOCHA_R030_STABILITY");if out==""{t.Fatal("explicit output required")}
+ type metric struct{N,Failures,Attempts,MaxBytes int;P95MS float64;Reasons map[string]int;CharactersOnRejectedAttempts map[string]int}
+ groups:=map[string]metric{}
+ for _,mode:=range adaptiveModes{for _,level:=range candidateLevels{g:=metric{Reasons:map[string]int{},CharactersOnRejectedAttempts:map[string]int{}};var elapsed []float64
+  for n:=0;n<100;n++{g.N++;start:=time.Now();q,err:=generateVisualQuestion("text-recognition",level,mode);elapsed=append(elapsed,float64(time.Since(start).Microseconds())/1000);g.Attempts+=q.renderReport.Attempts
+   for r,v:=range q.renderReport.Reasons{g.Reasons[r]+=v}
+   if err!=nil{g.Failures++;continue};raw,_:=base64.StdEncoding.DecodeString(q.image);g.MaxBytes=max(g.MaxBytes,len(raw));if len(raw)>65536||!validTextAnswer(q.answer){t.Fatal("contract")}
+   if len(q.renderReport.Reasons)>0{for _,c:=range q.answer{g.CharactersOnRejectedAttempts[string(c)]++}}
+  };sort.Float64s(elapsed);g.P95MS=elapsed[94];groups[mode+"/"+level]=g
+ }}
+ b,_:=json.MarshalIndent(groups,"","  ");if err:=os.WriteFile(out,append(b,'\n'),0600);err!=nil{t.Fatal(err)}
+ for key,g:=range groups{if g.Failures>0{t.Error(key,g.Failures)}}
+}

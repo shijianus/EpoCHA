@@ -29,8 +29,25 @@ try {
  const lookup=s=>`document.querySelector('iframe')?.contentDocument?.querySelector(${JSON.stringify(s)})`;
  const exists=s=>evaluate('!!'+lookup(s));
  const pixels=()=>evaluate(lookup('#sample')+"?.toDataURL()");
- const shot=async name=>writeFile(join(out,name),Buffer.from((await call('Page.captureScreenshot',{format:'png'})).data,'base64'));
- const nav=async path=>{await call('Page.navigate',{url:base+path});await until(path,()=>evaluate('document.readyState==="complete"'))};
+ const stability=[],transitions=[];
+ const stable=async(requireModal=false)=>{
+  await until('loaded, decoded, opaque modal',()=>evaluate(`(async()=>{
+   if(document.readyState!=='complete')return false;
+   await document.fonts.ready;
+   for(const entry of document.querySelectorAll('.epocha-entry[data-state="verified"]'))
+    if(entry.getAnimations({subtree:true}).some(a=>a.playState==='running'&&Number.isFinite(a.effect.getComputedTiming().endTime)))return false;
+   const modal=document.querySelector('dialog[open]');if(!modal)return ${!requireModal};
+   const d=modal.querySelector('iframe')?.contentDocument;
+   if(!d||d.readyState!=='complete')return false;await d.fonts.ready;
+   if([...d.images].some(i=>!i.complete||!i.naturalWidth))return false;
+   if(Number(getComputedStyle(modal).opacity)<.999||modal.getAnimations().some(a=>a.playState==='running'))return false;
+   let previous='';for(let i=0;i<4;i++){await new Promise(requestAnimationFrame);const r=JSON.stringify([modal,...d.querySelectorAll('#sample,#answer,#submit,#refresh')].map(e=>{const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height]}));if(i&&r!==previous)return false;previous=r}
+   return true;
+  })()`));
+  stability.push(await evaluate(`(()=>{const m=document.querySelector('dialog[open]');return {opacity:m?Number(getComputedStyle(m).opacity):null,animations:m?m.getAnimations().map(a=>a.playState):[],ready:document.readyState}})()`));
+ };
+ const shot=async name=>{await stable(await evaluate('!!document.querySelector(".ec-question-dialog iframe")'));await writeFile(join(out,name),Buffer.from((await call('Page.captureScreenshot',{format:'png'})).data,'base64'))};
+ const nav=async path=>{const previous=await evaluate('performance.timeOrigin');await call('Page.navigate',{url:base+path});await until(path,()=>evaluate('document.readyState==="complete"&&performance.timeOrigin!=='+previous))};
  const input=async text=>{await evaluate(lookup('#answer')+'.focus()');await call('Input.insertText',{text});await until('submit ready',()=>exists('#submit:enabled'));await evaluate(lookup('#submit')+'.click()')};
  const ledger=async()=>JSON.parse((await readFile(privateLedger,'utf8')).trim().split('\n').at(-1));
  await call('Page.enable');await call('Runtime.enable');await call('Network.enable');
@@ -58,18 +75,19 @@ try {
  await call('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
  await shot('hold-verified.png');
  await nav('/play/text-recognition');await until('text entry',()=>evaluate('!!document.querySelector(".epocha-entry")'));
- assert.equal(await evaluate('document.querySelector("#render-mode").options.length'),7);
+ const renderModes=await evaluate('Array.from(document.querySelector("#render-mode").options,o=>o.value)');
+ assert.ok(renderModes.length>=7);
  assert.equal(await evaluate('document.querySelector("#preview-mode").options.length'),5);
  assert.ok(await evaluate('EpoCHA.mountLetters===EpoCHA.mountTextRecognition&&EpoCHA.mountVeiledLetters===EpoCHA.mountTextRecognition'));
  const matrix=[],seen=new Set();
- for(const mode of ['r027','negative','deconstructed','contour','fragmented','gestalt','texture']){
+ for(const mode of renderModes){
   for(const level of ['classic','easy','standard','enhanced','hell']){
    const width=level==='enhanced'?667:375,height=level==='enhanced'?320:667;
    await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
    await evaluate(`(()=>{const m=document.querySelector('#render-mode'),l=document.querySelector('#preview-mode');m.value=${JSON.stringify(mode)};l.value=${JSON.stringify(level)};m.dispatchEvent(new Event('change'));document.querySelector('.epocha-entry').click()})()`);
    await until('ready '+mode+'/'+level,()=>exists('#sample[data-ready]'));
    const before=await pixels();assert.ok(!seen.has(before),'repeated generated canvas');seen.add(before);
-   assert.equal(await evaluate(lookup('#motion')+'.disabled'),mode!=='r027');
+   assert.equal(await evaluate(lookup('#motion')+'.disabled'),!['r027','adaptive'].includes(mode));
    assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth'));
    assert.ok(await evaluate(`(()=>{const d=document.querySelector('iframe').contentDocument;return d.documentElement.scrollWidth<=d.documentElement.clientWidth&&['#sample','#answer','#submit','#refresh'].every(s=>{const r=d.querySelector(s).getBoundingClientRect();return r.x>=0&&r.y>=0&&r.right<=d.documentElement.clientWidth+1&&r.bottom<=d.documentElement.clientHeight+1})})()`));
    if(level==='standard')await shot(mode+'-375.png');
@@ -80,6 +98,39 @@ try {
    matrix.push({mode,level,viewport:[width,height],refresh:true,serverResult:privateLedger?'correct+business accepted':'wrong rejected'});
   }
  }
+ // Display conditions are separate from the mode/profile matrix.
+ const display=[];
+ for(const [name,width,height,dpr,scale,reduced] of [['desktop',1280,800,1,1,false],['narrow',320,568,1,1,false],['landscape',667,320,1,1,false],['high-dpr',375,667,3,1,false],['zoom',375,667,1,1.25,false],['reduced',375,667,1,1,true]]){
+  await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:dpr,mobile:false});
+  await call('Emulation.setPageScaleFactor',{pageScaleFactor:1});
+  await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:reduced?'reduce':'no-preference'}]});
+  await nav('/play/text-recognition?render_mode='+(renderModes.includes('adaptive')?'adaptive':'r027')+'&level=standard');
+  await until('display entry',()=>evaluate('!!document.querySelector(".epocha-entry")'));
+  await evaluate('document.querySelector(".epocha-entry").focus()');
+  await call('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
+  await call('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
+  await until('display ready '+name,()=>exists('#sample[data-ready]'));
+  await until('modal actually opened '+name,()=>evaluate('!!document.querySelector("dialog[open]")'));
+  await call('Emulation.setPageScaleFactor',{pageScaleFactor:scale});
+  await until('actual zoom '+name,()=>evaluate(`Math.abs(visualViewport.scale-${scale})<.01`));
+  if(name==='desktop'){
+    transitions.push(await evaluate(`(async()=>{const m=document.querySelector('dialog[open]'),trace=[];for(let i=0;i<12;i++){trace.push({time:performance.now(),opacity:Number(getComputedStyle(m).opacity),animations:m.getAnimations().map(a=>({state:a.playState,duration:a.effect.getTiming().duration}))});await new Promise(requestAnimationFrame)}return trace})()`));
+    await writeFile(join(out,'transition-desktop-observed.png'),Buffer.from((await call('Page.captureScreenshot',{format:'png'})).data,'base64'));
+  }
+  await stable(true);
+  assert.ok(await evaluate(`(()=>{const m=document.querySelector('dialog[open]');return m.matches(':modal')&&getComputedStyle(m).backgroundColor==='rgb(255, 255, 255)'})()`));
+  assert.ok(await evaluate(`(()=>{const r=document.querySelector('dialog[open]').getBoundingClientRect(),v=visualViewport;return r.x>=v.offsetLeft-.5&&r.right<=v.offsetLeft+v.width+.5&&r.y>=v.offsetTop-.5&&r.bottom<=v.offsetTop+v.height+.5})()`),'modal in actual visual viewport');
+  await shot('final-'+name+'.png');
+  await input('AAAAA0');await until('display error',()=>evaluate('!!'+lookup('#sample[data-ready]')+'&&'+lookup('#feedback')+'.textContent.includes("已换一题")'));
+  await shot('error-'+name+'.png');
+  await evaluate(lookup('#answer')+'.focus()');
+  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  await until('focus restored',()=>evaluate('document.activeElement===document.querySelector(".epocha-entry")&&!document.querySelector("dialog[open]")'));
+  display.push({name,width,height,dpr,scale,reduced,modal:true,keyboardCancel:true,finalOpacity:1});
+ }
+ await call('Emulation.setPageScaleFactor',{pageScaleFactor:1});
+ await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
  // Same iframe controls: pause/resume and reduced motion preserve the answer.
  await evaluate(`document.querySelector('#render-mode').value='r027';document.querySelector('#preview-mode').value='classic';document.querySelector('#render-mode').dispatchEvent(new Event('change'));document.querySelector('.epocha-entry').click()`);
  await until('baseline motion',()=>exists('#sample[data-ready]'));
@@ -91,11 +142,23 @@ try {
  await input('AAAAA0');await until('wrong retry',()=>evaluate('!!'+lookup('#sample[data-ready]')+'&&'+lookup('#feedback')+'.textContent.includes("已换一题")'));
  if(!privateLedger){
   await evaluate('document.querySelector(".ec-dismiss").click()');
-  await evaluate(`document.querySelector('#render-mode').value='negative';document.querySelector('#preview-mode').value='classic';document.querySelector('#render-mode').dispatchEvent(new Event('change'));document.querySelector('.epocha-entry').click()`);
+  await nav('/research');
+  await until('research actual samples decoded',()=>evaluate('document.images.length>=3&&Array.from(document.images,i=>i.complete&&i.naturalWidth>0).every(Boolean)'));
+  await until('measured research table',()=>evaluate('document.querySelectorAll("#metrics tbody tr").length>0'));
+  await shot('research-public.png');
+  await nav('/research/blind');
+  await until('blind ready',()=>evaluate('!!document.querySelector("#consent")'));
+  assert.equal(await evaluate('/adaptive|r027|negative|classic|hell/.test(document.body.textContent)'),false);
+  await evaluate('document.querySelector("#consent").click()');await until('blind enabled',()=>evaluate('!document.querySelector("#begin").disabled'));
+  await evaluate('document.querySelector("#begin").click()');await until('anonymous image decoded',()=>evaluate('document.querySelector("#trial-image").complete&&document.querySelector("#trial-image").naturalWidth===264'));
+  await shot('blind-public.png');
+  await nav('/play/text-recognition?render_mode=adaptive&level=standard');
+  await until('public new entry',()=>evaluate('!!document.querySelector(".epocha-entry")'));
+  await evaluate('document.querySelector(".epocha-entry").click()');
   await until('public reading checkpoint',()=>exists('#sample[data-ready]'));
   await writeFile(join(out,'public-prompt.png'),Buffer.from((await pixels()).split(',')[1],'base64'));
   console.log('PUBLIC_READING_CHECKPOINT='+join(out,'public-prompt.png'));
-  const answer=await until('public reading input',()=>readFile(join(out,'public-answer.in'),'utf8').catch(()=>false),180000);
+  const answer=await until('public reading input',()=>readFile(join(out,'public-answer.in'),'utf8').catch(()=>false),240000);
   await input(answer.trim());await until('public business accepted',()=>evaluate('document.querySelector("#hold-widget").dataset.verification==="accepted"'));
   await shot('public-verified.png');
  }
@@ -103,6 +166,6 @@ try {
  assert.ok(statuses.some(([p,s])=>p==='/api/redeem'&&s===200));
  assert.ok(statuses.some(([p,s])=>p==='/api/demo/verify'&&s===200));
  assert.equal(exceptions.length,0);
- await writeFile(join(out,'result.json'),JSON.stringify({status:'PASS',platform:process.platform,base,browser:await call('Browser.getVersion'),matrix,entry:true,hold:true,materials:true,aliases:true,motion:true,wrongAnswer:true,networkStatuses:statuses,privateFixture:!!privateLedger,humanTrials:'NOT_RUN',realMobile:'NOT_RUN'},null,2)+'\n');
- console.log('PASS Linux browser: three original questions, archive, 35 render/level combinations, refresh, real redeem/business verification, motion');
+ await writeFile(join(out,'result.json'),JSON.stringify({status:'PASS',platform:process.platform,base,browser:await call('Browser.getVersion'),matrix,display,stability,transitions,entry:true,hold:true,materials:true,aliases:true,motion:true,wrongAnswer:true,networkStatuses:statuses,privateFixture:!!privateLedger,humanTrials:'NOT_RUN',realMobile:'NOT_RUN'},null,2)+'\n');
+ console.log('PASS Linux browser: three original questions, archive, '+matrix.length+' render/level combinations, refresh, real redeem/business verification, motion');
 }finally{ws?.close();if(browser.exitCode===null)browser.kill('SIGTERM');await exited;await rm(profile,{recursive:true,force:true,maxRetries:10,retryDelay:150})}

@@ -1,0 +1,21 @@
+/data/home/epocha-r030-20261207/release/epocha-foundation: go1.27.3
+	path	epocha.foundation
+	mod	epocha.foundation	(devel)	
+	dep	github.com/dustin/go-humanize	v1.0.1	
+	dep	github.com/google/uuid	v1.6.0	
+	dep	github.com/remyoudompheng/bigfft	v0.0.0-20230129092748-24d4a6f8daec	
+	dep	golang.org/x/exp	v0.0.0-20251023183803-a4bb9ffd2546	
+	dep	golang.org/x/image	v0.36.0	
+	dep	golang.org/x/sys	v0.37.0	
+	dep	golang.org/x/text	v0.34.0	
+	dep	modernc.org/libc	v1.67.6	
+	dep	modernc.org/mathutil	v1.7.1	
+	dep	modernc.org/memory	v1.11.0	
+	dep	modernc.org/sqlite	v1.46.1	
+	build	-buildmode=exe
+	build	-compiler=gc
+	build	-trimpath=true
+	build	CGO_ENABLED=0
+	build	GOARCH=amd64
+	build	GOOS=linux
+	build	GOAMD64=v1

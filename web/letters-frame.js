@@ -96,6 +96,7 @@
       paint();
       canvas.dataset.ready = "true";
       playback();
+      input.focus({preventScroll:true});
       input.disabled = refresh.disabled = false;
       motion.disabled = still;
       feedback.textContent = message;
@@ -113,6 +114,7 @@
     const {signal} = controller;
     busy = submit.disabled = input.disabled = refresh.disabled = true;
     feedback.textContent = "正在核验…";
+    input.setAttribute("aria-invalid", "false");
     try {
       const r = await api("/api/redeem", {challenge:question.challenge, origin, proof, answer:input.value}, signal);
       if (signal.aborted) return;
@@ -125,12 +127,13 @@
       if (signal.aborted) return;
       if (error.message === "400") {
         await load("核验未通过，已换一题。");
+        input.setAttribute("aria-invalid", "true");
       } else {
         unavailable("核验连接失败，请换一题。");
       }
     }
   });
-  input.addEventListener("input", enabled);
+  input.addEventListener("input", () => { input.setAttribute("aria-invalid", "false"); enabled(); });
   refresh.addEventListener("click", () => load("", question?.expires * 1000 > Date.now() ? question.challenge : ""));
   motion.addEventListener("click", () => { paused = !paused; playback(); });
   preference.addEventListener("change", () => {

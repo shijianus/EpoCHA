@@ -1,0 +1,106 @@
+{
+  "attempt_rejections": {},
+  "characters_present_on_rejected_attempts": {},
+  "groups": 264,
+  "human": "NOT_RUN",
+  "legibility_scope": "geometry, critical structures, 220px support and quantized contrast only; no human or low vision certification",
+  "renderer_version": "r030.2",
+  "split": "holdout",
+  "status": "MEASURED",
+  "stability": {
+    "adaptive-negative/classic": {
+      "N": 100,
+      "Failures": 0,
+      "Attempts": 100,
+      "MaxBytes": 2351,
+      "P95MS": 1.851,
+      "Reasons": {},
+      "CharactersOnRejectedAttempts": {}
+    },
+    "adaptive-negative/easy": {
+      "N": 100,
+      "Failures": 0,
+      "Attempts": 100,
+      "MaxBytes": 2263,
+      "P95MS": 1.878,
+      "Reasons": {},
+      "CharactersOnRejectedAttempts": {}
+    },
+    "adaptive-negative/enhanced": {
+      "N": 100,
+      "Failures": 0,
+      "Attempts": 100,
+      "MaxBytes": 2354,
+      "P95MS": 1.741,
+      "Reasons": {},
+      "CharactersOnRejectedAttempts": {}
+    },
+    "adaptive-negative/hell": {
+      "N": 100,
+      "Failures": 0,
+      "Attempts": 100,
+      "MaxBytes": 2365,
+      "P95MS": 1.741,
+      "Reasons": {},
+      "CharactersOnRejectedAttempts": {}
+    },
+    "adaptive-negative/standard": {
+      "N": 100,
+      "Failures": 0,
+      "Attempts": 100,
+      "MaxBytes": 2294,
+      "P95MS": 1.879,
+      "Reasons": {},
+      "CharactersOnRejectedAttempts": {}
+    },
+    "adaptive/classic": {
+      "N": 100,
+      "Failures": 0,
+      "Attempts": 100,
+      "MaxBytes": 20141,
+      "P95MS": 17.505,
+      "Reasons": {},
+      "CharactersOnRejectedAttempts": {}
+    },
+    "adaptive/easy": {
+      "N": 100,
+      "Failures": 0,
+      "Attempts": 100,
+      "MaxBytes": 20692,
+      "P95MS": 17.335,
+      "Reasons": {},
+      "CharactersOnRejectedAttempts": {}
+    },
+    "adaptive/enhanced": {
+      "N": 100,
+      "Failures": 0,
+      "Attempts": 100,
+      "MaxBytes": 21694,
+      "P95MS": 16.894,
+      "Reasons": {},
+      "CharactersOnRejectedAttempts": {}
+    },
+    "adaptive/hell": {
+      "N": 100,
+      "Failures": 0,
+      "Attempts": 100,
+      "MaxBytes": 20902,
+      "P95MS": 16.682,
+      "Reasons": {},
+      "CharactersOnRejectedAttempts": {}
+    },
+    "adaptive/standard": {
+      "N": 100,
+      "Failures": 0,
+      "Attempts": 100,
+      "MaxBytes": 21291,
+      "P95MS": 17.121,
+      "Reasons": {},
+      "CharactersOnRejectedAttempts": {}
+    }
+  },
+  "stability_context": {
+    "GOMAXPROCS": 1,
+    "scope": "1000 real generations; 4 vCPU Linux host, not 1GB sustained load certification"
+  }
+}

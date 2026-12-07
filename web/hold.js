@@ -30,6 +30,21 @@
     entry.setAttribute("aria-describedby", status.id);
     const dialog = document.createElement("dialog");
     dialog.className = "ec-question-dialog";
+    const textDialog = framePath === "/text-recognition-frame";
+    const viewport = window.visualViewport;
+    function fitVisibleViewport() {
+      if (!textDialog || !viewport) return;
+      dialog.style.setProperty("--ec-view-width", viewport.width + "px");
+      dialog.style.setProperty("--ec-view-height", viewport.height + "px");
+      dialog.style.setProperty("--ec-view-left", viewport.offsetLeft + "px");
+      dialog.style.setProperty("--ec-view-top", viewport.offsetTop + "px");
+    }
+    if (textDialog) {
+      dialog.classList.add("ec-text-dialog");
+      fitVisibleViewport();
+      viewport?.addEventListener("resize", fitVisibleViewport);
+      viewport?.addEventListener("scroll", fitVisibleViewport);
+    }
     dialog.id = "ec-dialog-" + crypto.randomUUID();
     dialog.setAttribute("aria-label", "EpoCHA human verification");
     entry.setAttribute("aria-controls", dialog.id);
@@ -151,6 +166,7 @@
       const data = event.data;
       if (data.action === "present" && !dialog.open) {
         clearTimeout(timer);
+        fitVisibleViewport();
         dialog.showModal();
         state("loading", "Complete the verification in the dialog.");
         timer = setTimeout(() => fail("verification-unavailable"), 180000);
@@ -174,6 +190,8 @@
       close();
       response = "";
       window.removeEventListener("message", receive);
+      viewport?.removeEventListener("resize", fitVisibleViewport);
+      viewport?.removeEventListener("scroll", fitVisibleViewport);
       root.remove();
     }};
   }

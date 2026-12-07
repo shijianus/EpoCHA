@@ -13,12 +13,16 @@
 <body data-question="text-recognition">
   <main>
     <nav class="trial-nav" aria-label="试玩导航"><a href="/">EpoCHA 题库</a><a href="/materials">素材档案</a><a href="https://8509-agrddwzirdph7xgmckzvdett74.instabox.tech/">视觉实验室</a></nav>
+    <section class="research-settings" aria-label="试玩设置">
+    <p class="research-label">R030 · VISUAL STUDY</p>
+    <h1>看清每一个字符。</h1>
+    <p class="research-intro">保留大小写、数字与阅读顺序，体验新的冷蓝视觉候选。</p>
     <div class="preview-settings" id="visual-settings" hidden>
       <label for="render-mode">视觉模式</label>
       <select id="render-mode" disabled><option value="r027">R027 Baseline · 动画</option></select>
     </div>
     <div class="preview-settings">
-      <label for="preview-mode">题目难度</label>
+      <label for="preview-mode">视觉配置</label>
       <select id="preview-mode" disabled>
         <option value="classic">原版容易</option>
         <option value="easy">普通</option>
@@ -27,11 +31,14 @@
         <option value="hell">地狱</option>
       </select>
     </div>
-    <p class="technique">二维字形形变与笔画分割干扰的实验性视觉验证码。</p>
-    <p id="visual-note" class="technique" hidden>候选为静态实验模式，尚未通过真人与通用机器效果验收。</p>
+    <p id="profile-note" class="technique">五档尚未经真人难度标定；视觉强度不代表机器识别成本或业务风险等级。</p>
+    <p id="visual-note" class="technique" hidden>实验候选，真人可读性与通用抗识别效果待评估。</p>
+    </section>
     <div id="hold-widget"></div>
     <p id="result" role="status"></p>
     <button id="retry" type="button" hidden>重新加载</button>
+    <nav class="research-links" aria-label="研究与对照"><a href="/research">样本与评估</a><a href="/research/blind">匿名盲测</a><a href="https://8508-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition">R027</a><a href="https://8510-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition">R029</a></nav>
+    <p class="technique">非视觉等价通道尚未提供。后续需另行实现独立任务与等价服务端核验，不能用当前视觉题替代。</p>
   </main>
 </body>
 </html>

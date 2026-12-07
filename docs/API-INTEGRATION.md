@@ -129,3 +129,14 @@ const hold = EpoCHA.mountHold("#verification", {
 新签发的题面带有 `case_sensitive:true`。用户按从左到右输入六位 ASCII 字符，保留大小写。每题包含大写、小写和数字。接入方保留原始字符提交，输入框应关闭自动大写。旧签发题沿用各自的大小写规则，原有挑战和响应仍只可各消费一次。刷新时可以附上原来的 `replace_challenge`，服务端在签发新题的同一事务内撤销旧题。
 
 `classic`、`easy`、`standard`、`enhanced`、`hell` 分别为原版简单、普通、增强、高难度、地狱。演示入口选中增强。新档位 `classic` 与 `hell` 仅可用于 `letters-veil`，可在站点 `levels` 中启用，也可通过 `/api/catalog` 的 `letters_veil_levels` 查询。[雾纹字母 R024 公网预览](https://8505-agrddwzirdph7xgmckzvdett74.instabox.tech/play/letters-veil)
+## R030 实验候选与版本身份
+
+R029 的 `render_mode` 与 SDK `renderMode` 仍可用。全局与站点两层明确允许后，可选 `adaptive`（真实12帧）
+及 `adaptive-negative`（静态），两者均为 `experimental-visual`。默认配置不启用实验候选。
+挑战的公开 `renderer_version` 用于识别实际链路，R030 当前为 `r030.2`；五档 ID 保留，仅代表未标定的视觉配置。
+新签发挑战在附表保存版本身份；旧行没有该身份时保持未知，不自动赋予新版本。刷新、兑换、业务核验保持原接口。
+公开模式/档位不能绕过站点策略。生成后在同一签发事务内再次验证策略，撤销中的挑战不会在生成结束后重新获得资格。
+
+R030 部署显式提供 `/research` 的公开样本和评估、`/research/blind` 的独立匿名静帧阅读测试；
+`-research-dir` 默认关闭，不能指向含私有材料的数据集根。该目录不包含凭据、真值或私有生成参数。
+非视觉等价通道仍未完成，五档不代表业务安全等级。

@@ -1,0 +1,23 @@
+PASS format rc=0
+PASS vet rc=0
+PASS linux-policy rc=0
+PASS shell rc=0
+PASS javascript rc=0
+PASS scoring rc=0
+--- FAIL: TestR029BrowserIntegration (75.98s)
+    visual_browser_test.go:78: Linux browser: exit status 1
+        file:///data/home/epocha-r030-20261207/app/docs/r029-browser.mjs:16
+        async function until(label,fn,ms=20000){const end=Date.now()+ms;do{const value=await fn();if(value)return value;await delay(60)}while(Date.now()<end);throw Error('Timed out: '+label)}
+                                                                                                                                                                    ^
+        
+        Error: Timed out: different animation frame
+            at until (file:///data/home/epocha-r030-20261207/app/docs/r029-browser.mjs:16:157)
+            at async file:///data/home/epocha-r030-20261207/app/docs/r029-browser.mjs:131:29
+        
+        Node.js v22.23.3
+FAIL
+FAIL	epocha.foundation	98.232s
+ok  	epocha.foundation/experiments/visual-language/recognize	0.028s
+?   	epocha.foundation/experiments/visual-language/serve	[no test files]
+FAIL
+RESULT=FAIL SCRIPT_RC=1 CHECK=unit

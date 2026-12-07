@@ -1,0 +1,6 @@
+=== RUN   TestR030Stability
+    r030_stress_test.go:15: adaptive/hell 1
+--- FAIL: TestR030Stability (10.28s)
+FAIL
+FAIL	epocha.foundation	10.286s
+FAIL

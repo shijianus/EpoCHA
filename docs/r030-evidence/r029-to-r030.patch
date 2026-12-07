@@ -1,0 +1,2303 @@
+diff --git a/.gitattributes b/.gitattributes
+index be8fdc3..217eb60 100644
+--- a/.gitattributes
++++ b/.gitattributes
+@@ -1,3 +1,4 @@
+ # Exact-byte experimental artifacts, including Linux evidence and PNGs.
+ experiments/visual-language/** -text
+ docs/r029-evidence/** -text -whitespace
++docs/r030-evidence/** -text -whitespace
+diff --git a/adaptive_animation_test.go b/adaptive_animation_test.go
+new file mode 100644
+index 0000000..635c536
+--- /dev/null
++++ b/adaptive_animation_test.go
+@@ -0,0 +1,29 @@
++package main
++
++import (
++	"context"
++	"crypto/sha256"
++	"testing"
++)
++
++func TestR030AnimationIsTwelveDistinctFrames(t *testing.T) {
++	for _, level := range candidateLevels {
++		atlas, _, err := adaptiveAtlas(context.Background(), "Oo0Il1", "adaptive", level, 42)
++		if err != nil {
++			t.Fatal(err)
++		}
++		seen := map[[32]byte]bool{}
++		for frame := 0; frame < 12; frame++ {
++			buf := make([]byte, 0, candidatePixels)
++			for y := 0; y < 96; y++ {
++				start := (frame/4*96+y)*atlas.Stride + frame%4*264
++				buf = append(buf, atlas.Pix[start:start+264]...)
++			}
++			sum := sha256.Sum256(buf)
++			if seen[sum] {
++				t.Fatal("repeated static frame", level, frame)
++			}
++			seen[sum] = true
++		}
++	}
++}
+diff --git a/adaptive_test.go b/adaptive_test.go
+new file mode 100644
+index 0000000..2043da2
+--- /dev/null
++++ b/adaptive_test.go
+@@ -0,0 +1,257 @@
++package main
++
++import (
++	"bytes"
++	"context"
++	"crypto/sha256"
++	"encoding/base64"
++	"encoding/json"
++	"image"
++	"image/png"
++	"path/filepath"
++	"strings"
++	"testing"
++)
++
++func TestR030ProfilesAndGlyphCoverage(t *testing.T) {
++	for _, mode := range adaptiveModes {
++		hashes := map[[32]byte]bool{}
++		for _, level := range candidateLevels {
++			atlas, report, err := adaptiveAtlas(context.Background(), "Oo0Il1", mode, level, 42)
++			if err != nil || report.Attempts < 1 || report.Attempts > 4 {
++				t.Fatalf("%s/%s: %v %+v", mode, level, err, report)
++			}
++			sum := sha256.Sum256(atlas.Pix)
++			if hashes[sum] {
++				t.Fatal("adjacent profiles are visually identical")
++			}
++			hashes[sum] = true
++			for i, c := range fogAlphabet {
++				answer := []byte("Aa0bZ9")
++				answer[3] = byte(c)
++				if _, _, err := adaptiveAtlas(context.Background(), string(answer), mode, level, uint64(i+91)); err != nil {
++					t.Fatalf("char %c %s/%s: %v", c, mode, level, err)
++				}
++			}
++		}
++	}
++	ctx, cancel := context.WithCancel(context.Background())
++	cancel()
++	if _, _, err := adaptiveAtlas(ctx, "Aa0bZ9", "adaptive", "hell", 1); err == nil {
++		t.Fatal("cancel ignored")
++	}
++}
++
++func TestR030BudgetsCancellationAndPolicyRace(t *testing.T) {
++	e := testEngine(t)
++	ctx := context.Background()
++	release, err := e.acquireRender(ctx, "one")
++	if err != nil {
++		t.Fatal(err)
++	}
++	if _, err = e.acquireRender(ctx, "one"); err == nil {
++		t.Fatal("same-site concurrent renderer")
++	}
++	release2, err := e.acquireRender(ctx, "two")
++	if err != nil {
++		t.Fatal(err)
++	}
++	if _, err = e.acquireRender(ctx, "three"); err == nil {
++		t.Fatal("global slots")
++	}
++	release2()
++	release()
++	c, cancel := context.WithCancel(ctx)
++	cancel()
++	if _, err = e.acquireRender(c, "one"); err == nil {
++		t.Fatal("cancelled permit")
++	}
++	if len(e.renderSlots) != 0 {
++		t.Fatal("permit leaked")
++	}
++	for range 79 {
++		r, err := e.acquireRender(ctx, "one")
++		if err != nil {
++			t.Fatal(err)
++		}
++		r()
++	}
++	if _, err = e.acquireRender(ctx, "one"); err == nil {
++		t.Fatal("rate budget")
++	}
++	if err = e.configureVisualModes(adaptiveModes); err != nil {
++		t.Fatal(err)
++	}
++	site := siteConfig{ID: "test", Digest: base64.RawURLEncoding.EncodeToString(e.digest("secret", "test-secret")), Origins: []string{"https://test.example"}, VisualModes: adaptiveModes}
++	if err = e.syncSites([]siteConfig{site}); err != nil {
++		t.Fatal(err)
++	}
++	e.generateQuestion = func(k, l, m string) (generated, error) {
++		g, err := generateVisualQuestion(k, l, m)
++		site.VisualModes = nil
++		if e.syncSites([]siteConfig{site}) != nil {
++			t.Fatal("policy change")
++		}
++		return g, err
++	}
++	if _, err = e.issueVisualReplacing(ctx, "test", "https://test.example", "classic", "text-recognition", "visual", "", "adaptive"); err == nil {
++		t.Fatal("issuance after policy revocation during render")
++	}
++}
++
++func TestR030MetadataRestartAndLegacyRows(t *testing.T) {
++	e := testEngine(t)
++	ctx := context.Background()
++	// Dropping only the new side table models an old schema without changing its ledger.
++	q, err := e.issue(ctx, "test", "https://test.example", "easy", "entry", "visual")
++	if err != nil {
++		t.Fatal(err)
++	}
++	if _, err := e.db.Exec("DROP TABLE challenge_renders"); err != nil {
++		t.Fatal(err)
++	}
++	path := e.path
++	key := append([]byte(nil), e.master...)
++	if filepath.Base(path) == "" {
++		t.Fatal("test path")
++	}
++	second, err := openEngine(path, key)
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer second.db.Close()
++	c, _ := second.parse(q.Token, "challenge")
++	var n int
++	if err = second.db.QueryRow("SELECT COUNT(*) FROM challenge_renders WHERE challenge_id=?", c.ID).Scan(&n); err != nil || n != 0 {
++		t.Fatal("legacy rows incorrectly assigned version", err)
++	}
++	r, err := second.redeem(ctx, q.Token, "https://test.example", proof(q.Pow), "continue")
++	if err != nil {
++		t.Fatal("legacy redeem", err)
++	}
++	if _, err = second.verify(ctx, "test-secret", r.Token); err != nil {
++		t.Fatal(err)
++	}
++}
++
++func TestR030GuardRejectsDamage(t *testing.T) {
++	scene, err := planAdaptive("Oo0Il1", "adaptive", "standard", 71)
++	if err != nil {
++		t.Fatal(err)
++	}
++	frame := renderAdaptiveFrame(scene, 0)
++	if reason := validateAdaptive(frame); reason != "" {
++		t.Fatal(reason)
++	}
++	for _, damage := range []string{"critical", "contrast", "order", "clip", "display"} {
++		f := renderAdaptiveFrame(scene, 0)
++		switch damage {
++		case "critical":
++			for i := range f.layers[0].critical {
++				if f.layers[0].critical[i] {
++					f.layers[0].ink[i] = 0
++				}
++			}
++		case "contrast":
++			for p, a := range f.layers[0].ink {
++				if a > 0 {
++					f.image.Pix[p] = f.background[p]
++				}
++			}
++		case "order":
++			f.layers[0], f.layers[5] = f.layers[5], f.layers[0]
++		case "clip":
++			f.layers[0].bounds = image.Rect(0, 0, 20, 40)
++		case "display":
++			f.layers[0].ink = make([]uint8, candidatePixels)
++		}
++		if validateAdaptive(f) == "" {
++			t.Fatal("accepted " + damage)
++		}
++	}
++}
++
++func TestR030MaximumEnvelope(t *testing.T) {
++	for _, answer := range []string{"WWWWa0", "MmWw09", "Il1Oo0"} {
++		for seed := uint64(0); seed < 64; seed++ {
++			scene, err := planAdaptive(answer, "adaptive", "hell", seed)
++			if err != nil {
++				t.Fatal(err)
++			}
++			for frame := 0; frame < 12; frame++ {
++				if reason := validateAdaptive(renderAdaptiveFrame(scene, float64(frame)*.523598775598)); reason != "" {
++					t.Fatalf("bounded envelope seed=%d frame=%d: %s", seed, frame, reason)
++				}
++			}
++		}
++	}
++}
++
++func TestR030LiveVersionAndLifecycle(t *testing.T) {
++	e := testEngine(t)
++	all := append(append([]string{}, candidateModes...), adaptiveModes...)
++	if err := e.configureVisualModes(all); err != nil {
++		t.Fatal(err)
++	}
++	site := siteConfig{ID: "test", Digest: base64.RawURLEncoding.EncodeToString(e.digest("secret", "test-secret")), Origins: []string{"https://test.example"}, VisualModes: adaptiveModes}
++	if err := e.syncSites([]siteConfig{site}); err != nil {
++		t.Fatal(err)
++	}
++	ctx := context.Background()
++	var answer string
++	e.generateQuestion = func(k, l, m string) (generated, error) {
++		g, err := generateVisualQuestion(k, l, m)
++		answer = g.answer
++		return g, err
++	}
++	for _, mode := range adaptiveModes {
++		for _, level := range candidateLevels {
++			q, err := e.issueVisualReplacing(ctx, "test", "https://test.example", level, "text-recognition", "visual", "", mode)
++			if err != nil {
++				t.Fatal(mode, level, err)
++			}
++			if q.RendererVersion != adaptiveVersion || q.RenderMode != mode {
++				t.Fatal("missing renderer identity")
++			}
++			raw, _ := base64.StdEncoding.DecodeString(q.Image)
++			im, err := png.Decode(bytes.NewReader(raw))
++			if err != nil || len(raw) > 65536 {
++				t.Fatal("asset", err)
++			}
++			expected := image.Rect(0, 0, 264, 96)
++			if mode == "adaptive" {
++				expected = image.Rect(0, 0, 1056, 288)
++			}
++			if im.Bounds() != expected {
++				t.Fatal("presentation geometry")
++			}
++			c, _ := e.parse(q.Token, "challenge")
++			var version, actual, profile string
++			if err = e.db.QueryRow("SELECT renderer_version,render_mode,profile FROM challenge_renders WHERE challenge_id=?", c.ID).Scan(&version, &actual, &profile); err != nil || version != adaptiveVersion || actual != mode || profile != level {
++				t.Fatal("durable identity", err)
++			}
++			public, _ := json.Marshal(q)
++			if bytes.Contains(public, []byte(answer)) || bytes.Contains(public, []byte("seed")) {
++				t.Fatal("private exposure")
++			}
++			r, err := e.redeem(ctx, q.Token, "https://test.example", proof(q.Pow), answer)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if v, err := e.verify(ctx, "test-secret", r.Token); err != nil || !v.Success {
++				t.Fatal(err)
++			}
++			if _, err = e.redeem(ctx, q.Token, "https://test.example", proof(q.Pow), answer); err == nil {
++				t.Fatal("replay")
++			}
++		}
++	}
++	snap := e.renderSnapshot()
++	raw, _ := json.Marshal(snap)
++	if strings.Contains(string(raw), "test.example") || bytes.Contains(raw, []byte(answer)) {
++		t.Fatal("telemetry private material")
++	}
++	if len(snap.Groups) < 10 {
++		t.Fatal("missing bounded telemetry")
++	}
++}
+diff --git a/adaptive_visual.go b/adaptive_visual.go
+new file mode 100644
+index 0000000..c7d1d64
+--- /dev/null
++++ b/adaptive_visual.go
+@@ -0,0 +1,338 @@
++package main
++
++import (
++	"context"
++	"errors"
++	"image"
++	"image/color"
++	"math"
++	"math/rand/v2"
++	"strings"
++)
++
++const adaptiveVersion = "r030.2"
++
++var adaptiveModes = []string{"adaptive", "adaptive-negative"}
++
++// These are visual profiles, not measured human difficulty or security levels.
++type adaptiveProfile struct{ tilt, warp, baseline, gap, motion float64 }
++
++var adaptiveProfiles = map[string]adaptiveProfile{
++	"classic":  {.025, .25, 1.2, 12, .30},
++	"easy":     {.045, .55, 1.8, 11, .45},
++	"standard": {.070, .85, 2.4, 10, .60},
++	"enhanced": {.095, 1.15, 3.0, 9, .75},
++	"hell":     {.120, 1.45, 3.6, 8, .90},
++}
++
++type adaptiveGlyph struct {
++	mask                             fogMask
++	bounds                           image.Rectangle
++	char                             byte
++	x, baseline, sx, sy, tilt, phase float64
++}
++type adaptiveScene struct {
++	glyphs  [6]adaptiveGlyph
++	profile adaptiveProfile
++	mode    string
++	phase   float64
++}
++type adaptiveLayer struct {
++	ink      []uint8
++	critical []bool
++	bounds   image.Rectangle
++}
++type adaptiveFrame struct {
++	image      *image.Paletted
++	background []uint8
++	layers     [6]adaptiveLayer
++}
++type renderReport struct {
++	Attempts int            `json:"attempts"`
++	Reasons  map[string]int `json:"reasons"`
++}
++
++var adaptivePalette = color.Palette{
++	color.RGBA{241, 247, 252, 255}, color.RGBA{229, 240, 248, 255}, color.RGBA{214, 232, 243, 255},
++	color.RGBA{193, 219, 235, 255}, color.RGBA{167, 201, 222, 255}, color.RGBA{137, 180, 207, 255},
++	color.RGBA{104, 154, 185, 255}, color.RGBA{73, 128, 164, 255}, color.RGBA{45, 100, 140, 255},
++	color.RGBA{24, 75, 115, 255}, color.RGBA{20, 61, 94, 255}, color.RGBA{18, 47, 73, 255},
++	color.RGBA{15, 38, 60, 255}, color.RGBA{58, 111, 134, 255}, color.RGBA{112, 170, 188, 255}, color.RGBA{251, 253, 255, 255},
++}
++
++func planAdaptive(answer, mode, level string, seed uint64) (adaptiveScene, error) {
++	s := adaptiveScene{mode: mode}
++	p, ok := adaptiveProfiles[level]
++	if !ok || !validTextAnswer(answer) || (mode != "adaptive" && mode != "adaptive-negative") {
++		return s, errRejected
++	}
++	s.profile = p
++	pool, err := fogMaskPool()
++	if err != nil {
++		return s, err
++	}
++	rng := rand.New(rand.NewPCG(seed, seed^0x30adab71))
++	signed := func() float64 { return rng.Float64()*2 - 1 }
++	s.phase = rng.Float64() * 2 * math.Pi
++	var widths [6]float64
++	var gaps [5]float64
++	total := 0.
++	for i, c := range answer {
++		style := rng.IntN(2)
++		if ambiguousFogChar(byte(c)) {
++			style = 0
++		}
++		mask := pool[strings.IndexRune(fogAlphabet, c)][style]
++		b := image.Rectangle{}
++		found := false
++		for y := 0; y < mask.sharp.Rect.Dy(); y++ {
++			for x := 0; x < mask.sharp.Rect.Dx(); x++ {
++				if mask.sharp.AlphaAt(x, y).A > 30 {
++					if !found {
++						b = image.Rect(x, y, x+1, y+1)
++						found = true
++					} else {
++						b = b.Union(image.Rect(x, y, x+1, y+1))
++					}
++				}
++			}
++		}
++		scale := .96 + .035*signed()
++		g := adaptiveGlyph{mask: mask, bounds: b, char: byte(c), sx: scale * (.95 + .045*signed()), sy: scale,
++			baseline: 65 + p.baseline*(.65*math.Sin(float64(i)*.9+s.phase)+.35*signed()), tilt: p.tilt * signed(), phase: rng.Float64() * 2 * math.Pi}
++		if mode == "adaptive-negative" {
++			g.baseline = 65 + p.baseline*math.Cos(float64(i)*.65+s.phase)
++			g.tilt *= .7
++		}
++		g.sx = min(g.sx, 38/float64(b.Dx()))
++		reach := math.Max(math.Abs(float64(b.Min.Y)-mask.baseline), math.Abs(float64(b.Max.Y)-mask.baseline)) * g.sy
++		envelope := math.Abs(g.tilt)*reach*g.sx + p.warp*g.sx + 1
++		if mode == "adaptive" {
++			envelope += p.motion*.65 + .018*reach*g.sx
++		}
++		s.glyphs[i] = g
++		widths[i] = float64(b.Dx())*g.sx + 2*envelope
++		total += widths[i]
++		if i < 5 {
++			gaps[i] = p.gap + 3*rng.Float64()
++			total += gaps[i]
++		}
++	}
++	// Fit the measured ink, without normalizing every character to one cell.
++	fit := min(1., 238/total)
++	x := (264 - total*fit) / 2
++	for i := range s.glyphs {
++		g := &s.glyphs[i]
++		g.sx *= fit
++		g.sy *= fit
++		g.x = x + widths[i]*fit/2
++		x += widths[i] * fit
++		if i < 5 {
++			x += gaps[i] * fit
++		}
++	}
++	return s, nil
++}
++
++func renderAdaptiveFrame(s adaptiveScene, phase float64) adaptiveFrame {
++	f := adaptiveFrame{image: image.NewPaletted(image.Rect(0, 0, 264, 96), adaptivePalette), background: make([]uint8, candidatePixels)}
++	for y := 0; y < 96; y++ {
++		for x := 0; x < 264; x++ {
++			p := y*264 + x
++			t := float64(x)
++			ribbon := 47 + 17*math.Sin(t/80+s.phase)
++			bg := uint8(0)
++			if math.Abs(float64(y)-ribbon) < 18 {
++				bg = 1
++			}
++			if math.Abs(float64(y)-ribbon-2*math.Sin(phase+t/65)) < .8 {
++				bg = 3
++			}
++			if s.mode == "adaptive-negative" && y > 10 && y < 86 && x > 7 && x < 257 {
++				field := math.Sin(t/64+s.phase) + .46*math.Sin(float64(y)/28+t/110)
++				if field > .10 {
++					bg = 11
++				}
++			}
++			f.background[p] = bg
++			f.image.Pix[p] = bg
++		}
++	}
++	for i, g := range s.glyphs {
++		layer := adaptiveLayer{ink: make([]uint8, candidatePixels), critical: make([]bool, candidatePixels)}
++		cx := g.x
++		baseline := g.baseline
++		tilt := g.tilt
++		if s.mode == "adaptive" {
++			cx += s.profile.motion * .65 * math.Sin(phase+g.phase)
++			baseline += s.profile.motion * math.Sin(phase+g.phase)
++			tilt += .018 * math.Sin(phase+g.phase)
++		}
++		left, right := max(0, int(cx)-31), min(264, int(cx)+32)
++		found := false
++		for y := 8; y < 89; y++ {
++			for x := left; x < right; x++ {
++				yy := (float64(y)-baseline)/g.sy + g.mask.baseline
++				xx := (float64(x)-cx)/g.sx + float64(g.bounds.Min.X+g.bounds.Max.X)/2 + (float64(y)-baseline)*tilt
++				xx += s.profile.warp * math.Sin((yy-g.mask.baseline)/13+g.phase+phase*.35)
++				alpha := sampleFogAlpha(g.mask.sharp, xx, yy)
++				if alpha < .04 {
++					continue
++				}
++				p := y*264 + x
++				layer.ink[p] = uint8(math.Round(alpha * 255))
++				nx := (xx - float64(g.bounds.Min.X)) / float64(g.bounds.Dx())
++				ny := (yy - float64(g.bounds.Min.Y)) / float64(g.bounds.Dy())
++				layer.critical[p] = alpha > .60 && protectedFogFeature(g.char, nx, ny)
++				if alpha > .25 {
++					if !found {
++						layer.bounds = image.Rect(x, y, x+1, y+1)
++						found = true
++					} else {
++						layer.bounds = layer.bounds.Union(image.Rect(x, y, x+1, y+1))
++					}
++				}
++				ink := uint8(11)
++				if s.mode == "adaptive-negative" && f.background[p] == 11 {
++					ink = 0
++				}
++				if s.mode == "adaptive" && math.Abs(float64(y)-(47+17*math.Sin(float64(x)/80+s.phase)+2*math.Sin(phase+float64(x)/65))) < 1.0 {
++					ink = 9
++				}
++				bg := adaptivePalette[f.background[p]].(color.RGBA)
++				fg := adaptivePalette[ink].(color.RGBA)
++				f.image.Pix[p] = uint8(adaptivePalette.Index(candidateBlend(bg, fg, alpha)))
++			}
++		}
++		f.layers[i] = layer
++	}
++	return f
++}
++
++func adaptiveContrast(a, b color.Color) float64 {
++	luminance := func(c color.Color) float64 {
++		r, g, b, _ := c.RGBA()
++		linear := func(v uint32) float64 {
++			x := float64(v) / 65535
++			if x <= .04045 {
++				return x / 12.92
++			}
++			return math.Pow((x+.055)/1.055, 2.4)
++		}
++		return .2126*linear(r) + .7152*linear(g) + .0722*linear(b)
++	}
++	x, y := luminance(a), luminance(b)
++	return (max(x, y) + .05) / (min(x, y) + .05)
++}
++
++var adaptiveContrastTable = func() [16][16]float64 {
++	var out [16][16]float64
++	for i := range out {
++		for j := range out[i] {
++			out[i][j] = adaptiveContrast(adaptivePalette[i], adaptivePalette[j])
++		}
++	}
++	return out
++}()
++
++func validateAdaptive(f adaptiveFrame) string {
++	if f.image == nil || f.image.Bounds() != image.Rect(0, 0, 264, 96) || len(f.background) != candidatePixels {
++		return "geometry"
++	}
++	previous := 0
++	for _, l := range f.layers {
++		if len(l.ink) != candidatePixels || len(l.critical) != candidatePixels {
++			return "missing-glyph"
++		}
++		if l.bounds.Min.X < 5 || l.bounds.Max.X > 259 || l.bounds.Min.Y < 6 || l.bounds.Max.Y > 90 {
++			return "clipping"
++		}
++		if l.bounds.Min.X < previous+2 {
++			return "reading-order"
++		}
++		previous = l.bounds.Max.X
++		n, visible, critical, kept := 0, 0, 0, 0
++		// Use the actual quantized pixel, including any later composition.
++		for p, a := range l.ink {
++			if l.critical[p] {
++				critical++
++				if a > 140 {
++					kept++
++				}
++			}
++			if a < 180 {
++				continue
++			}
++			n++
++			if adaptiveContrastTable[f.image.Pix[p]][f.background[p]] >= 4.5 {
++				visible++
++			}
++		}
++		if n < 90 {
++			return "support"
++		}
++		if critical < 3 || kept*100 < critical*98 {
++			return "critical-structure"
++		}
++		if visible*100 < n*88 {
++			return "contrast"
++		}
++		// Independent display sampling at 220 CSS pixels wide, including thin stems.
++		support := 0
++		for y := 0; y < 80; y++ {
++			for x := 0; x < 220; x++ {
++				p := min(95, y*96/80)*264 + min(263, x*264/220)
++				if l.ink[p] >= 128 {
++					support++
++				}
++			}
++		}
++		if support < 55 || l.bounds.Dy() < 19 || l.bounds.Dx() < 5 || l.bounds.Dx() > 43 {
++			return "display-support"
++		}
++	}
++	return ""
++}
++
++func adaptiveAtlas(ctx context.Context, answer, mode, level string, seed uint64) (*image.Paletted, renderReport, error) {
++	report := renderReport{Reasons: map[string]int{}}
++	frames := 12
++	if mode == "adaptive-negative" {
++		frames = 1
++	}
++	for attempt := 0; attempt < 4; attempt++ {
++		if err := ctx.Err(); err != nil {
++			return nil, report, err
++		}
++		report.Attempts++
++		s, err := planAdaptive(answer, mode, level, seed+uint64(attempt)*0x9e3779b97f4a7c15)
++		if err != nil {
++			return nil, report, err
++		}
++		w, h := 264, 96
++		if frames == 12 {
++			w, h = 1056, 288
++		}
++		atlas := image.NewPaletted(image.Rect(0, 0, w, h), adaptivePalette)
++		reason := ""
++		for frame := 0; frame < frames; frame++ {
++			if err := ctx.Err(); err != nil {
++				return nil, report, err
++			}
++			f := renderAdaptiveFrame(s, float64(frame)*2*math.Pi/12)
++			reason = validateAdaptive(f)
++			if reason != "" {
++				break
++			}
++			ox, oy := frame%4*264, frame/4*96
++			for y := 0; y < 96; y++ {
++				copy(atlas.Pix[(oy+y)*atlas.Stride+ox:], f.image.Pix[y*264:(y+1)*264])
++			}
++		}
++		if reason == "" {
++			return atlas, report, nil
++		}
++		report.Reasons[reason]++
++	}
++	return nil, report, errors.New("visual quality rejected")
++}
+diff --git a/docs/API-INTEGRATION.md b/docs/API-INTEGRATION.md
+index d858bd5..2048318 100644
+--- a/docs/API-INTEGRATION.md
++++ b/docs/API-INTEGRATION.md
+@@ -129,3 +129,14 @@ const hold = EpoCHA.mountHold("#verification", {
+ 新签发的题面带有 `case_sensitive:true`。用户按从左到右输入六位 ASCII 字符，保留大小写。每题包含大写、小写和数字。接入方保留原始字符提交，输入框应关闭自动大写。旧签发题沿用各自的大小写规则，原有挑战和响应仍只可各消费一次。刷新时可以附上原来的 `replace_challenge`，服务端在签发新题的同一事务内撤销旧题。
+ 
+ `classic`、`easy`、`standard`、`enhanced`、`hell` 分别为原版简单、普通、增强、高难度、地狱。演示入口选中增强。新档位 `classic` 与 `hell` 仅可用于 `letters-veil`，可在站点 `levels` 中启用，也可通过 `/api/catalog` 的 `letters_veil_levels` 查询。[雾纹字母 R024 公网预览](https://8505-agrddwzirdph7xgmckzvdett74.instabox.tech/play/letters-veil)
++## R030 实验候选与版本身份
++
++R029 的 `render_mode` 与 SDK `renderMode` 仍可用。全局与站点两层明确允许后，可选 `adaptive`（真实12帧）
++及 `adaptive-negative`（静态），两者均为 `experimental-visual`。默认配置不启用实验候选。
++挑战的公开 `renderer_version` 用于识别实际链路，R030 当前为 `r030.2`；五档 ID 保留，仅代表未标定的视觉配置。
++新签发挑战在附表保存版本身份；旧行没有该身份时保持未知，不自动赋予新版本。刷新、兑换、业务核验保持原接口。
++公开模式/档位不能绕过站点策略。生成后在同一签发事务内再次验证策略，撤销中的挑战不会在生成结束后重新获得资格。
++
++R030 部署显式提供 `/research` 的公开样本和评估、`/research/blind` 的独立匿名静帧阅读测试；
++`-research-dir` 默认关闭，不能指向含私有材料的数据集根。该目录不包含凭据、真值或私有生成参数。
++非视觉等价通道仍未完成，五档不代表业务安全等级。
+diff --git a/docs/CONTINUITY.md b/docs/CONTINUITY.md
+index 2b31e44..d82d564 100644
+--- a/docs/CONTINUITY.md
++++ b/docs/CONTINUITY.md
+@@ -1,18 +1,19 @@
+ # EpoCHA 开发接续
+ 
+-2026-12-07，R029。先读本文件、AGENTS.md、DECISIONS R029 和 R029-INTEGRATION.md。
++2026-12-07，R030。先读本文件、AGENTS.md、DECISIONS R030 与 R030-DELIVERY.md。历史 R029 收据完整保留。
+ 
+ ## 源码关系
+ 
+ | 用途 | 分支 / 提交 | 处理方式 |
+ |---|---|---|
+-| 本轮产品接续 | `codex/r029-interactive-integration`，基线 `080a83d78d29823d5934853336223d17c61db5be` | 后续产品修改从此分支检查并接续 |
++| 本轮产品接续 | `codex/r030-adaptive-visual`，基线 `dafa203dc08d583cdfe9a87c6bc7c72e8bbf6134` | 从 R029 的真实远端 HEAD 接续 |
++| R029 完整产品 | `codex/r029-interactive-integration` / `dafa203`；运行代码 `b86efd1` | 8510 保留，不替换 |
+ | 独立视觉实验 | `codex/visual-language-exploration`，`080a83d78d29823d5934853336223d17c61db5be` | 固定实验、报告和源码收据完整保留 |
+ | R027 完整产品 | `7bc9c3d4f17182a0672c75bba0d16dfc315106fe` | 8508 当前实例使用此轮源码，不替换 |
+-| 重启历史分支 | `codex/foundation-20261129` | 本地为 R027，远端目前仍为 `0aba9d6`；不能假设远端分支名已指向 R027 |
++| 重启历史分支 | `codex/foundation-20261129` | 2026-12-07 回读远端已为 R027 `7bc9c3d`；R029 所记远端落后状态已过时 |
+ | 旧工程 | `origin/main`（检查时 `73f0bfd`） | 与 R029 无共同 Git 祖先；不强合并、不改默认分支 |
+ 
+-本地产品工作区 `C:/Users/Smart Kevin/.codex/worktrees/r029/epocha`。
++本轮产品工作区 `C:/Users/Smart Kevin/.codex/worktrees/r030/epocha`。R029 工作区保持干净且保留。
+ 外层 `D:/Users/Smart Kevin/OneDrive/Desktop/epocha` 的未提交改动没有迁移或覆盖。
+ 内层 restart/20261129 和 visual-language worktree 同样保留。
+ 
+@@ -25,9 +26,9 @@ git status --short --branch
+ git remote -v
+ git worktree list
+ git fetch origin
+-git log --oneline -10 origin/codex/r029-interactive-integration
+-git switch codex/r029-interactive-integration
+-git merge --ff-only origin/codex/r029-interactive-integration
++git log --oneline -10 origin/codex/r030-adaptive-visual
++git switch codex/r030-adaptive-visual
++git merge --ff-only origin/codex/r030-adaptive-visual
+ ```
+ 
+ 若远端有后续提交，核对差异再接续；发生分叉保留双方历史，不强推、硬重置或改写共享历史。
+@@ -36,7 +37,7 @@ git merge --ff-only origin/codex/r029-interactive-integration
+ 从 Windows 打包给 Linux 时使用 Git 原始字节，避免 autocrlf 改写冻结文件和 shell：
+ 
+ ```sh
+-git -c core.autocrlf=false archive --format=tar.gz -o r029-source.tar.gz HEAD
++git -c core.autocrlf=false archive --format=tar.gz -o r030-source.tar.gz HEAD
+ ```
+ 
+ 不要把 Windows 工作区的 CRLF 文件直接作为 Linux 冻结验收来源；先用 Git Blob 对账。
+@@ -47,7 +48,7 @@ git -c core.autocrlf=false archive --format=tar.gz -o r029-source.tar.gz HEAD
+ ```sh
+ export PATH=/data/home/.cache/epocha-go1.27.3/go1.27.3/bin:$PATH
+ export GOTOOLCHAIN=local GOPROXY=off GOFLAGS=-mod=vendor TMPDIR=/var/tmp
+-bash docs/r029-check.sh /absolute/new/r029-evidence
++bash docs/r030-check.sh /absolute/new/r030-evidence
+ ```
+ 
+ `r029-check.sh` 记录每条命令退出码，检查普通编译、完整单测、race、真实浏览器和实验像素对账。
+@@ -57,6 +58,11 @@ overlay 仅用于把冻结 R028 算法映射进对账测试，公测服务正常
+ 
+ ## 公测与证据
+ 
+-当前部署、实际提交/产物身份、Linux 日志与已知限制统一登记在 [R029-INTEGRATION](R029-INTEGRATION.md)。
+-8508（R027）和 8509（R028）为独立实例，不能停止、覆盖或复用其数据库、配置、日志和凭据。
++当前 R030 部署、源码与产物身份、Linux 日志及限制登记在 [R030-DELIVERY](R030-DELIVERY.md)。
++Linux 根为 `/data/home/epocha-r030-20261207`，独立8511；`runtime` 内含私密配置/库，禁止入 Git 或放进 research。
++8508（R027）、8509（R028）和8510（R029）为独立实例，不能停止、覆盖或复用其数据库、配置、日志和凭据。
++`holdout-v2/public` 为 r030.2 的公开研究资料，`private` 永不发布。初轮 `holdout`、`development` 与稳定性 FAIL 仅属 r030.1。
++新链五档未标定；动态候选被现有机器较容易识别，负空间零命中不构成通用安全结论。
++`challenge_renders` 只存非敏感身份。回滚切旧二进制并保留附表，不回滚旧数据库快照；旧行身份未知。
++聚合日志每分钟输出并在重启后清零；旧链 Attempts=1 仅表示已知下界，新链记录实际尝试数。
+ 后续长期产品主线迁移或更改 GitHub 默认分支需另行授权。
+diff --git a/docs/DECISIONS.md b/docs/DECISIONS.md
+index 9858a17..ee5f020 100644
+--- a/docs/DECISIONS.md
++++ b/docs/DECISIONS.md
+@@ -264,3 +264,27 @@ R027 同答案逐档配对作为对照；随机性只用 crypto/rand，私有真
+ 同一会话不重复同答案配对题。真人本轮NOT_RUN，不中断其余开发。用户随后明确授权在指定Linux主机构建官方
+ Ubuntu/Tesseract/eng开发镜像；识别时断网，只读挂公开PNG，1CPU/512MiB限额。固定PSM7/13逐配置报告，
+ 不合并“任一个猜中”，不因低命中改变准入结论。实际版本、模型SHA-256、时间和内存随实验报告。
++## R030 · 2026-12-07 · 独立视觉布局与可审计实验候选
++
++接续远端 R029 `dafa203dc08d583cdfe9a87c6bc7c72e8bbf6134`，不改 main，不改历史七模式算法、第一题和第二题冻结文件。
++新增 `adaptive` 冷蓝动态字形和 `adaptive-negative` 曲面正负空间静态候选。采用已批准字体，按实际墨迹宽度分配字距，
++保留自然大小写高度、上下伸部及区别性笔画；不做整体模糊、擦除或秘密替换字符集。动态沿用 12 帧/264×96/64KiB，
++静态沿用单帧协议。五个 API ID 保留，浮点视觉配置各自不同，未进行真人难度标定，也不映射业务风险或安全等级。
++
++新链有界重试，同模式失败返回错误；逐帧检查留白、字序、间隙、形变、原核心与关键结构可见性，以及 220px 显示宽度的
++采样支撑。几何与对比守卫不是人类辨识认证。0/O/o、1/I/l、2/Z、5/S、8/B 和大小写另导出离线审查表。
++
++新增仅内部可读的 `challenge_renders` 附表（挑战 FK/CASCADE），与挑战同事务写入模式/渲染器版本/视觉配置、
++重试次数、耗时与字节数；不存答案、种子、几何或 verifier。旧库增表兼容，旧行视为 legacy unknown，禁止反推 R027。
++回滚只切回旧二进制、保持附表，不删表、不恢复旧快照；旧程序忽略附表。实验凭证策略不变。
++进程内固定维度统计拒绝原因、生成与验证结果；站点渲染预算与全局并发槽有硬上限，取消/超时失败关闭。
++审计红测复现了生成期间撤销站点视觉策略后仍可签发的竞争窗口；签发事务中重新核对启停、Origin、题型、档位和模式。
++每分钟输出一次不含站点、地址或挑战身份的聚合统计；进程计数重启清零，附表身份保持至挑战清理。
++首轮1,000题稳定性实测有1题在hell档四次布局均被阅读顺序守卫拒绝。保留原始FAIL；不降守卫，
++改为布局前预留倾斜、弯曲与动画的几何包络。渲染器升为r030.2，重建独立开发/留出集，旧批结果不冒充新版本。
++独立125%缩放红测确认原弹窗按layout viewport定位，超出实际visual viewport。只为text-recognition宿主加
++可见视口同步与专用CSS，关闭/销毁清理监听；不改变entry和hold的布局或题面。缩放在导航后设置且断言实际scale。
++
++先红测后实现。完整检查、实际 PNG、浏览器终态与过渡帧、机器开发集/留出集均在指定 Linux 执行。
++沿用已授权隔离 Tesseract 镜像，不下载模型或新增依赖。完整图集属于攻击者可见的公开题面，评估不能只假设首帧。
++真人、低视力参与者、读屏与真机缺记录时保持 NOT_RUN；新候选只以 experimental-visual 发布。
+diff --git a/docs/DESIGN.md b/docs/DESIGN.md
+index e247fc8..bdea474 100644
+--- a/docs/DESIGN.md
++++ b/docs/DESIGN.md
+@@ -87,3 +87,5 @@
+ 仅地狱档采用 2.2 链，其余档与六位大小写字母数字契约沿用 R026。
+ 技术设计、视觉扰动预算、A–G 对照及限制见 DECISIONS R027；实测结果见 FOG-LETTERS-2.2.md。
+ 几何检查通过不代表人类可读性、OCR/AI 效果或 production_ready 通过。
++> R030 · 独立冷蓝字形布局、动态/正负空间候选、逐帧显示质量守卫与内部有限观测。见 DECISIONS R030。
++> 五档仅为未标定的视觉配置，真人与通用抗识别效果分别验收；完整产品及历史入口保留。
+diff --git a/docs/QUESTION-UI.md b/docs/QUESTION-UI.md
+index 650f88b..af8d448 100644
+--- a/docs/QUESTION-UI.md
++++ b/docs/QUESTION-UI.md
+@@ -178,3 +178,11 @@ OCR 最佳帧平均编辑距离，地狱档 2.80，R023 高难度 4.50。这个
+ 显示短名更新为「二维扰字」，说明二维字形形变与笔画分割干扰。仅地狱档引入 2.2，
+ 其余难度、完整六位大小写字母数字契约和旧地址别名保持一致。完整原因分析、参数、预算、
+ 质量守卫、A–G 对照与未测项见 [Fog Letters 2.2](FOG-LETTERS-2.2.md)。
++## R030 二维扰字候选
++
++保留三种题型、正式弹窗、输入/刷新/暂停/减少动态偏好、服务端一次性核验与原位回勾。
++模式和五档视觉设置只在弹窗外的试玩设置区域。候选 `adaptive` 使用冷蓝实心骨架和缓慢连续动画；
++`adaptive-negative` 使用曲面图底反相，明确静态。原七模式完整保留，尚未选择最终视觉方案。
++
++截图工装先等待新文档、字体、图像、modal 实际打开、opacity=1、动画结束和四次布局稳定采样。
++过渡轨迹与终态分别保存。低视力/真人、真机、辅助技术及现代模型不得由几何或窄屏浏览器结果代替。
+diff --git a/docs/R030-DELIVERY.md b/docs/R030-DELIVERY.md
+new file mode 100644
+index 0000000..3a59aeb
+--- /dev/null
++++ b/docs/R030-DELIVERY.md
+@@ -0,0 +1,135 @@
++# R030 · Adaptive Visual Challenge
++
++2026-12-07。实验产品交付，渲染器 `r030.2`。基线 `dafa203dc08d583cdfe9a87c6bc7c72e8bbf6134`，
++分支 `codex/r030-adaptive-visual`。完整版本身份补充在 R030-SOURCE-RECEIPT.md。
++
++## 实际入口
++
++- [完整题库首页](https://8511-agrddwzirdph7xgmckzvdett74.instabox.tech/)
++- [简单确认](https://8511-agrddwzirdph7xgmckzvdett74.instabox.tech/play)
++- [变速长按](https://8511-agrddwzirdph7xgmckzvdett74.instabox.tech/play/hold)
++- [冷蓝流形实时新题与五档设置](https://8511-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition?render_mode=adaptive&level=standard)
++- [曲面正负空间实时新题与五档设置](https://8511-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition?render_mode=adaptive-negative&level=standard)
++- [同站 R027 动态基准](https://8511-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition?render_mode=r027&level=standard)
++- [同站 R029 负空间基准](https://8511-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition?render_mode=negative&level=standard)
++- [保留的 R027 8508](https://8508-agrddwzirdph7xgmckzvdett74.instabox.tech/) · [R028 8509](https://8509-agrddwzirdph7xgmckzvdett74.instabox.tech/) · [R029 8510](https://8510-agrddwzirdph7xgmckzvdett74.instabox.tech/)
++- [历史素材](https://8511-agrddwzirdph7xgmckzvdett74.instabox.tech/materials) · [品牌](https://8511-agrddwzirdph7xgmckzvdett74.instabox.tech/brand)
++- [新候选24张/组、统一尺寸与机器评估](https://8511-agrddwzirdph7xgmckzvdett74.instabox.tech/research)
++- [独立匿名盲测](https://8511-agrddwzirdph7xgmckzvdett74.instabox.tech/research/blind)
++
++这些链接依赖指定 Linux 实例持续运行，不代表永久托管或开机自启验收。三个公开题型、原 SDK/API、
++原七种视觉模式与历史实验文件全部保留。没有将研究首页替换为产品首页。
++
++## 独立审计结论
++
++| 发现 | 核查与处理 |
++|---|---|
++| 远端基线 | R029 HEAD 确为 dafa203，后两提交只补收据/清单；8510 原产物为 R029 收据中的69d1a3ec… |
++| foundation 远端 | 已为7bc9c3d；修正 CONTINUITY 中仍落后0aba9d6的过时描述 |
++| 本地状态 | 外层旧工程36e5276有大量未提交改动；保留。restart为R027，R029工作区干净；新建独立R030 worktree |
++| 六候选共用布局 | 真实源码确为两种字体、.86–.92缩放、40px中心距、约±1px中心与±1.5px基线；旧模式不改写 |
++| 档位粗化 | deconstructed 的level/2、contour的level/3、texture的level/2确实使部分视觉参数相邻档相同；不宣称旧五档已标定 |
++| R029一致性 | 360组只是移植一致性；本轮仍通过历史像素对账，但不将它写成视觉改善证据 |
++| 历史手机截图透字 | 实际看过negative/contour/r027截图；旧工装只等canvas ready。新工装等待modal打开、淡入结束及布局稳定，终态无透字；过渡和终态分存 |
++| 真实125%缩放 | 原脚本在导航前设置page scale，导航后重置，未实际覆盖缩放。独立红测观察modal超出288px可见宽；仅二维扰字使用visualViewport适配，实测scale1.25且边界完整 |
++| 观测缺口 | 原DTO模式没有持久版本身份；新增challenge_renders与固定维度进程聚合计数 |
++| 策略竞争 | 红测复现生成期间撤销站点模式后仍能签发；在签发事务内重新核对站点、Origin、类型、档位与模式 |
++
++## 实际实现
++
++两个新候选在 `adaptive_visual.go`，使用已有批准字体，按实际墨迹宽度、变换包络、独立字距和弧形基线布局。
++自然大小写高度、上下伸部及0/O/o、I/l/1等区别结构保留，没有缩小62字符集、改变六位或放弃精确大小写。
++画面采用冷蓝纸面、深蓝骨架及克制曲纹；负空间用整体曲面图底反转，不堆叠分段/纹理滤镜。
++没有新增字体、依赖、模型、系统安装或付费/外部AI调用。
++
++`adaptive` 是真正12帧PNG图集，五档逐帧哈希各有12个不同画面；可暂停、恢复、系统减少动态时停帧。
++`adaptive-negative` 明确静态。单帧264×96、图集1056×288和64KiB协议上限不变。
++每题最多4次同模式布局尝试，失败拒绝，不切到历史渲染器或降低质量阈值。
++首轮1,000题有1个hell生成失败，保留其FAIL记录；r030.2在排版前预留完整变换包络后重新测量。
++
++五档API ID不变。倾斜、弯曲、基线、字距与动幅均用明确浮点配置，逐档实测画面不同。
++这证明配置生效，不能证明真人难度或机器成本单调。试玩设置留在弹窗外，弹窗保留输入、刷新、加载/错误/过期及核验状态。
++
++## 质量与运行边界
++
++逐帧守卫检查留白、阅读次序、最小间隙、核心支撑、关键区域、最终量化像素对比度及220px宽显示采样。
++易混淆字串的统一尺寸审查表在研究页。它们是离线审查材料，不能替代真人大小写辨识、低视力或读屏验证。
++
++新附表与挑战同事务写入模式、版本、视觉配置、尝试数、耗时和PNG字节数；不存答案、种子或几何。
++旧库增表后原挑战可继续核验，旧行不虚构版本。回滚切旧二进制并保留附表，不删表、不回退数据库快照。
++运行日志每分钟只输出模式/档位聚合统计、生成/兑换/替换/过期、拒绝原因、耗时、字节、heap和goroutine；没有站点或个人标识。
++进程指标重启清零；旧渲染器尝试数1只是已知下界，新候选记录真实次数。过期统计在清理提交后计数。
++
++全局最多2个渲染槽、每站点1个并发生成，站点预算burst80、每秒补2，最多32个预算项；
++每站点未消费有效挑战最多128，全局挑战/响应各4096条。生成后取消/超时拒绝，策略复核失败不消费旧挑战。
++实验模式仍需两层显式白名单，生产默认关闭；此次独立试玩站点明确启用。PoW、HMAC、站点/Origin、精确大小写、一次性消费与凭证核验继续回归。
++
++## r030.2 实测
++
++指定 Debian13 / Linux6.18.60-instabox / amd64 / UID:GID1000:1000，Go1.27.3、Node22.23.3、Chromium154；
++锁定vendor离线使用。普通生产二进制CGO_ENABLED=0，race仅使用工具链要求的CGO_ENABLED=1。
++这次amd64公测不扩大正式arm64支持范围；4vCPU主机上的GOMAXPROCS=1测量不是1GB稳态生产容量认证。
++
++| 检查 | 结果与原始记录 |
++|---|---|
++| 全量Go单测/race/vet、格式、JS/Shell、Linux守卫、静态构建 | PASS，`r030-evidence/full-delivery/commands.tsv`，每项真实退出0；早前完整检查也保留 |
++| R028/R029历史像素/几何/守卫对账 | PASS，360组；原实验文件没有改写 |
++| 原三题与跨来源SDK | PASS，真实Linux浏览器及原SDK回归，含伪消息、reset/destroy、业务核验与重放拒绝 |
++| 全字符五档与极限包络 | PASS，62字符×2候选×5档，另有固定seed=18曾失败的回归及损坏负向测试 |
++| 新候选稳定性 | PASS，1,000/1,000，重试0、失败0；`r030-evidence/stability-v2.json` |
++| PNG资源 | 本批动态最大21,694B，静态最大2,365B；低于65,536B |
++| 生成耗时 | GOMAXPROCS=1本批p95：动态16.682–17.505ms，静态1.741–1.879ms；不是稳态SLA |
++| 真实动画 | PASS，五档各12个不同画面，暂停/恢复及减少动态实测 |
++| API资源及策略 | PASS，45组公网真实签发、来源/未知模式拒绝、研究私有路径404 |
++| 迁移与策略竞争 | PASS，旧行兼容、版本身份、取消、预算与生成期间撤销的负向测试 |
++| 退出包装层 | 非法flag直接二进制2、go run为1、make为2；`r030-evidence/exit-layers.tsv` |
++| 真人可读性、95%/8秒目标、低视力、读屏、真机 | NOT_RUN；0名参与者、0条真人结果 |
++| 现代神经OCR/多模态模型 | BLOCKED；本轮无获准的该类工具/模型 |
++
++公网Linux Chromium最终结果：**PASS**，45组模式/档位与6组显示场景，三题、连续换题、错答、
++暂停/恢复、减少动态、键盘取消与焦点恢复、真实新题正确作答→兑换→业务核验、研究页与匿名盲测入口均完成。
++真实125%缩放独立红/绿测保存；终态opacity全部为1，33条终态稳定采样，另存过渡轨迹。
++所有最终图已实际查看，未见弹窗内背景透字或控件裁切。公开表格最初缺tbody的实现/工装差异已修正并重跑。
++公网答题为agent读取可见题图，仅计功能验收，**不计真人样本**。
++结果在 `r030-evidence/browser-delivery/result.json`，最终截图在同目录；运行身份见源码收据。
++用户主观视觉需求验收仍待用户亲自评价。
++
++## 独立机器评估
++
++开发集每模式/档4题，留出集每模式/档12题，四种模式各60题，加24题清晰对照，共264题。
++原图PNG、严格大小写、PSM7/13预先固定；既有隔离Tesseract镜像不联网、只读挂公开PNG、1CPU/512MiB。
++私有真值不进容器。两动态模式的全部12帧均识别：共3,168次OCR调用；另有独立固定模板识别。
++多帧策略为有效整串多数投票，同票取最早帧，不用答案挑选预测。独立开发/留出集和初轮r030.1都保留在Linux根。
++
++| 链路 | 固定模板首帧 | Tesseract PSM7 首帧 / 全帧投票 | PSM13 首帧 / 全帧投票 |
++|---|---:|---:|---:|
++| R027本轮重生成 | 8/60 | 2/60 / 10/60 | 2/60 / 6/60 |
++| R029负空间本轮重生成 | 1/60 | 0/60 / 0/60 | 0/60 / 0/60 |
++| R030冷蓝动态 | 53/60 | 36/60 / 39/60 | 18/60 / 19/60 |
++| R030曲面正负空间 | 0/60 | 0/60 / 0/60 | 0/60 / 0/60 |
++| 清晰字体对照 | 24/24 | 17/24 | 12/24 |
++
++动态候选没有抗识别收益：模板命中88.3%，PSM7全帧投票65%。本轮不继续用噪声破坏可读性来追逐低分。
++负空间0/60仍不能推断通用安全性：Wilson95%上界约6%，工具/预处理有限；Tesseract清晰对照仅70.8%/50%，本身有盲点。
++负空间相对R029的机器收益未证实；保留它供用户比较构图及后续真人研究。
++逐档结果、整串置信区间、字符编辑错误率、大小写错误、工具失败、畸形输出、耗时与工具指纹在公开ocr-summary.json。
++全部工具失败和畸形输出留在分母，不能将旧R028结果冒充本轮。
++
++现代模型需要先确定独立离线识别器/运行时、固定权重与许可/哈希、下载来源和大小，并获得安装/下载授权；
++执行前还需固定CPU或GPU、RAM/显存、磁盘及每题时限，记录清晰对照能力。外部服务还需明确数据发送范围与费用授权。
++本轮未下载、安装或调用，不能给未选定模型编造资源数字。
++
++新匿名盲测入口每会话20题，隐藏模式/档位，随机顺序，只读静帧、首答或跳过，本地内存计时后由参与者导出。
++映射与真值只在private；自动化只检查入口与图片加载，不导出或计入真人记录。动态真人测试需另行组织。
++非视觉等价通道仍需独立任务、服务端等价核验、辅助技术与真实参与者验证，当前无伪装入口。
++
++## 修改与保留
++
++新增渲染/观测/研究服务及测试；修改engine签发事务与非敏感版本DTO、visual_modes接入、试玩设置和截图工装。
++`questions.go`只为generated添加内部渲染报告。共用hold.js/hold-host.css为文字题加独立可见视口适配，长按不使用该分支。
++第一题冻结九文件、hold.go/hold题面、旧字形/七模式实现、
++原实验目录、go.mod/go.sum、历史素材与旧服务均保留。Git差异无历史文件删除。
++外层旧工作区和全部既有worktree未重置、覆盖或删除。没有完成标签或production_ready提升。
++
++原始失败：早期字形对比/宽W边界、截图等待新导航/弹窗的时序、减少动态测试状态未重置、首批hell包络失败、
++研究表格tbody以及字节统计base64尾部填充修正均留日志。最终检查只计完整成功轮次。
+diff --git a/docs/r029-browser.mjs b/docs/r029-browser.mjs
+index 91fccc2..6610b2d 100644
+--- a/docs/r029-browser.mjs
++++ b/docs/r029-browser.mjs
+@@ -29,8 +29,23 @@ try {
+  const lookup=s=>`document.querySelector('iframe')?.contentDocument?.querySelector(${JSON.stringify(s)})`;
+  const exists=s=>evaluate('!!'+lookup(s));
+  const pixels=()=>evaluate(lookup('#sample')+"?.toDataURL()");
+- const shot=async name=>writeFile(join(out,name),Buffer.from((await call('Page.captureScreenshot',{format:'png'})).data,'base64'));
+- const nav=async path=>{await call('Page.navigate',{url:base+path});await until(path,()=>evaluate('document.readyState==="complete"'))};
++ const stability=[],transitions=[];
++ const stable=async(requireModal=false)=>{
++  await until('loaded, decoded, opaque modal',()=>evaluate(`(async()=>{
++   if(document.readyState!=='complete')return false;
++   await document.fonts.ready;
++   const modal=document.querySelector('dialog[open]');if(!modal)return ${!requireModal};
++   const d=modal.querySelector('iframe')?.contentDocument;
++   if(!d||d.readyState!=='complete')return false;await d.fonts.ready;
++   if([...d.images].some(i=>!i.complete||!i.naturalWidth))return false;
++   if(Number(getComputedStyle(modal).opacity)<.999||modal.getAnimations().some(a=>a.playState==='running'))return false;
++   let previous='';for(let i=0;i<4;i++){await new Promise(requestAnimationFrame);const r=JSON.stringify([modal,...d.querySelectorAll('#sample,#answer,#submit,#refresh')].map(e=>{const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height]}));if(i&&r!==previous)return false;previous=r}
++   return true;
++  })()`));
++  stability.push(await evaluate(`(()=>{const m=document.querySelector('dialog[open]');return {opacity:m?Number(getComputedStyle(m).opacity):null,animations:m?m.getAnimations().map(a=>a.playState):[],ready:document.readyState}})()`));
++ };
++ const shot=async name=>{await stable(await evaluate('!!document.querySelector(".ec-question-dialog iframe")'));await writeFile(join(out,name),Buffer.from((await call('Page.captureScreenshot',{format:'png'})).data,'base64'))};
++ const nav=async path=>{const previous=await evaluate('performance.timeOrigin');await call('Page.navigate',{url:base+path});await until(path,()=>evaluate('document.readyState==="complete"&&performance.timeOrigin!=='+previous))};
+  const input=async text=>{await evaluate(lookup('#answer')+'.focus()');await call('Input.insertText',{text});await until('submit ready',()=>exists('#submit:enabled'));await evaluate(lookup('#submit')+'.click()')};
+  const ledger=async()=>JSON.parse((await readFile(privateLedger,'utf8')).trim().split('\n').at(-1));
+  await call('Page.enable');await call('Runtime.enable');await call('Network.enable');
+@@ -58,18 +73,19 @@ try {
+  await call('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
+  await shot('hold-verified.png');
+  await nav('/play/text-recognition');await until('text entry',()=>evaluate('!!document.querySelector(".epocha-entry")'));
+- assert.equal(await evaluate('document.querySelector("#render-mode").options.length'),7);
++ const renderModes=await evaluate('Array.from(document.querySelector("#render-mode").options,o=>o.value)');
++ assert.ok(renderModes.length>=7);
+  assert.equal(await evaluate('document.querySelector("#preview-mode").options.length'),5);
+  assert.ok(await evaluate('EpoCHA.mountLetters===EpoCHA.mountTextRecognition&&EpoCHA.mountVeiledLetters===EpoCHA.mountTextRecognition'));
+  const matrix=[],seen=new Set();
+- for(const mode of ['r027','negative','deconstructed','contour','fragmented','gestalt','texture']){
++ for(const mode of renderModes){
+   for(const level of ['classic','easy','standard','enhanced','hell']){
+    const width=level==='enhanced'?667:375,height=level==='enhanced'?320:667;
+    await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+    await evaluate(`(()=>{const m=document.querySelector('#render-mode'),l=document.querySelector('#preview-mode');m.value=${JSON.stringify(mode)};l.value=${JSON.stringify(level)};m.dispatchEvent(new Event('change'));document.querySelector('.epocha-entry').click()})()`);
+    await until('ready '+mode+'/'+level,()=>exists('#sample[data-ready]'));
+    const before=await pixels();assert.ok(!seen.has(before),'repeated generated canvas');seen.add(before);
+-   assert.equal(await evaluate(lookup('#motion')+'.disabled'),mode!=='r027');
++   assert.equal(await evaluate(lookup('#motion')+'.disabled'),!['r027','adaptive'].includes(mode));
+    assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth'));
+    assert.ok(await evaluate(`(()=>{const d=document.querySelector('iframe').contentDocument;return d.documentElement.scrollWidth<=d.documentElement.clientWidth&&['#sample','#answer','#submit','#refresh'].every(s=>{const r=d.querySelector(s).getBoundingClientRect();return r.x>=0&&r.y>=0&&r.right<=d.documentElement.clientWidth+1&&r.bottom<=d.documentElement.clientHeight+1})})()`));
+    if(level==='standard')await shot(mode+'-375.png');
+@@ -80,6 +96,39 @@ try {
+    matrix.push({mode,level,viewport:[width,height],refresh:true,serverResult:privateLedger?'correct+business accepted':'wrong rejected'});
+   }
+  }
++ // Display conditions are separate from the mode/profile matrix.
++ const display=[];
++ for(const [name,width,height,dpr,scale,reduced] of [['desktop',1280,800,1,1,false],['narrow',320,568,1,1,false],['landscape',667,320,1,1,false],['high-dpr',375,667,3,1,false],['zoom',375,667,1,1.25,false],['reduced',375,667,1,1,true]]){
++  await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:dpr,mobile:false});
++  await call('Emulation.setPageScaleFactor',{pageScaleFactor:1});
++  await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:reduced?'reduce':'no-preference'}]});
++  await nav('/play/text-recognition?render_mode='+(renderModes.includes('adaptive')?'adaptive':'r027')+'&level=standard');
++  await until('display entry',()=>evaluate('!!document.querySelector(".epocha-entry")'));
++  await evaluate('document.querySelector(".epocha-entry").focus()');
++  await call('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
++  await call('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
++  await until('display ready '+name,()=>exists('#sample[data-ready]'));
++  await until('modal actually opened '+name,()=>evaluate('!!document.querySelector("dialog[open]")'));
++  await call('Emulation.setPageScaleFactor',{pageScaleFactor:scale});
++  await until('actual zoom '+name,()=>evaluate(`Math.abs(visualViewport.scale-${scale})<.01`));
++  if(name==='desktop'){
++    transitions.push(await evaluate(`(async()=>{const m=document.querySelector('dialog[open]'),trace=[];for(let i=0;i<12;i++){trace.push({time:performance.now(),opacity:Number(getComputedStyle(m).opacity),animations:m.getAnimations().map(a=>({state:a.playState,duration:a.effect.getTiming().duration}))});await new Promise(requestAnimationFrame)}return trace})()`));
++    await writeFile(join(out,'transition-desktop-observed.png'),Buffer.from((await call('Page.captureScreenshot',{format:'png'})).data,'base64'));
++  }
++  await stable(true);
++  assert.ok(await evaluate(`(()=>{const m=document.querySelector('dialog[open]');return m.matches(':modal')&&getComputedStyle(m).backgroundColor==='rgb(255, 255, 255)'})()`));
++  assert.ok(await evaluate(`(()=>{const r=document.querySelector('dialog[open]').getBoundingClientRect(),v=visualViewport;return r.x>=v.offsetLeft-.5&&r.right<=v.offsetLeft+v.width+.5&&r.y>=v.offsetTop-.5&&r.bottom<=v.offsetTop+v.height+.5})()`),'modal in actual visual viewport');
++  await shot('final-'+name+'.png');
++  await input('AAAAA0');await until('display error',()=>evaluate('!!'+lookup('#sample[data-ready]')+'&&'+lookup('#feedback')+'.textContent.includes("已换一题")'));
++  await shot('error-'+name+'.png');
++  await evaluate(lookup('#answer')+'.focus()');
++  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
++  await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
++  await until('focus restored',()=>evaluate('document.activeElement===document.querySelector(".epocha-entry")&&!document.querySelector("dialog[open]")'));
++  display.push({name,width,height,dpr,scale,reduced,modal:true,keyboardCancel:true,finalOpacity:1});
++ }
++ await call('Emulation.setPageScaleFactor',{pageScaleFactor:1});
++ await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+  // Same iframe controls: pause/resume and reduced motion preserve the answer.
+  await evaluate(`document.querySelector('#render-mode').value='r027';document.querySelector('#preview-mode').value='classic';document.querySelector('#render-mode').dispatchEvent(new Event('change'));document.querySelector('.epocha-entry').click()`);
+  await until('baseline motion',()=>exists('#sample[data-ready]'));
+@@ -91,11 +140,23 @@ try {
+  await input('AAAAA0');await until('wrong retry',()=>evaluate('!!'+lookup('#sample[data-ready]')+'&&'+lookup('#feedback')+'.textContent.includes("已换一题")'));
+  if(!privateLedger){
+   await evaluate('document.querySelector(".ec-dismiss").click()');
+-  await evaluate(`document.querySelector('#render-mode').value='negative';document.querySelector('#preview-mode').value='classic';document.querySelector('#render-mode').dispatchEvent(new Event('change'));document.querySelector('.epocha-entry').click()`);
++  await nav('/research');
++  await until('research actual samples decoded',()=>evaluate('document.images.length>=3&&Array.from(document.images,i=>i.complete&&i.naturalWidth>0).every(Boolean)'));
++  await until('measured research table',()=>evaluate('document.querySelectorAll("#metrics tbody tr").length>0'));
++  await shot('research-public.png');
++  await nav('/research/blind');
++  await until('blind ready',()=>evaluate('!!document.querySelector("#consent")'));
++  assert.equal(await evaluate('/adaptive|r027|negative|classic|hell/.test(document.body.textContent)'),false);
++  await evaluate('document.querySelector("#consent").click()');await until('blind enabled',()=>evaluate('!document.querySelector("#begin").disabled'));
++  await evaluate('document.querySelector("#begin").click()');await until('anonymous image decoded',()=>evaluate('document.querySelector("#trial-image").complete&&document.querySelector("#trial-image").naturalWidth===264'));
++  await shot('blind-public.png');
++  await nav('/play/text-recognition?render_mode=adaptive&level=standard');
++  await until('public new entry',()=>evaluate('!!document.querySelector(".epocha-entry")'));
++  await evaluate('document.querySelector(".epocha-entry").click()');
+   await until('public reading checkpoint',()=>exists('#sample[data-ready]'));
+   await writeFile(join(out,'public-prompt.png'),Buffer.from((await pixels()).split(',')[1],'base64'));
+   console.log('PUBLIC_READING_CHECKPOINT='+join(out,'public-prompt.png'));
+-  const answer=await until('public reading input',()=>readFile(join(out,'public-answer.in'),'utf8').catch(()=>false),180000);
++  const answer=await until('public reading input',()=>readFile(join(out,'public-answer.in'),'utf8').catch(()=>false),240000);
+   await input(answer.trim());await until('public business accepted',()=>evaluate('document.querySelector("#hold-widget").dataset.verification==="accepted"'));
+   await shot('public-verified.png');
+  }
+@@ -103,6 +164,6 @@ try {
+  assert.ok(statuses.some(([p,s])=>p==='/api/redeem'&&s===200));
+  assert.ok(statuses.some(([p,s])=>p==='/api/demo/verify'&&s===200));
+  assert.equal(exceptions.length,0);
+- await writeFile(join(out,'result.json'),JSON.stringify({status:'PASS',platform:process.platform,base,browser:await call('Browser.getVersion'),matrix,entry:true,hold:true,materials:true,aliases:true,motion:true,wrongAnswer:true,networkStatuses:statuses,privateFixture:!!privateLedger,humanTrials:'NOT_RUN',realMobile:'NOT_RUN'},null,2)+'\n');
++ await writeFile(join(out,'result.json'),JSON.stringify({status:'PASS',platform:process.platform,base,browser:await call('Browser.getVersion'),matrix,display,stability,transitions,entry:true,hold:true,materials:true,aliases:true,motion:true,wrongAnswer:true,networkStatuses:statuses,privateFixture:!!privateLedger,humanTrials:'NOT_RUN',realMobile:'NOT_RUN'},null,2)+'\n');
+  console.log('PASS Linux browser: three original questions, archive, 35 render/level combinations, refresh, real redeem/business verification, motion');
+ }finally{ws?.close();if(browser.exitCode===null)browser.kill('SIGTERM');await exited;await rm(profile,{recursive:true,force:true,maxRetries:10,retryDelay:150})}
+diff --git a/docs/r030-check.sh b/docs/r030-check.sh
+new file mode 100644
+index 0000000..a3e3c47
+--- /dev/null
++++ b/docs/r030-check.sh
+@@ -0,0 +1,29 @@
++#!/usr/bin/env bash
++set -euo pipefail
++[[ $(uname -s) == Linux ]] || { echo 'BLOCKED: Linux required'; exit 3; }
++r=${1:?absolute new evidence directory}
++[[ $r == /* && ! -e $r ]] || exit 1
++mkdir -p "$r"
++for tool in go node chromium make; do command -v "$tool" >/dev/null || { echo "BLOCKED: missing $tool"; exit 3; }; done
++[[ $(go version) == 'go version go1.27.3 linux/'* ]] || exit 3
++export GOTOOLCHAIN=local GOPROXY=off
++run(){ local name=$1 rc=0;shift;printf '%q ' "$@" >> "$r/commands.txt";printf '\n' >> "$r/commands.txt";"$@" > "$r/$name.txt" 2>&1 || rc=$?;printf '%s\t%s\n' "$name" "$rc" >> "$r/commands.tsv";printf '%s\n' "$rc" > "$r/$name.rc";if (( rc!=0 ));then cat "$r/$name.txt";echo "RESULT=FAIL SCRIPT_RC=1 CHECK=$name";exit 1;fi;echo "PASS $name rc=0";}
++run format bash -c 'test -z "$(gofmt -l -- *.go)"'
++run vet go vet ./...
++run linux-policy node --test linux-policy.test.mjs
++run shell bash -c 'for f in *.sh docs/*.sh experiments/visual-language/*.sh experiments/visual-language/ocr/*.sh;do bash -n "$f" || exit;done'
++run javascript bash -c 'for f in web/*.js docs/*.mjs;do node --check "$f" || exit;done'
++run scoring node --test docs/r030-score.test.mjs
++run unit env EPOCHA_R029_BROWSER_OUT="$r/browser-unit" go test -count=1 ./...
++run race env EPOCHA_R029_BROWSER_OUT="$r/browser-race" CGO_ENABLED=1 go test -race -count=1 ./...
++run build env CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$r/epocha-foundation" .
++node - "$PWD" "$r" <<'JS'
++const fs=require('fs'),path=require('path'),[root,out]=process.argv.slice(2),Replace={};
++for(const [v,s]of [['r029_frozen_renderer_test.go','experiments/visual-language/renderer_test.go.txt'],['r029_equivalence_test.go','docs/r029-equivalence_test.go.txt'],['r029_frozen_guard_test.go','experiments/visual-language/check_test.go.txt']])Replace[path.join(root,v)]=path.join(root,s);
++fs.writeFileSync(path.join(out,'equivalence-overlay.json'),JSON.stringify({Replace}));
++JS
++run historical-equivalence go test -v -count=1 -overlay "$r/equivalence-overlay.json" -run '^TestR029FrozenRendererEquivalence$|^TestVisualLab' .
++go version > "$r/toolchain.txt";node --version >> "$r/toolchain.txt";chromium --version >> "$r/toolchain.txt"
++uname -srm > "$r/host.txt";cat /etc/os-release >> "$r/host.txt";id >> "$r/host.txt"
++sha256sum "$r/epocha-foundation" > "$r/binary.sha256"
++echo 'RESULT=PASS SCRIPT_RC=0'
+diff --git a/docs/r030-evaluation-plan.json b/docs/r030-evaluation-plan.json
+new file mode 100644
+index 0000000..55fe286
+--- /dev/null
++++ b/docs/r030-evaluation-plan.json
+@@ -0,0 +1,16 @@
++{
++  "status": "frozen before holdout generation",
++  "renderer": "r030.2; r030.1 development/holdout and stress FAIL remain archived separately",
++  "scope": "own EpoCHA offline samples only",
++  "development": "4 independent random samples per mode/profile, plus 24 clean controls; clean-control baselines corrected before holdout",
++  "holdout": "12 independent random samples per mode/profile, 4 modes, 5 profiles, plus 24 clean controls: 264 challenges",
++  "modes": ["r027", "negative", "adaptive", "adaptive-negative"],
++  "profiles": ["classic", "easy", "standard", "enhanced", "hell"],
++  "recognizers": ["unchanged fixed-template-v2 first frame", "existing isolated Tesseract 5.3.4 eng OEM1 PSM7", "existing isolated Tesseract 5.3.4 eng OEM1 PSM13"],
++  "temporal": "first frame separately, then all 12 public frames with majority valid full-string vote, ties earliest; no truth-based selection",
++  "preprocessing": "raw PNG only; no holdout parameter tuning",
++  "scoring": "exact case-sensitive string, edit character error rate, positional case errors, tool failures, malformed outputs, Wilson 95% intervals; all attempts in denominator",
++  "limits": "Docker --network none --read-only --cpus 1 --memory 512m; public PNGs only, no private truth mount",
++  "human": "NOT_RUN; independent anonymous still-reading sessions; not a dynamic or low-vision human trial",
++  "security": "limited recognizers do not certify production security"
++}
+diff --git a/docs/r030-export_test.go.txt b/docs/r030-export_test.go.txt
+new file mode 100644
+index 0000000..0d5c6c8
+--- /dev/null
++++ b/docs/r030-export_test.go.txt
+@@ -0,0 +1,60 @@
++package main
++
++import (
++ "bytes"
++ "crypto/sha256"
++ "encoding/base64"
++ "encoding/json"
++ "fmt"
++ "image"
++ "image/color"
++ "image/draw"
++ "image/png"
++ "os"
++ "path/filepath"
++ "testing"
++ "time"
++ "golang.org/x/image/font"
++ "golang.org/x/image/font/basicfont"
++ "golang.org/x/image/math/fixed"
++)
++type r030Record struct {ID string `json:"id"`;Mode string `json:"mode"`;Level string `json:"level"`;Image string `json:"image"`;Frames []string `json:"frames"`;SHA256 string `json:"sha256"`;DurationMS float64 `json:"duration_ms"`;Attempts int `json:"attempts"`}
++func TestR030Export(t *testing.T){
++ root:=os.Getenv("EPOCHA_R030_EXPORT");if root==""{t.Fatal("new absolute private output path required")}
++ count:=12;if os.Getenv("EPOCHA_R030_SPLIT")=="development"{count=4}
++ for _,d:=range []string{"public/samples","public/atlases","public/sheets","private"}{if err:=os.MkdirAll(filepath.Join(root,d),0700);err!=nil{t.Fatal(err)}}
++ save:=func(name string,im image.Image)string{var b bytes.Buffer;if err:=png.Encode(&b,im);err!=nil{t.Fatal(err)};if err:=os.WriteFile(filepath.Join(root,"public",name),b.Bytes(),0600);err!=nil{t.Fatal(err)};return fmt.Sprintf("%x",sha256.Sum256(b.Bytes()))}
++ write:=func(name string,v any){b,_:=json.MarshalIndent(v,"","  ");if err:=os.WriteFile(filepath.Join(root,name),append(b,'\n'),0600);err!=nil{t.Fatal(err)}}
++ label:=func(im draw.Image,x,y int,text string){d:=font.Drawer{Dst:im,Src:image.Black,Face:basicfont.Face7x13,Dot:fixed.P(x,y)};d.DrawString(text)}
++ manifest:=[]r030Record{};truth:=[]map[string]string{};stats:=map[string]any{};failures:=map[string]int{};characters:=map[string]int{}
++ for _,mode:=range []string{"r027","negative","adaptive","adaptive-negative"}{
++  sheet:=image.NewRGBA(image.Rect(0,0,4*280,6*120));draw.Draw(sheet,sheet.Bounds(),image.NewUniform(color.RGBA{236,243,249,255}),image.Point{},draw.Src)
++  for _,level:=range candidateLevels {for n:=0;n<count;n++ {
++   start:=time.Now();g,err:=generateVisualQuestion("text-recognition",level,mode);duration:=float64(time.Since(start).Microseconds())/1000
++   if err!=nil{failures[mode+"/"+level]++;t.Fatal("real generation failed",mode,level,err)}
++   for reason,v:=range g.renderReport.Reasons{failures[mode+"/"+level+"/"+reason]+=v;for _,c:=range g.answer{characters[mode+"/"+level+"/"+string(c)]+=v}}
++   id:=randomID();sum:=sha256.Sum256([]byte(id));id=fmt.Sprintf("%x",sum[:16])
++   raw,_:=base64.StdEncoding.DecodeString(g.image);im,err:=png.Decode(bytes.NewReader(raw));if err!=nil{t.Fatal(err)}
++   save("atlases/"+id+".png",im)
++   r:=r030Record{ID:id,Mode:mode,Level:level,DurationMS:duration,Attempts:max(1,g.renderReport.Attempts)}
++   frames:=1;if visualPresentation(mode)=="animated"{frames=12}
++   for f:=0;f<frames;f++{crop:=image.NewRGBA(image.Rect(0,0,264,96));draw.Draw(crop,crop.Bounds(),im,image.Pt(f%4*264,f/4*96),draw.Src);name:=fmt.Sprintf("samples/%s-%02d.png",id,f);hash:=save(name,crop);r.Frames=append(r.Frames,name);if f==0{r.Image=name;r.SHA256=hash;if level=="standard"&&n<24{x,y:=n%4*280+8,n/4*120+19;draw.Draw(sheet,image.Rect(x,y,x+264,y+96),crop,image.Point{},draw.Src);label(sheet,x,y-4,fmt.Sprintf("%s / %02d",mode,n+1))}}}
++   manifest=append(manifest,r);truth=append(truth,map[string]string{"id":id,"answer":g.answer})
++  }}
++  // Fill the 24-image visual sheet with genuine fresh standard-profile renders.
++  for n:=count;n<24;n++{g,err:=generateVisualQuestion("text-recognition","standard",mode);if err!=nil{t.Fatal(err)};raw,_:=base64.StdEncoding.DecodeString(g.image);im,_:=png.Decode(bytes.NewReader(raw));x,y:=n%4*280+8,n/4*120+19;draw.Draw(sheet,image.Rect(x,y,x+264,y+96),im,image.Point{},draw.Src);label(sheet,x,y-4,fmt.Sprintf("%s / %02d",mode,n+1))}
++  save("sheets/"+mode+"-24.png",sheet)
++ }
++ pool,err:=fogMaskPool();if err!=nil{t.Fatal(err)}
++ for n:=0;n<24;n++{answer,err:=sampleTextAnswer();if err!=nil{t.Fatal(err)};id:=fmt.Sprintf("%x",sha256.Sum256([]byte(randomID())));im:=image.NewRGBA(image.Rect(0,0,264,96));draw.Draw(im,im.Bounds(),image.White,image.Point{},draw.Src)
++  for i,c:=range answer{m:=pool[bytes.IndexByte([]byte(fogAlphabet),byte(c))][0];y:=65-int(m.baseline);draw.DrawMask(im,image.Rect(12+40*i,y,12+40*i+m.sharp.Rect.Dx(),y+m.sharp.Rect.Dy()),image.Black,image.Point{},m.sharp,image.Point{},draw.Over)}
++  name:="samples/"+id+".png";hash:=save(name,im);manifest=append(manifest,r030Record{ID:id,Mode:"control",Level:"clean",Image:name,Frames:[]string{name},SHA256:hash,Attempts:1});truth=append(truth,map[string]string{"id":id,"answer":answer})
++ }
++ // Explicit confusion audit. Labels describe characters, never actual random challenge answers.
++ audit:=image.NewRGBA(image.Rect(0,0,4*280,5*120));draw.Draw(audit,audit.Bounds(),image.White,image.Point{},draw.Src)
++ probes:=[]string{"Oo0Il1","Zz2Ss5","Bb8Pp9","Cc0Vv1","Ww2Xx3"}
++ for row,a:=range probes{for col,mode:=range []string{"r027","negative","adaptive","adaptive-negative"}{var im image.Image;if mode=="r027"{im=textRecognitionAtlas(a,"standard",pick)}else if mode=="negative"{f,err:=candidateRender(a,mode,2,uint64(row+29));if err!=nil{t.Fatal(err)};im=f.Image}else{atlas,_,err:=adaptiveAtlas(t.Context(),a,mode,"standard",uint64(row+29));if err!=nil{t.Fatal(err)};im=atlas};x,y:=col*280+8,row*120+20;draw.Draw(audit,image.Rect(x,y,x+264,y+96),im,image.Point{},draw.Src);label(audit,x,y-4,mode+" / "+a)}}
++ save("sheets/confusion-audit.png",audit)
++ stats["status"]="MEASURED";stats["split"]=os.Getenv("EPOCHA_R030_SPLIT");stats["groups"]=len(manifest);stats["attempt_rejections"]=failures;stats["characters_present_on_rejected_attempts"]=characters;stats["renderer_version"]=adaptiveVersion;stats["human"]="NOT_RUN";stats["legibility_scope"]="geometry, critical structures, 220px support and quantized contrast only; no human or low vision certification"
++ write("public/manifest.json",manifest);write("private/ground-truth.json",truth);write("public/generation.json",stats)
++}
+diff --git a/docs/r030-http.mjs b/docs/r030-http.mjs
+new file mode 100644
+index 0000000..20df959
+--- /dev/null
++++ b/docs/r030-http.mjs
+@@ -0,0 +1,12 @@
++import assert from 'node:assert/strict';import {writeFile} from 'node:fs/promises';import {createHash} from 'node:crypto';
++assert.equal(process.platform,'linux','BLOCKED: Linux required');
++const [base,out]=process.argv.slice(2);const records=[];
++for(const path of ['/','/library','/play','/play/hold','/play/text-recognition','/materials','/brand','/research','/research/blind','/research/sheets/adaptive-24.png','/research/sheets/adaptive-negative-24.png','/research/sheets/confusion-audit.png','/research/ocr-summary.json','/research/generation.json']){const r=await fetch(base+path);assert.equal(r.status,200,path);const b=Buffer.from(await r.arrayBuffer());assert.ok(b.length);records.push({path,status:r.status,bytes:b.length,sha256:createHash('sha256').update(b).digest('hex')})}
++const catalog=await fetch(base+'/api/catalog').then(r=>r.json());assert.deepEqual(catalog.published_types.map(t=>t.id),['entry','hold','text-recognition']);assert.equal(catalog.text_render_modes.length,9);assert.equal(catalog.production_ready,false);
++const post=async(body,origin=base)=>{const r=await fetch(base+'/api/challenge',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(body)});return {status:r.status,q:await r.json()}};
++const common={site_key:catalog.demo_site,origin:base,type:'text-recognition',mode:'visual'},matrix=[];let previous;
++for(const {id:mode} of catalog.text_render_modes)for(const level of catalog.text_levels){const r=await post({...common,render_mode:mode,level,...(previous?{replace_challenge:previous}:{})});assert.equal(r.status,200,mode+'/'+level);const q=r.q,b=Buffer.from(q.image,'base64');assert.equal(q.render_mode,mode);assert.equal(q.level,level);assert.ok(b.length<=65536);assert.equal(q.assurance,'experimental-visual');assert.equal(q.case_sensitive,true);assert.deepEqual([b.readUInt32BE(16),b.readUInt32BE(20)],['adaptive','r027'].includes(mode)?[1056,288]:[264,96]);if(mode.startsWith('adaptive'))assert.equal(q.renderer_version,'r030.2');for(const name of ['answer','seed','verifier','glyphs'])assert.equal(Object.hasOwn(q,name),false);matrix.push({mode,level,version:q.renderer_version,bytes:b.length});previous=q.challenge}
++assert.equal((await post({...common,level:'classic',render_mode:'unknown',replace_challenge:previous})).status,400);
++assert.equal((await post({...common,level:'classic',render_mode:'adaptive'},'https://untrusted.example')).status,403);
++for(const path of ['/research/private/ground-truth.json','/research/ground-truth.json','/research/config.json','/config.json','/api/answer'])assert.equal((await fetch(base+path)).status,404,path);
++await writeFile(out+'/http-result.json',JSON.stringify({status:'PASS',platform:process.platform,base,records,matrix,privateBoundary:true},null,2)+'\n');console.log('PASS Linux public HTTP, 45 real challenge combinations, research and private boundaries');
+diff --git a/docs/r030-prepare.mjs b/docs/r030-prepare.mjs
+new file mode 100644
+index 0000000..39e6484
+--- /dev/null
++++ b/docs/r030-prepare.mjs
+@@ -0,0 +1,11 @@
++import assert from 'node:assert/strict';import {readFile,writeFile,mkdir,copyFile} from 'node:fs/promises';import {randomUUID,randomInt} from 'node:crypto';import {join} from 'node:path';
++assert.equal(process.platform,'linux','BLOCKED: Linux required');
++const [root,source]=process.argv.slice(2),pub=join(root,'public');
++const rows=JSON.parse(await readFile(join(pub,'manifest.json'),'utf8')).filter(r=>r.mode!=='control');
++await mkdir(join(pub,'blind-images'));
++const mapping=[],buckets=new Map();for(const r of rows){const id=randomUUID(),image='blind-images/'+id+'.png';await copyFile(join(pub,r.image),join(pub,image));mapping.push({...r,blind_image:image});const key=r.mode+'/'+r.level;if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push({id,image})}
++const sessions=Array.from({length:12},(_,i)=>{const values=[...buckets.values()].map(b=>b[i%b.length]);for(let j=values.length-1;j>0;j--){const k=randomInt(j+1);[values[k],values[j]]=[values[j],values[k]]}return values});
++await writeFile(join(pub,'blind-manifest.json'),JSON.stringify({sessions})+'\n',{mode:0o600,flag:'wx'});
++await writeFile(join(root,'private/blind-mapping.json'),JSON.stringify(mapping)+'\n',{mode:0o600,flag:'wx'});
++for(const [from,to] of [['r030-research.html','index.html'],['r030-research.js','research.js'],['r030-research.css','style.css'],['r030-blind.html','blind.html'],['r030-blind.js','blind.js']])await copyFile(join(source,'web',from),join(pub,to));
++console.log('Prepared independent anonymous 20-trial sessions; no human responses created.');
+diff --git a/docs/r030-publish.sh b/docs/r030-publish.sh
+new file mode 100644
+index 0000000..9268296
+--- /dev/null
++++ b/docs/r030-publish.sh
+@@ -0,0 +1,37 @@
++#!/usr/bin/env bash
++set -euo pipefail
++umask 077
++[[ $(uname -s) == Linux ]] || { echo 'BLOCKED: Linux required'; exit 3; }
++r=${1:?isolated R030 deployment root required}
++port=8511
++[[ $r == /data/home/epocha-r030-* ]]
++test "$(cat "$r/evidence/full-delivery.rc")" = 0
++test -z "$(ss -H -ltn "sport = :$port")"
++test ! -e "$r/runtime/config.json"
++test ! -e "$r/release/epocha-foundation"
++sha256sum -c "$r/evidence/historical-binaries.sha256"
++mkdir -p "$r/runtime/data" "$r/release" "$r/logs"
++cp "$r/evidence/full-delivery/epocha-foundation" "$r/release/epocha-foundation"
++bin="$r/release/epocha-foundation"
++instabox-port publish "$port" > "$r/evidence/published-url.txt"
++base=''
++while IFS= read -r line;do if [[ $line == https://* ]];then base=$line;fi;done < "$r/evidence/published-url.txt"
++[[ $base == https://8511-*.instabox.tech ]]
++printf '%s\n' "$base" > "$r/runtime/public-url"
++"$bin" -init -config "$r/runtime/config.json" -base "$base" > "$r/logs/init.txt" 2>&1
++node - "$r/runtime/config.json" <<'JS'
++const fs=require('fs'),p=process.argv[2],c=JSON.parse(fs.readFileSync(p));const modes=['negative','deconstructed','contour','fragmented','gestalt','texture','adaptive','adaptive-negative'];
++c.experimental_visual_modes=modes;const demo=c.sites.find(s=>s.site_key===c.demo_site);demo.visual_modes=modes;demo.types=['entry','hold','text-recognition'];demo.levels=['classic','easy','standard','enhanced','hell'];fs.writeFileSync(p,JSON.stringify(c,null,2)+'\n',{mode:0o600});
++JS
++GOMAXPROCS=1 nohup "$bin" -listen "0.0.0.0:$port" -config "$r/runtime/config.json" -db "$r/runtime/data/preview.db" -research-dir "$r/holdout-v2/public" > "$r/logs/server.txt" 2>&1 </dev/null &
++pid=$!
++printf '%s\n' "$pid" > "$r/runtime/server.pid"
++ready=0
++for attempt in {1..30};do kill -0 "$pid";if [[ $(readlink "/proc/$pid/exe") == "$bin" ]]&&curl -fsS --max-time 2 "http://127.0.0.1:$port/healthz" > "$r/evidence/health-local.txt" 2>/dev/null;then ready=1;break;fi;sleep 1;done
++test "$ready" = 1
++curl -fsS --retry 4 --retry-delay 1 --max-time 20 "$base/healthz" > "$r/evidence/health-public.txt"
++sha256sum "$bin" > "$r/evidence/runtime-binary.sha256"
++cat "/proc/$pid/status" > "$r/evidence/process-start.txt"
++for old in 8508 8509 8510;do curl -fsS --max-time 20 "https://$old-agrddwzirdph7xgmckzvdett74.instabox.tech/" -o "$r/evidence/old-$old-home.html";done
++ss -ltnp '( sport = :8508 or sport = :8509 or sport = :8510 or sport = :8511 )' > "$r/evidence/ports-after.txt"
++printf 'PUBLIC_URL=%s\n' "$base"
+diff --git a/docs/r030-score.mjs b/docs/r030-score.mjs
+new file mode 100644
+index 0000000..ba3b7f6
+--- /dev/null
++++ b/docs/r030-score.mjs
+@@ -0,0 +1,43 @@
++import assert from 'node:assert/strict';
++import {readFile,writeFile} from 'node:fs/promises';
++import {join} from 'node:path';
++import {pathToFileURL} from 'node:url';
++assert.equal(process.platform,'linux','BLOCKED: Linux evaluation required');
++export function outcome(answer,text,failed=false){
++ const valid=!failed&&/^[A-Za-z0-9]{6}$/.test(text);let matches=0,cases=0;
++ if(valid)for(let i=0;i<6;i++){matches+=Number(answer[i]===text[i]);cases+=Number(answer[i]!==text[i]&&answer[i].toLowerCase()===text[i].toLowerCase())}
++ let previous=Array.from({length:text.length+1},(_,i)=>i);
++ for(let i=1;i<=answer.length;i++){const row=[i];for(let j=1;j<=text.length;j++)row[j]=Math.min(row[j-1]+1,previous[j]+1,previous[j-1]+Number(answer[i-1]!==text[j-1]));previous=row}
++ return {exact:Number(valid&&answer===text),matches,cases,failed:Number(failed),malformed:Number(!failed&&!valid),edits:failed?6:previous.at(-1)};
++}
++export const wilson=(k,n)=>{const z=1.96,d=1+z*z/n,c=(k/n+z*z/(2*n))/d,r=z*Math.sqrt((k/n*(1-k/n)+z*z/(4*n))/n)/d;return [Math.max(0,c-r),Math.min(1,c+r)]};
++if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
++ const [root,ocr,predictionsPath]=process.argv.slice(2);
++ const manifest=JSON.parse(await readFile(join(root,'public/manifest.json'),'utf8'));
++ const truth=new Map(JSON.parse(await readFile(join(root,'private/ground-truth.json'),'utf8')).map(r=>[r.id,r.answer]));
++ const calls=new Map((await readFile(join(ocr,'calls.tsv'),'utf8')).trim().split('\n').map(line=>{const [name,psm,rc,ns]=line.split('\t');return [name+'/psm'+psm,{rc:+rc,ms:+ns/1e6}]}));
++ const report={status:'MEASURED_LIMITED_BASELINES',renderer:'r030.2',samples:manifest.length,human:{status:'NOT_RUN',participants:0},modernModels:'BLOCKED: model/tool choice, resource limits and explicit download or external-service authorization required',configurations:{},limitations:['one fixed English Tesseract engine and one fixed template recognizer','no security certification','five visual profiles uncalibrated','multi-view uses all public frames with majority vote, ties earliest frame, no truth used for selection','independent random answers across modes; not paired causal estimates']};
++ const empty=()=>({n:0,exact:0,character_matches:0,case_errors:0,tool_failures:0,malformed:0,edit_errors:0,wall_ms:[]});
++ function add(g,o,ms){g.n++;g.exact+=o.exact;g.character_matches+=o.matches;g.case_errors+=o.cases;g.tool_failures+=o.failed;g.malformed+=o.malformed;g.edit_errors+=o.edits;if(Number.isFinite(ms))g.wall_ms.push(ms)}
++ function finish(g){g.exact_rate=g.exact/g.n;g.exact_95ci=wilson(g.exact,g.n);g.character_error_rate=g.edit_errors/(g.n*6);g.wall_ms.sort((a,b)=>a-b);g.wall_p95_ms=g.wall_ms[Math.max(0,Math.ceil(.95*g.wall_ms.length)-1)]??null;delete g.wall_ms;return g}
++ for(const psm of [7,13])for(const strategy of ['first','vote-all']){
++  const groups={},levels={};
++  for(const r of manifest){
++   const images=strategy==='first'?[r.image]:r.frames;
++   const readings=[];let ms=0;
++   for(const path of images){const file=path.split('/').at(-1),c=calls.get(file+'/psm'+psm);ms+=c?.ms??0;const text=c?await readFile(join(ocr,file+'.psm'+psm+'.txt'),'utf8').then(x=>x.replace(/[\r\n]+$/,'')).catch(()=>''):'';readings.push({text,failed:!c||c.rc!==0})}
++   const votes=new Map();for(const p of readings)if(!p.failed&&/^[A-Za-z0-9]{6}$/.test(p.text))votes.set(p.text,(votes.get(p.text)||0)+1);
++   const selected=strategy==='first'?readings[0]:votes.size?{text:[...votes].sort((a,b)=>b[1]-a[1])[0][0],failed:false}:readings[0];
++   const o=outcome(truth.get(r.id),selected.text,selected.failed);
++   add(groups[r.mode]??=empty(),o,ms);add(levels[r.mode+'/'+r.level]??=empty(),o,ms);
++  }
++  report.configurations['psm'+psm+'-'+strategy]={groups:Object.fromEntries(Object.entries(groups).map(([k,g])=>[k,finish(g)])),levels:Object.fromEntries(Object.entries(levels).map(([k,g])=>[k,finish(g)]))};
++ }
++ const predictions=JSON.parse(await readFile(predictionsPath,'utf8'));const byImage=new Map(predictions.predictions.map(r=>[r.image,r]));const groups={},levels={};
++ for(const r of manifest){const p=byImage.get(r.image),o=outcome(truth.get(r.id),p?.text??'',!p||!!p.error);add(groups[r.mode]??=empty(),o,p?.wall_ms);add(levels[r.mode+'/'+r.level]??=empty(),o,p?.wall_ms)}
++ report.configurations['fixed-template-first']={groups:Object.fromEntries(Object.entries(groups).map(([k,g])=>[k,finish(g)])),levels:Object.fromEntries(Object.entries(levels).map(([k,g])=>[k,finish(g)]))};
++ report.ocrCalls=calls.size;report.fingerprint=await readFile(join(ocr,'tool-fingerprint.txt'),'utf8');
++ await writeFile(join(root,'public/ocr-summary.json'),JSON.stringify(report,null,2)+'\n');
++ await writeFile(join(root,'public/machine-summary.json'),JSON.stringify(report.configurations['fixed-template-first'],null,2)+'\n');
++ console.log(JSON.stringify(report,null,2));
++}
+diff --git a/docs/r030-score.test.mjs b/docs/r030-score.test.mjs
+new file mode 100644
+index 0000000..a16d4fc
+--- /dev/null
++++ b/docs/r030-score.test.mjs
+@@ -0,0 +1,8 @@
++import test from 'node:test';import assert from 'node:assert/strict';import {outcome,wilson} from './r030-score.mjs';
++test('exact case, malformed outputs and tool failures retain the denominator',()=>{
++ assert.equal(outcome('Ab0cZ1','Ab0cZ1').exact,1);
++ assert.equal(outcome('Ab0cZ1','ab0cZ1').exact,0);assert.equal(outcome('Ab0cZ1','ab0cZ1').cases,1);
++ assert.equal(outcome('Ab0cZ1','Ab0 cZ1').malformed,1);
++ assert.equal(outcome('Ab0cZ1','',true).failed,1);assert.equal(outcome('Ab0cZ1','',true).edits,6);
++ assert.equal(outcome('Ab0cZ1','Ab0cZ1',true).exact,0);assert.ok(wilson(0,60)[1]>0);
++});
+diff --git a/docs/r030-stress_test.go.txt b/docs/r030-stress_test.go.txt
+new file mode 100644
+index 0000000..5b30248
+--- /dev/null
++++ b/docs/r030-stress_test.go.txt
+@@ -0,0 +1,16 @@
++package main
++import("encoding/base64";"encoding/json";"os";"sort";"testing";"time")
++func TestR030Stability(t *testing.T){
++ out:=os.Getenv("EPOCHA_R030_STABILITY");if out==""{t.Fatal("explicit output required")}
++ type metric struct{N,Failures,Attempts,MaxBytes int;P95MS float64;Reasons map[string]int;CharactersOnRejectedAttempts map[string]int}
++ groups:=map[string]metric{}
++ for _,mode:=range adaptiveModes{for _,level:=range candidateLevels{g:=metric{Reasons:map[string]int{},CharactersOnRejectedAttempts:map[string]int{}};var elapsed []float64
++  for n:=0;n<100;n++{g.N++;start:=time.Now();q,err:=generateVisualQuestion("text-recognition",level,mode);elapsed=append(elapsed,float64(time.Since(start).Microseconds())/1000);g.Attempts+=q.renderReport.Attempts
++   for r,v:=range q.renderReport.Reasons{g.Reasons[r]+=v}
++   if err!=nil{g.Failures++;continue};raw,_:=base64.StdEncoding.DecodeString(q.image);g.MaxBytes=max(g.MaxBytes,len(raw));if len(raw)>65536||!validTextAnswer(q.answer){t.Fatal("contract")}
++   if len(q.renderReport.Reasons)>0{for _,c:=range q.answer{g.CharactersOnRejectedAttempts[string(c)]++}}
++  };sort.Float64s(elapsed);g.P95MS=elapsed[94];groups[mode+"/"+level]=g
++ }}
++ b,_:=json.MarshalIndent(groups,"","  ");if err:=os.WriteFile(out,append(b,'\n'),0600);err!=nil{t.Fatal(err)}
++ for key,g:=range groups{if g.Failures>0{t.Error(key,g.Failures)}}
++}
+diff --git a/docs/r030-zoom.mjs b/docs/r030-zoom.mjs
+new file mode 100644
+index 0000000..7e6b4e1
+--- /dev/null
++++ b/docs/r030-zoom.mjs
+@@ -0,0 +1,7 @@
++import assert from 'node:assert/strict';import{spawn}from'node:child_process';import{once}from'node:events';import{readFile,writeFile,mkdtemp,mkdir,rm}from'node:fs/promises';import{tmpdir}from'node:os';import{join}from'node:path';import{setTimeout as delay}from'node:timers/promises';
++assert.equal(process.platform,'linux','BLOCKED: Linux required');const[base,out]=process.argv.slice(2);await mkdir(out,{recursive:true});const profile=await mkdtemp(join(tmpdir(),'r030-zoom-')),browser=spawn('chromium',['--headless','--no-sandbox','--disable-dev-shm-usage','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'}),exited=once(browser,'exit');let ws;
++const until=async fn=>{const end=Date.now()+20000;do{const v=await fn();if(v)return v;await delay(60)}while(Date.now()<end);throw Error('timeout')};
++try{const p=await until(()=>readFile(join(profile,'DevToolsActivePort'),'utf8').catch(()=>false)),tabs=await fetch('http://127.0.0.1:'+p.split('\n')[0]+'/json/list').then(r=>r.json());ws=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);await once(ws,'open');let id=0;const pending=new Map();ws.onmessage=({data})=>{const m=JSON.parse(data);if(m.id){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)}};const call=(method,params={})=>new Promise((resolve,reject)=>{const n=++id;pending.set(n,{resolve,reject});ws.send(JSON.stringify({id:n,method,params}))}),evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result.value};
++await call('Page.enable');await call('Emulation.setDeviceMetricsOverride',{width:375,height:667,deviceScaleFactor:1,mobile:false});await call('Page.navigate',{url:base+'/play/text-recognition?render_mode=adaptive&level=standard'});await until(()=>evaluate('!!document.querySelector(".epocha-entry")'));await evaluate('document.querySelector(".epocha-entry").click()');await until(()=>evaluate('!!document.querySelector("dialog[open]")'));await delay(220);await call('Emulation.setPageScaleFactor',{pageScaleFactor:1.25});await delay(220);
++const m=await evaluate('(()=>{const r=document.querySelector("dialog[open]").getBoundingClientRect(),v=visualViewport;return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,offsetLeft:v.offsetLeft,offsetTop:v.offsetTop,width:v.width,height:v.height,scale:v.scale}})()');await writeFile(join(out,'zoom.png'),Buffer.from((await call('Page.captureScreenshot',{format:'png'})).data,'base64'));await writeFile(join(out,'metrics.json'),JSON.stringify(m,null,2));assert.ok(Math.abs(m.scale-1.25)<.01);assert.ok(m.x>=m.offsetLeft&&m.right<=m.offsetLeft+m.width+1&&m.y>=m.offsetTop&&m.bottom<=m.offsetTop+m.height+1,'modal clipped by actual zoom');console.log('PASS actual 125% zoom',m)
++}finally{ws?.close();if(browser.exitCode===null)browser.kill();await exited;await rm(profile,{recursive:true,force:true,maxRetries:10,retryDelay:150})}
+diff --git a/engine.go b/engine.go
+index 4bd4db7..4a2bcac 100644
+--- a/engine.go
++++ b/engine.go
+@@ -15,6 +15,7 @@ import (
+ 	"net/url"
+ 	"strconv"
+ 	"strings"
++	"sync"
+ 	"time"
+ 
+ 	_ "modernc.org/sqlite"
+@@ -33,30 +34,35 @@ type engine struct {
+ 	master           []byte
+ 	visualModes      map[string]bool
+ 	generateQuestion func(kind, level, renderMode string) (generated, error)
++	telemetry        renderTelemetry
++	budgetMu         sync.Mutex
++	renderBudgets    map[string]renderPermit
++	renderSlots      chan struct{}
+ }
+ type powSpec struct {
+ 	Nonce string `json:"nonce"`
+ 	Bits  int    `json:"bits"`
+ }
+ type challengeDTO struct {
+-	RenderMode    string     `json:"render_mode,omitempty"`
+-	Presentation  string     `json:"presentation,omitempty"`
+-	HoldMS        int        `json:"hold_ms,omitempty"`
+-	Token         string     `json:"challenge"`
+-	Expires       int64      `json:"expires"`
+-	Type          string     `json:"type"`
+-	Mode          string     `json:"mode"`
+-	Level         string     `json:"level"`
+-	Instruction   string     `json:"instruction"`
+-	CaseSensitive bool       `json:"case_sensitive,omitempty"`
+-	Image         string     `json:"image,omitempty"`
+-	Mime          string     `json:"mime,omitempty"`
+-	Rows          int        `json:"rows"`
+-	Choices       int        `json:"choices"`
+-	Text          [][]string `json:"text,omitempty"`
+-	Pow           powSpec    `json:"pow"`
+-	Assurance     string     `json:"assurance"`
+-	Hints         []string   `json:"hints,omitempty"`
++	RendererVersion string     `json:"renderer_version,omitempty"`
++	RenderMode      string     `json:"render_mode,omitempty"`
++	Presentation    string     `json:"presentation,omitempty"`
++	HoldMS          int        `json:"hold_ms,omitempty"`
++	Token           string     `json:"challenge"`
++	Expires         int64      `json:"expires"`
++	Type            string     `json:"type"`
++	Mode            string     `json:"mode"`
++	Level           string     `json:"level"`
++	Instruction     string     `json:"instruction"`
++	CaseSensitive   bool       `json:"case_sensitive,omitempty"`
++	Image           string     `json:"image,omitempty"`
++	Mime            string     `json:"mime,omitempty"`
++	Rows            int        `json:"rows"`
++	Choices         int        `json:"choices"`
++	Text            [][]string `json:"text,omitempty"`
++	Pow             powSpec    `json:"pow"`
++	Assurance       string     `json:"assurance"`
++	Hints           []string   `json:"hints,omitempty"`
+ }
+ type redemption struct {
+ 	Token     string `json:"response"`
+@@ -97,12 +103,13 @@ CREATE TABLE IF NOT EXISTS responses(id TEXT PRIMARY KEY,site TEXT NOT NULL,orig
+ CREATE TABLE IF NOT EXISTS holds(id TEXT PRIMARY KEY REFERENCES challenges(id) ON DELETE CASCADE,progress REAL NOT NULL DEFAULT 0,last_ms INTEGER NOT NULL,down INTEGER NOT NULL DEFAULT 0,speed REAL NOT NULL,phase REAL NOT NULL);
+ CREATE TABLE IF NOT EXISTS policies(site TEXT PRIMARY KEY,types TEXT NOT NULL,levels TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS visual_policies(site TEXT PRIMARY KEY,modes TEXT NOT NULL);
++CREATE TABLE IF NOT EXISTS challenge_renders(challenge_id TEXT PRIMARY KEY REFERENCES challenges(id) ON DELETE CASCADE,render_mode TEXT NOT NULL,renderer_version TEXT NOT NULL,profile TEXT NOT NULL,attempts INTEGER NOT NULL,elapsed_ns INTEGER NOT NULL,image_bytes INTEGER NOT NULL);
+ CREATE INDEX IF NOT EXISTS responses_exp ON responses(expires);`)
+ 	if err != nil {
+ 		db.Close()
+ 		return nil, err
+ 	}
+-	return &engine{db: db, path: path, master: append([]byte(nil), key...)}, nil
++	return &engine{db: db, path: path, master: append([]byte(nil), key...), telemetry: renderTelemetry{groups: map[string]renderMetrics{}}, renderBudgets: map[string]renderPermit{}, renderSlots: make(chan struct{}, 2)}, nil
+ }
+ func (e *engine) digest(purpose, value string) []byte {
+ 	derive := hmac.New(sha256.New, e.master)
+@@ -249,10 +256,43 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level,
+ 		return q, err
+ 	}
+ 	render := e.generateQuestion
++	if kind == textRecognitionType.ID {
++		release, err := e.acquireRender(ctx, site)
++		if err != nil {
++			return q, err
++		}
++		defer release()
++		var active int
++		if err = e.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM challenges WHERE site=? AND state=0 AND expires>?", site, time.Now().Unix()).Scan(&active); err != nil || active >= 128 {
++			return q, errRejected
++		}
++	}
++	started := time.Now()
++	var g generated
+ 	if render == nil {
+-		render = generateVisualQuestion
++		g, err = generateVisualQuestionContext(ctx, kind, level, renderMode)
++	} else {
++		g, err = render(kind, level, renderMode)
++	}
++	elapsed := time.Since(started)
++	if err == nil {
++		err = ctx.Err()
++	}
++	if kind == textRecognitionType.ID {
++		e.metric(renderMode, level, func(m *renderMetrics) {
++			if err == nil {
++				m.Generated++
++			} else {
++				m.Failed++
++			}
++			m.Attempts += uint64(max(1, g.renderReport.Attempts))
++			m.Nanoseconds += uint64(elapsed)
++			m.Bytes += uint64(pngPayloadBytes(g.image))
++			for reason, n := range g.renderReport.Reasons {
++				m.Reasons[reason] += uint64(n)
++			}
++		})
+ 	}
+-	g, err := render(kind, level, renderMode)
+ 	if err != nil {
+ 		return q, err
+ 	}
+@@ -264,6 +304,19 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level,
+ 		return q, err
+ 	}
+ 	defer tx.Rollback()
++	if err = e.issuancePolicyTx(ctx, tx, site, origin, kind, level, renderMode); err != nil {
++		return q, err
++	}
++	var replacedMode, replacedLevel string
++	if replace != "" {
++		if err = tx.QueryRowContext(ctx, "SELECT render_mode,profile FROM challenge_renders WHERE challenge_id=?", previous.ID).Scan(&replacedMode, &replacedLevel); err != nil && err != sql.ErrNoRows {
++			return q, err
++		}
++	}
++	expired, err := expiredRenderGroups(ctx, tx, now)
++	if err != nil {
++		return q, err
++	}
+ 	if replace != "" {
+ 		result, err := tx.ExecContext(ctx, `UPDATE challenges SET state=1 WHERE id=? AND site=? AND origin=? AND kind=? AND mode=? AND expires=? AND expires>? AND state=0`,
+ 			previous.ID, site, origin, kind, mode, previous.Expires, time.Now().Unix())
+@@ -284,7 +337,7 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level,
+ 	if kind == textRecognitionType.ID {
+ 		verifier = append([]byte{textVerifierVersion}, e.digest(textAnswerPurpose, id+":"+g.answer)...)
+ 	}
+-	r, err := tx.ExecContext(ctx, `INSERT INTO challenges(id,site,origin,kind,mode,level,expires,issued,verifier,nonce,bits) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM challenges)<4096`, id, site, origin, kind, mode, level, expires, now, verifier, nonce, bits)
++	r, err := tx.ExecContext(ctx, `INSERT INTO challenges(id,site,origin,kind,mode,level,expires,issued,verifier,nonce,bits) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM challenges)<4096 AND (SELECT COUNT(*) FROM challenges WHERE site=? AND state=0 AND expires>?)<128`, id, site, origin, kind, mode, level, expires, now, verifier, nonce, bits, site, now)
+ 	if err != nil {
+ 		return q, err
+ 	}
+@@ -292,6 +345,11 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level,
+ 	if err != nil || n != 1 {
+ 		return q, errRejected
+ 	}
++	if kind == textRecognitionType.ID {
++		if _, err = tx.ExecContext(ctx, "INSERT INTO challenge_renders VALUES(?,?,?,?,?,?,?)", id, renderMode, visualVersion(renderMode), level, max(1, g.renderReport.Attempts), elapsed.Nanoseconds(), pngPayloadBytes(g.image)); err != nil {
++			return q, err
++		}
++	}
+ 	var holdMS int
+ 	if kind == "hold" {
+ 		holdMS = map[string]int{"easy": 2850, "standard": 3450, "enhanced": 4000}[level]
+@@ -303,6 +361,15 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level,
+ 	if err = tx.Commit(); err != nil {
+ 		return q, err
+ 	}
++	if kind == textRecognitionType.ID {
++		e.metric(renderMode, level, func(m *renderMetrics) { m.Issued++ })
++	}
++	if replacedMode != "" {
++		e.metric(replacedMode, replacedLevel, func(m *renderMetrics) { m.Replaced++ })
++	}
++	for _, identity := range expired {
++		e.metric(identity[0], identity[1], func(m *renderMetrics) { m.Expired++ })
++	}
+ 	assurance := "experimental-visual"
+ 	if kind == "entry" || kind == "hold" {
+ 		assurance = "interaction-and-work"
+@@ -311,10 +378,7 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level,
+ 	q.HoldMS = holdMS
+ 	q.CaseSensitive = kind == textRecognitionType.ID
+ 	if q.CaseSensitive {
+-		q.RenderMode, q.Presentation = renderMode, "animated"
+-		if renderMode != "r027" {
+-			q.Presentation = "static"
+-		}
++		q.RenderMode, q.Presentation, q.RendererVersion = renderMode, visualPresentation(renderMode), visualVersion(renderMode)
+ 	}
+ 	if isLettersType(kind) {
+ 		q.Choices = 0
+@@ -350,8 +414,7 @@ func proof(p powSpec) string {
+ 		}
+ 	}
+ }
+-func (e *engine) redeem(ctx context.Context, token, origin, nonce, answer string) (redemption, error) {
+-	var out redemption
++func (e *engine) redeem(ctx context.Context, token, origin, nonce, answer string) (out redemption, resultErr error) {
+ 	if len(answer) > 64 || len(answer) == 0 {
+ 		return out, errRejected
+ 	}
+@@ -359,6 +422,7 @@ func (e *engine) redeem(ctx context.Context, token, origin, nonce, answer string
+ 	if err != nil || c.Origin != origin {
+ 		return out, errRejected
+ 	}
++	defer func() { e.recordRedemption(c.ID, resultErr == nil) }()
+ 	tx, err := e.db.BeginTx(ctx, nil)
+ 	if err != nil {
+ 		return out, err
+diff --git a/questions.go b/questions.go
+index ef9e622..278af7b 100644
+--- a/questions.go
++++ b/questions.go
+@@ -48,6 +48,7 @@ func catalog() []catalogItem {
+ }
+ 
+ type generated struct {
++	renderReport                     renderReport
+ 	instruction, image, mime, answer string
+ 	rows                             int
+ 	text                             [][]string
+diff --git a/render_bytes_test.go b/render_bytes_test.go
+new file mode 100644
+index 0000000..f57a6a8
+--- /dev/null
++++ b/render_bytes_test.go
+@@ -0,0 +1,15 @@
++package main
++
++import (
++	"encoding/base64"
++	"testing"
++)
++
++func TestR030ExactImageByteAccounting(t *testing.T) {
++	for n := 0; n < 80; n++ {
++		s := base64.StdEncoding.EncodeToString(make([]byte, n))
++		if pngPayloadBytes(s) != n {
++			t.Fatalf("PNG byte accounting %d", n)
++		}
++	}
++}
+diff --git a/render_telemetry.go b/render_telemetry.go
+new file mode 100644
+index 0000000..fa5119e
+--- /dev/null
++++ b/render_telemetry.go
+@@ -0,0 +1,195 @@
++package main
++
++import (
++	"context"
++	"database/sql"
++	"encoding/json"
++	"runtime"
++	"slices"
++	"strings"
++	"sync"
++	"time"
++)
++
++func pngPayloadBytes(encoded string) int { return len(strings.TrimRight(encoded, "=")) * 6 / 8 }
++
++type renderMetrics struct {
++	Generated, Failed, Issued, Accepted, Rejected, Replaced, Expired uint64
++	Attempts, Nanoseconds, Bytes                                     uint64
++	Reasons                                                          map[string]uint64
++}
++type renderTelemetry struct {
++	mu     sync.Mutex
++	groups map[string]renderMetrics
++}
++type renderObservation struct {
++	Groups     map[string]renderMetrics `json:"groups"`
++	HeapBytes  uint64                   `json:"heap_bytes"`
++	Goroutines int                      `json:"goroutines"`
++	Scope      string                   `json:"scope"`
++}
++type renderPermit struct {
++	at     time.Time
++	tokens float64
++	active bool
++}
++type renderIdentity struct {
++	Mode, Version, Profile string
++	Attempts, Bytes        int
++	Nanoseconds            int64
++}
++
++func allVisualModes() []string {
++	return append(append([]string{}, candidateModes...), adaptiveModes...)
++}
++func visualVersion(mode string) string {
++	if slices.Contains(adaptiveModes, mode) {
++		return adaptiveVersion
++	}
++	if mode == "r027" {
++		return "r027"
++	}
++	return "r028-r029"
++}
++func visualPresentation(mode string) string {
++	if mode == "r027" || mode == "adaptive" {
++		return "animated"
++	}
++	return "static"
++}
++func (e *engine) metric(mode, level string, change func(*renderMetrics)) {
++	if (mode != "r027" && !slices.Contains(allVisualModes(), mode)) || !slices.Contains(candidateLevels, level) {
++		return
++	}
++	e.telemetry.mu.Lock()
++	defer e.telemetry.mu.Unlock()
++	key := mode + "/" + level
++	m := e.telemetry.groups[key]
++	if m.Reasons == nil {
++		m.Reasons = map[string]uint64{}
++	}
++	change(&m)
++	e.telemetry.groups[key] = m
++}
++func (e *engine) renderSnapshot() renderObservation {
++	var mem runtime.MemStats
++	runtime.ReadMemStats(&mem)
++	out := renderObservation{Groups: map[string]renderMetrics{}, HeapBytes: mem.HeapAlloc, Goroutines: runtime.NumGoroutine(), Scope: "process lifetime; fixed mode/profile dimensions; internal only"}
++	e.telemetry.mu.Lock()
++	defer e.telemetry.mu.Unlock()
++	for k, v := range e.telemetry.groups {
++		v.Reasons = copyReasons(v.Reasons)
++		out.Groups[k] = v
++	}
++	return out
++}
++func copyReasons(in map[string]uint64) map[string]uint64 {
++	out := map[string]uint64{}
++	for k, v := range in {
++		out[k] = v
++	}
++	return out
++}
++func (e *engine) acquireRender(ctx context.Context, site string) (func(), error) {
++	if ctx.Err() != nil {
++		return nil, ctx.Err()
++	}
++	e.budgetMu.Lock()
++	defer e.budgetMu.Unlock()
++	now := time.Now()
++	p, exists := e.renderBudgets[site]
++	if !exists {
++		if len(e.renderBudgets) >= 32 {
++			return nil, errRejected
++		}
++		p = renderPermit{at: now, tokens: 80}
++	}
++	p.tokens = min(80, p.tokens+now.Sub(p.at).Seconds()*2)
++	p.at = now
++	if p.active || p.tokens < 1 {
++		return nil, errRejected
++	}
++	select {
++	case e.renderSlots <- struct{}{}:
++	default:
++		return nil, errRejected
++	}
++	p.tokens--
++	p.active = true
++	e.renderBudgets[site] = p
++	return func() {
++		e.budgetMu.Lock()
++		p := e.renderBudgets[site]
++		p.active = false
++		e.renderBudgets[site] = p
++		e.budgetMu.Unlock()
++		<-e.renderSlots
++	}, nil
++}
++func (e *engine) recordRedemption(id string, accepted bool) {
++	var mode, level string
++	if e.db.QueryRow("SELECT render_mode,profile FROM challenge_renders WHERE challenge_id=?", id).Scan(&mode, &level) != nil {
++		return
++	}
++	e.metric(mode, level, func(m *renderMetrics) {
++		if accepted {
++			m.Accepted++
++		} else {
++			m.Rejected++
++		}
++	})
++}
++func expiredRenderGroups(ctx context.Context, tx *sql.Tx, now int64) (map[string][2]string, error) {
++	rows, err := tx.QueryContext(ctx, `SELECT r.challenge_id,r.render_mode,r.profile FROM challenge_renders r JOIN challenges c ON c.id=r.challenge_id WHERE c.expires<=?`, now)
++	if err != nil {
++		return nil, err
++	}
++	defer rows.Close()
++	out := map[string][2]string{}
++	for rows.Next() {
++		var id, mode, profile string
++		if err = rows.Scan(&id, &mode, &profile); err != nil {
++			return nil, err
++		}
++		out[id] = [2]string{mode, profile}
++	}
++	return out, rows.Err()
++}
++
++func (e *engine) issuancePolicyTx(ctx context.Context, tx *sql.Tx, site, origin, kind, level, mode string) error {
++	var raw string
++	if err := tx.QueryRowContext(ctx, "SELECT origins FROM sites WHERE id=? AND enabled=1", site).Scan(&raw); err != nil {
++		return errRejected
++	}
++	var origins []string
++	if json.Unmarshal([]byte(raw), &origins) != nil || !slices.Contains(origins, origin) {
++		return errRejected
++	}
++	var types, levels string
++	err := tx.QueryRowContext(ctx, "SELECT types,levels FROM policies WHERE site=?", site).Scan(&types, &levels)
++	if err != nil && err != sql.ErrNoRows {
++		return err
++	}
++	if err == nil {
++		var ts, ls []string
++		if json.Unmarshal([]byte(types), &ts) != nil || json.Unmarshal([]byte(levels), &ls) != nil {
++			return errRejected
++		}
++		if len(ts) > 0 && !slices.Contains(ts, kind) || len(ls) > 0 && !slices.Contains(ls, level) {
++			return errRejected
++		}
++	}
++	if mode != "r027" {
++		if !e.visualModes[mode] {
++			return errRejected
++		}
++		if err := tx.QueryRowContext(ctx, "SELECT modes FROM visual_policies WHERE site=?", site).Scan(&raw); err != nil {
++			return errRejected
++		}
++		var modes []string
++		if json.Unmarshal([]byte(raw), &modes) != nil || !slices.Contains(modes, mode) {
++			return errRejected
++		}
++	}
++	return nil
++}
+diff --git a/research.go b/research.go
+new file mode 100644
+index 0000000..a9c84f4
+--- /dev/null
++++ b/research.go
+@@ -0,0 +1,56 @@
++package main
++
++import (
++	"net/http"
++	"os"
++	"path/filepath"
++	"regexp"
++	"strings"
++)
++
++var researchPNG = regexp.MustCompile(`^(samples|blind-images)/[a-f0-9-]+\.png$|^sheets/[a-z0-9-]+\.png$`)
++
++func researchHandler(root string) http.Handler {
++	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
++		w.Header().Set("X-Content-Type-Options", "nosniff")
++		w.Header().Set("Cache-Control", "no-store")
++		w.Header().Set("Referrer-Policy", "no-referrer")
++		if r.Method != "GET" && r.Method != "HEAD" {
++			w.WriteHeader(405)
++			return
++		}
++		name := strings.TrimPrefix(r.URL.Path, "/research/")
++		if r.URL.Path == "/research" || name == "" {
++			name = "index.html"
++		}
++		if name == "blind" {
++			name = "blind.html"
++		}
++		allowed := map[string]string{"index.html": "text/html; charset=utf-8", "blind.html": "text/html; charset=utf-8", "research.js": "text/javascript; charset=utf-8", "blind.js": "text/javascript; charset=utf-8", "style.css": "text/css; charset=utf-8", "manifest.json": "application/json", "blind-manifest.json": "application/json", "machine-summary.json": "application/json", "ocr-summary.json": "application/json", "generation.json": "application/json"}
++		mime := allowed[name]
++		if researchPNG.MatchString(name) {
++			mime = "image/png"
++		}
++		if root == "" || mime == "" || !filepath.IsLocal(name) {
++			http.NotFound(w, r)
++			return
++		}
++		file := root
++		for _, part := range strings.Split(name, "/") {
++			file = filepath.Join(file, part)
++			st, err := os.Lstat(file)
++			if err != nil || st.Mode()&os.ModeSymlink != 0 {
++				http.NotFound(w, r)
++				return
++			}
++		}
++		st, err := os.Stat(file)
++		if err != nil || !st.Mode().IsRegular() || st.Size() > 8<<20 {
++			http.NotFound(w, r)
++			return
++		}
++		w.Header().Set("Content-Type", mime)
++		http.ServeFile(w, r, file)
++	})
++}
+diff --git a/research_test.go b/research_test.go
+new file mode 100644
+index 0000000..2b81c43
+--- /dev/null
++++ b/research_test.go
+@@ -0,0 +1,27 @@
++package main
++
++import (
++	"net/http/httptest"
++	"os"
++	"path/filepath"
++	"testing"
++)
++
++func TestR030ResearchBoundary(t *testing.T) {
++	root := t.TempDir()
++	os.WriteFile(filepath.Join(root, "index.html"), []byte("study"), 0600)
++	os.WriteFile(filepath.Join(root, "ground-truth.json"), []byte("private"), 0600)
++	os.Symlink(filepath.Join(root, "ground-truth.json"), filepath.Join(root, "manifest.json"))
++	h := researchHandler(root)
++	for _, path := range []string{"/research", "/research/ground-truth.json", "/research/private/ground-truth.json", "/research/manifest.json", "/research/../ground-truth.json"} {
++		w := httptest.NewRecorder()
++		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
++		want := 404
++		if path == "/research" {
++			want = 200
++		}
++		if w.Code != want {
++			t.Fatal(path, w.Code)
++		}
++	}
++}
+diff --git a/server.go b/server.go
+index 37f74e2..22810f4 100644
+--- a/server.go
++++ b/server.go
+@@ -167,6 +167,7 @@ const defaultPreviewOrigin = "https://8500-agrddwzirdph7xgmckzvdett74.instabox.t
+ 
+ func main() {
+ 	listen := flag.String("listen", "0.0.0.0:8500", "preview HTTP listener")
++	researchDir := flag.String("research-dir", "", "optional public research assets directory; never a private dataset root")
+ 	configPath := flag.String("config", "", "private JSON configuration file")
+ 	initOnly := flag.Bool("init", false, "create a private initial demo configuration and exit")
+ 	dbPath := flag.String("db", "", "SQLite path")
+@@ -229,10 +230,19 @@ func main() {
+ 		log.Fatal("demo site is not configured")
+ 	}
+ 	static := newHandler()
++	research := researchHandler(*researchDir)
+ 	demoSecret := base64.RawURLEncoding.EncodeToString(e.digest("demo-client", cfg.DemoSite))
+ 	api := newAPIHandler(e, cfg.Base, cfg.DemoSite, demoSecret)
+ 	limit := newLimiter()
+ 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		if r.URL.Path == "/research" || strings.HasPrefix(r.URL.Path, "/research/") {
++			if !limit.allow() {
++				w.WriteHeader(429)
++				return
++			}
++			research.ServeHTTP(w, r)
++			return
++		}
+ 		if strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/siteverify" {
+ 			if !limit.allow() {
+ 				w.Header().Set("Retry-After", "1")
+@@ -249,6 +259,19 @@ func main() {
+ 	s := &http.Server{Addr: *listen, Handler: handler, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
+ 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+ 	defer stop()
++	go func() {
++		ticker := time.NewTicker(time.Minute)
++		defer ticker.Stop()
++		for {
++			select {
++			case <-ctx.Done():
++				return
++			case <-ticker.C:
++				raw, _ := json.Marshal(e.renderSnapshot())
++				log.Printf("render_metrics=%s", raw)
++			}
++		}
++	}()
+ 	go func() {
+ 		<-ctx.Done()
+ 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+diff --git a/visual_browser_test.go b/visual_browser_test.go
+index b966e48..2b1fbbc 100644
+--- a/visual_browser_test.go
++++ b/visual_browser_test.go
+@@ -44,10 +44,10 @@ func TestR029BrowserIntegration(t *testing.T) {
+ 	ready := make(chan struct{})
+ 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { <-ready; handler.ServeHTTP(w, r) }))
+ 	defer s.Close()
+-	if err = e.configureVisualModes(candidateModes); err != nil {
++	if err = e.configureVisualModes(allVisualModes()); err != nil {
+ 		t.Fatal(err)
+ 	}
+-	site := siteConfig{ID: "test", Digest: base64.RawURLEncoding.EncodeToString(e.digest("secret", "test-secret")), Origins: []string{s.URL}, VisualModes: candidateModes}
++	site := siteConfig{ID: "test", Digest: base64.RawURLEncoding.EncodeToString(e.digest("secret", "test-secret")), Origins: []string{s.URL}, VisualModes: allVisualModes()}
+ 	if err = e.syncSites([]siteConfig{site}); err != nil {
+ 		t.Fatal(err)
+ 	}
+diff --git a/visual_modes.go b/visual_modes.go
+index bcbc3c2..8914697 100644
+--- a/visual_modes.go
++++ b/visual_modes.go
+@@ -10,6 +10,7 @@ import (
+ 	"encoding/json"
+ 	"image/png"
+ 	"slices"
++	"time"
+ )
+ 
+ type textRenderMode struct {
+@@ -22,7 +23,7 @@ type textRenderMode struct {
+ func (e *engine) configureVisualModes(modes []string) error {
+ 	allowed := make(map[string]bool, len(modes))
+ 	for _, mode := range modes {
+-		if !slices.Contains(candidateModes, mode) || allowed[mode] {
++		if !slices.Contains(allVisualModes(), mode) || allowed[mode] {
+ 			return errRejected
+ 		}
+ 		allowed[mode] = true
+@@ -57,10 +58,40 @@ func (e *engine) textRenderModes(ctx context.Context, site string) []textRenderM
+ 			modes = append(modes, textRenderMode{mode, names[i] + " · 静态实验", "static", "experimental-visual"})
+ 		}
+ 	}
++	for i, mode := range adaptiveModes {
++		if e.visualModeAllowed(ctx, site, mode) == nil {
++			modes = append(modes, textRenderMode{mode, []string{"R030 · 冷蓝流形 · 动画", "R030 · 曲面正负空间 · 静态"}[i], visualPresentation(mode), "experimental-visual"})
++		}
++	}
+ 	return modes
+ }
+ 
+ func generateVisualQuestion(kind, level, mode string) (generated, error) {
++	return generateVisualQuestionContext(context.Background(), kind, level, mode)
++}
++func generateVisualQuestionContext(ctx context.Context, kind, level, mode string) (generated, error) {
++	if slices.Contains(adaptiveModes, mode) {
++		if canonicalQuestionType(kind) != textRecognitionType.ID {
++			return generated{}, errRejected
++		}
++		ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
++		defer cancel()
++		answer, err := sampleTextAnswer()
++		if err != nil {
++			return generated{}, err
++		}
++		var seed [8]byte
++		if _, err = rand.Read(seed[:]); err != nil {
++			return generated{}, err
++		}
++		atlas, report, err := adaptiveAtlas(ctx, answer, mode, level, binary.LittleEndian.Uint64(seed[:]))
++		if err != nil {
++			return generated{renderReport: report}, err
++		}
++		g, err := encodeFogLetters(atlas, answer)
++		g.renderReport = report
++		return g, err
++	}
+ 	if mode == "" || mode == "r027" {
+ 		return generate(kind, level)
+ 	}
+diff --git a/web/hold-host.css b/web/hold-host.css
+index 62a316c..e590bc6 100644
+--- a/web/hold-host.css
++++ b/web/hold-host.css
+@@ -20,3 +20,14 @@
+ @media (max-height:380px) and (min-width:540px) { .ec-question-dialog { width:min(520px,calc(100vw - 32px)); } }
+ @media (prefers-reduced-motion:reduce) { .ec-question-dialog[open] { animation:none; } }
+ @media (forced-colors:active) { .ec-question-dialog { border:1px solid CanvasText; } .ec-dismiss { color:ButtonText; } }
++.ec-question-dialog.ec-text-dialog {
++  inset:auto; margin:0;
++  left:calc(var(--ec-view-left,0px) + var(--ec-view-width,100vw) / 2);
++  top:calc(var(--ec-view-top,0px) + var(--ec-view-height,100dvh) / 2);
++  transform:translate(-50%,-50%);
++  width:min(380px,calc(var(--ec-view-width,100vw) - 24px));
++  height:min(432px,calc(var(--ec-view-height,100dvh) - 24px));
++}
++@media (max-height:380px) and (min-width:540px) {
++  .ec-question-dialog.ec-text-dialog { width:min(520px,calc(var(--ec-view-width,100vw) - 32px)); }
++}
+diff --git a/web/hold-page.css b/web/hold-page.css
+index 8d3c02e..41085cc 100644
+--- a/web/hold-page.css
++++ b/web/hold-page.css
+@@ -11,3 +11,14 @@ main { width:min(400px,100%); text-align:center; }
+ .trial-nav { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin:16px 12px 24px; }
+ .trial-nav a { color:#245bad; padding:8px 0; }
+ .technique { padding:0 16px; }
++body[data-question="text-recognition"] main { max-width:620px; }
++.research-settings { margin:32px auto 24px; padding:24px; border:1px solid #dce6ef; border-radius:16px; background:#f8fbfe; text-align:left; }
++.research-label { margin:0 0 12px; color:#35758b; font-size:11px; font-weight:700; letter-spacing:.16em; }
++.research-settings h1 { margin:0 0 12px; font-size:clamp(24px,6vw,34px); line-height:1.2; color:#183952; }
++.research-intro { margin:0 0 24px; color:#556b7e; line-height:1.7; font-size:14px; }
++.research-settings .preview-settings { justify-content:space-between; gap:12px; margin:12px 0; }
++.research-settings select { min-width:0; max-width:74%; flex:1; font-size:13px; }
++.research-settings .technique { text-align:left; max-width:none; margin:16px 0 0; font-size:12px; }
++.research-links { display:flex; flex-wrap:wrap; gap:12px 20px; justify-content:center; margin:28px 0 18px; font-size:13px; }
++.research-links a { color:#245a86; text-underline-offset:4px; }
++@media(max-width:360px) { .research-settings {padding:18px 14px;} .research-settings .preview-settings {font-size:12px;} }
+diff --git a/web/hold-page.js b/web/hold-page.js
+index b6500c5..06c28cb 100644
+--- a/web/hold-page.js
++++ b/web/hold-page.js
+@@ -20,6 +20,7 @@
+       }));
+       const requestedMode = new URLSearchParams(location.search).get("render_mode");
+       if (modes.some(mode => mode.id === requestedMode)) visual.value = requestedMode;
++      else if (modes.some(mode => mode.id === "adaptive")) visual.value = "adaptive";
+       document.getElementById("visual-settings").hidden = modes.length < 2;
+       visual.disabled = false;
+     }
+@@ -41,7 +42,16 @@
+       widget?.destroy();
+       delete slot.dataset.verification;
+       status.textContent = "";
+-      if (visual) document.getElementById("visual-note").hidden = visual.value === "r027";
++      if (visual) {
++        const mode = modes.find(mode => mode.id === visual.value);
++        const note = document.getElementById("visual-note");
++        note.hidden = false;
++        note.textContent = `${mode?.presentation === "animated" ? "动态题面，可暂停阅读。" : "静态实验题面。"} 真人可读性与通用抗识别效果尚未验收。`;
++        const url = new URL(location.href);
++        url.searchParams.set("render_mode", visual.value);
++        url.searchParams.set("level", preview.value);
++        history.replaceState(null, "", url);
++      }
+       widget = mount(slot, {...options, level:preview?.value || "easy", ...(visual ? {renderMode:visual.value} : {})});
+     }
+     show();
+diff --git a/web/hold.js b/web/hold.js
+index 9691133..4be263c 100644
+--- a/web/hold.js
++++ b/web/hold.js
+@@ -30,6 +30,21 @@
+     entry.setAttribute("aria-describedby", status.id);
+     const dialog = document.createElement("dialog");
+     dialog.className = "ec-question-dialog";
++    const textDialog = framePath === "/text-recognition-frame";
++    const viewport = window.visualViewport;
++    function fitVisibleViewport() {
++      if (!textDialog || !viewport) return;
++      dialog.style.setProperty("--ec-view-width", viewport.width + "px");
++      dialog.style.setProperty("--ec-view-height", viewport.height + "px");
++      dialog.style.setProperty("--ec-view-left", viewport.offsetLeft + "px");
++      dialog.style.setProperty("--ec-view-top", viewport.offsetTop + "px");
++    }
++    if (textDialog) {
++      dialog.classList.add("ec-text-dialog");
++      fitVisibleViewport();
++      viewport?.addEventListener("resize", fitVisibleViewport);
++      viewport?.addEventListener("scroll", fitVisibleViewport);
++    }
+     dialog.id = "ec-dialog-" + crypto.randomUUID();
+     dialog.setAttribute("aria-label", "EpoCHA human verification");
+     entry.setAttribute("aria-controls", dialog.id);
+@@ -151,6 +166,7 @@
+       const data = event.data;
+       if (data.action === "present" && !dialog.open) {
+         clearTimeout(timer);
++        fitVisibleViewport();
+         dialog.showModal();
+         state("loading", "Complete the verification in the dialog.");
+         timer = setTimeout(() => fail("verification-unavailable"), 180000);
+@@ -174,6 +190,8 @@
+       close();
+       response = "";
+       window.removeEventListener("message", receive);
++      viewport?.removeEventListener("resize", fitVisibleViewport);
++      viewport?.removeEventListener("scroll", fitVisibleViewport);
+       root.remove();
+     }};
+   }
+diff --git a/web/letters-frame.js b/web/letters-frame.js
+index 8954816..08242f4 100644
+--- a/web/letters-frame.js
++++ b/web/letters-frame.js
+@@ -96,6 +96,7 @@
+       paint();
+       canvas.dataset.ready = "true";
+       playback();
++      input.focus({preventScroll:true});
+       input.disabled = refresh.disabled = false;
+       motion.disabled = still;
+       feedback.textContent = message;
+@@ -113,6 +114,7 @@
+     const {signal} = controller;
+     busy = submit.disabled = input.disabled = refresh.disabled = true;
+     feedback.textContent = "正在核验…";
++    input.setAttribute("aria-invalid", "false");
+     try {
+       const r = await api("/api/redeem", {challenge:question.challenge, origin, proof, answer:input.value}, signal);
+       if (signal.aborted) return;
+@@ -125,12 +127,13 @@
+       if (signal.aborted) return;
+       if (error.message === "400") {
+         await load("核验未通过，已换一题。");
++        input.setAttribute("aria-invalid", "true");
+       } else {
+         unavailable("核验连接失败，请换一题。");
+       }
+     }
+   });
+-  input.addEventListener("input", enabled);
++  input.addEventListener("input", () => { input.setAttribute("aria-invalid", "false"); enabled(); });
+   refresh.addEventListener("click", () => load("", question?.expires * 1000 > Date.now() ? question.challenge : ""));
+   motion.addEventListener("click", () => { paused = !paused; playback(); });
+   preference.addEventListener("change", () => {
+diff --git a/web/r030-blind.html b/web/r030-blind.html
+new file mode 100644
+index 0000000..47d906b
+--- /dev/null
++++ b/web/r030-blind.html
+@@ -0,0 +1,6 @@
++<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EpoCHA · 字符阅读研究</title><link rel="stylesheet" href="style.css"><script src="blind.js" defer></script></head><body>
++<header><span class="brand">EpoCHA<span>字符阅读研究</span></span></header><main><section id="blind">
++<div id="welcome"><h1>读出你看到的六位字符。</h1><p>从左到右输入英文字母和数字，严格区分大小写。本轮20题，可跳过；提交后不能重答。此研究使用静止首帧，动态任务仍需独立真人评估。</p><p>计时从图片显示开始。离开页面或切换应用的时间会单独记录。完成后请导出记录交给组织者。</p><p>此页面不显示答案、方案名称、难度或即时对错。请在舒适光线下按自己的阅读速度完成。</p><label class="pair"><input id="consent" type="checkbox"> 我未先浏览本次实验的样本预览</label><p><button id="begin" disabled>开始</button></p></div>
++<div id="study" hidden><p id="progress" aria-live="polite"></p><div class="trial"><img id="trial-image" width="264" height="96" alt="待识别六位字符"><label for="answer">输入六位字符</label><input id="answer" type="text" maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text"><div><button id="next">记录并继续</button><button id="skip">跳过</button></div></div></div>
++<p id="trial-status" role="status"></p><button id="export" hidden>导出本次记录</button><p class="note">记录仅在当前页面内存中保存，没有后台上传。关闭页面会丢失尚未导出的记录。此任务仍处于可读性研究阶段。</p>
++</section></main></body></html>
+diff --git a/web/r030-blind.js b/web/r030-blind.js
+new file mode 100644
+index 0000000..75b6d72
+--- /dev/null
++++ b/web/r030-blind.js
+@@ -0,0 +1,28 @@
++"use strict";
++const $=s=>document.querySelector(s);
++let sessions=[],trials=[],responses=[],index=0,start=0,participant="",busy=false,hiddenAt=0,hiddenMS=0;
++const random=n=>{const bound=Math.floor(4294967296/n)*n;let v;do{v=crypto.getRandomValues(new Uint32Array(1))[0]}while(v>=bound);return v%n};
++$("#consent").onchange=()=>{$("#begin").disabled=!$("#consent").checked||!sessions.length};
++fetch('blind-manifest.json').then(r=>{if(!r.ok)throw Error('manifest');return r.json()}).then(r=>{sessions=r.sessions;$("#begin").disabled=!$("#consent").checked}).catch(()=>{$("#trial-status").textContent="题面加载失败，请稍后重试。"});
++$("#begin").onclick=async()=>{
++ if(!$("#consent").checked||!sessions.length)return;
++ trials=[...sessions[random(sessions.length)]];participant=crypto.randomUUID();responses=[];index=0;
++ $("#welcome").hidden=true;$("#study").hidden=false;await show()
++};
++async function show(){
++ busy=true;$("#next").disabled=true;$("#skip").disabled=true;$("#trial-status").textContent="";$("#answer").value="";
++ if(index===trials.length){$("#study").hidden=true;$("#trial-status").textContent="本轮已完成，请导出记录交给组织者。";$("#export").hidden=false;return}
++ $("#progress").textContent=`第 ${index+1} / ${trials.length} 题`;
++ const im=$("#trial-image");im.src=trials[index].image;
++ try{await im.decode();start=performance.now();hiddenMS=0;hiddenAt=document.hidden?start:0;busy=false;$("#next").disabled=false;$("#skip").disabled=false;$("#answer").focus()}
++ catch{$("#trial-status").textContent="图片加载失败，本轮暂时停止。请联系组织者。"}
++}
++document.addEventListener('visibilitychange',()=>{if(busy)return;if(document.hidden){hiddenAt=performance.now()}else if(hiddenAt){hiddenMS+=performance.now()-hiddenAt;hiddenAt=0}});
++async function record(skipped){
++ if(busy)return;const answer=$("#answer").value;
++ if(!skipped&&!/^[A-Za-z0-9]{6}$/.test(answer)){$("#trial-status").textContent="请输入六位英文字母或数字，或选择跳过。";return}
++ busy=true;const now=performance.now(),r=$("#trial-image").getBoundingClientRect();
++ responses.push({image:trials[index].image,answer:skipped?"":answer,skipped,duration_ms:now-start,hidden_ms:hiddenMS+(hiddenAt?now-hiddenAt:0),viewport:[innerWidth,innerHeight],display:[r.width,r.height],dpr:devicePixelRatio});index++;await show()
++}
++$("#next").onclick=()=>record(false);$("#skip").onclick=()=>record(true);$("#answer").onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();record(false)}};
++$("#export").onclick=()=>{const data={participant,study:'R030-independent-still-reading',completed:responses.length===trials.length,agent_generated:false,self_reported_no_preview:$("#consent").checked,user_agent:navigator.userAgent,responses};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='epocha-reading-'+participant+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+diff --git a/web/r030-research.css b/web/r030-research.css
+new file mode 100644
+index 0000000..e486375
+--- /dev/null
++++ b/web/r030-research.css
+@@ -0,0 +1,4 @@
++:root{font-family:system-ui,"Microsoft Yahei",sans-serif;color:#193141;background:#f4f5f1;font-synthesis:none}*{box-sizing:border-box}body{margin:0}header{min-height:86px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #d8dfdc;padding:20px max(24px,calc((100vw - 1220px)/2))}.brand{text-decoration:none;color:inherit;font-size:26px;font-weight:750;letter-spacing:-1px}.brand span{font-size:13px;letter-spacing:1px;font-weight:450;padding-left:18px}.badge{font-size:12px;border:1px solid #b9c9c8;padding:7px 12px;border-radius:30px}main{max-width:1268px;margin:auto;padding:0 24px}.intro{padding:56px 0 42px;display:flex;justify-content:space-between;gap:24px;align-items:end}.eyebrow{font-size:11px;letter-spacing:2px;color:#667e81}h1{font-size:36px;letter-spacing:-1px;margin:12px 0 16px}p{line-height:1.7;color:#526a70;margin:8px 0}.boundary{font-size:12px;color:#647c7e;line-height:1.8;border-left:2px solid #b17259;padding-left:14px}.boundary strong{font-weight:500;color:#8c493b}nav{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:20px}button,select{font:inherit;color:inherit;cursor:pointer;background:#fff;border:1px solid #bdccca;border-radius:6px;padding:10px 13px}button:hover{border-color:#193141}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #dc8d62;outline-offset:3px}nav button{font-size:13px;background:transparent}nav button[aria-pressed=true]{background:#193141;color:#fff;border-color:#193141}.toolbar{border-top:1px solid #cbd6d2;border-bottom:1px solid #cbd6d2;display:flex;align-items:center;gap:24px;padding:15px 0;font-size:13px}.toolbar>button{margin-left:auto;background:#e8eeea}.toolbar select{margin-left:8px;padding:7px}.pair{display:flex;align-items:center;gap:8px}.description{display:flex;justify-content:space-between;gap:24px;align-items:center;margin:26px 0 20px}h2{font-size:20px;font-weight:650;margin:0}.description p{font-size:13px;max-width:730px}.dimensions{text-align:right;flex-shrink:0;font-size:11px!important;color:#6e8587}#samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(288px,1fr));gap:18px}.card{background:#fff;border:1px solid #dae1dc;border-radius:8px;padding:14px 12px 12px;min-width:0}.card img,.trial img{display:block;width:264px;height:auto;max-width:100%;aspect-ratio:264/96;margin:0 auto;image-rendering:auto}.card .id{font:11px ui-monospace,monospace;color:#6c8285;display:flex;justify-content:space-between;margin:11px 0 0}.baseline{margin-top:14px;border-top:1px solid #e8ece9;padding-top:10px}.baseline small{display:block;text-align:center;font-size:10px;color:#879694;margin-bottom:7px}#status{font-size:13px;margin-bottom:12px}footer{font-size:11px;color:#6e8587;border-top:1px solid #d8dfdc;margin:42px 0 0;padding:23px 0 35px;line-height:1.8}a{color:#396c74}#blind{max-width:680px;margin:30px auto}.trial{background:#fff;border:1px solid #d8dfdc;border-radius:8px;padding:26px;text-align:center;margin:25px 0}.trial label{display:block;font-size:13px;margin:20px 0 7px}.trial input{width:200px;max-width:100%;font:25px ui-monospace,monospace;letter-spacing:5px;padding:9px;border:1px solid #9bb1b1;border-radius:4px;margin-bottom:22px}.trial button{margin:4px}.note{font-size:12px}button:disabled{opacity:.45;cursor:default}[hidden]{display:none!important}@media(max-width:600px){header{padding:17px 16px;min-height:70px}.brand{font-size:22px}.brand span{font-size:11px;padding-left:10px}.badge{font-size:10px;padding:5px 8px}main{padding:0 16px}.intro{display:block;padding:30px 0 24px}h1{font-size:26px}.intro>div>p:not(.eyebrow){font-size:13px}.boundary{margin-top:20px}.toolbar{gap:12px;flex-wrap:wrap}.toolbar>button{margin-left:0}.description{display:block}.dimensions{text-align:left;margin-top:10px!important}#samples{grid-template-columns:1fr;gap:14px}.card{padding:11px}.trial{padding:18px}nav{gap:7px}nav button{font-size:12px;padding:9px 10px}}
++.table-scroll{overflow-x:auto;margin:20px 0 24px}table{width:100%;border-collapse:collapse;font-size:13px;text-align:left;white-space:nowrap}th,td{padding:12px 13px;border-bottom:1px solid #d8dfdc}th{background:#e4ebe6}#errors{display:grid;grid-template-columns:repeat(auto-fit,minmax(288px,1fr));gap:16px;margin:24px 0}.toolbar a{font-size:12px}#consent{flex-shrink:0}#blind h1{font-size:28px}
++
++.sheet {display:block;width:100%;max-width:1120px;height:auto;margin:24px auto;} nav a {padding:10px;} h2{margin-top:32px}.card .sheet{width:100%;max-width:1120px;height:auto;aspect-ratio:auto;}
+diff --git a/web/r030-research.html b/web/r030-research.html
+new file mode 100644
+index 0000000..8168220
+--- /dev/null
++++ b/web/r030-research.html
+@@ -0,0 +1 @@
++<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>R030 · 视觉研究记录</title><link rel="stylesheet" href="/research/style.css"><script src="/research/research.js" defer></script></head><body><header><a class="brand" href="/">EpoCHA<span>R030 研究记录</span></a><a href="/play/text-recognition">实时试玩 →</a></header><main><section class="intro"><div><p class="eyebrow">ADAPTIVE VISUAL CHALLENGE</p><h1>清晰结构，克制的变化。</h1><p>这里展示真实生成样本与独立测量；实时新题请进入试玩。</p><p class="boundary">实验候选 · 五档未经真人标定。单识别器低命中不等于安全。真人、低视力与真机体验仍待测试。</p></div></section><nav><a href="/library">完整题库</a><a href="/research/blind">独立匿名盲测</a><a href="https://8509-agrddwzirdph7xgmckzvdett74.instabox.tech/">R028 历史实验</a><a href="/materials">历史素材</a></nav><h2>真实候选 · 每组24张</h2><p>统一264×96原始尺寸。动态候选在此仅展示首帧；试玩支持真实十二帧、暂停与恢复。</p><div class="card"><h3>冷蓝流形 · 动态候选</h3><img class="sheet" src="/research/sheets/adaptive-24.png" alt="冷蓝流形二十四张真实样本"></div><div class="card"><h3>曲面正负空间 · 静态候选</h3><img class="sheet" src="/research/sheets/adaptive-negative-24.png" alt="曲面正负空间二十四张真实样本"></div><h2>相同尺寸与易混淆结构</h2><p>下图使用明确标记的离线审查字串，四列依次为R027、R029正负空间及两个R030候选；它们不是随机挑战答案表。</p><img class="sheet" src="/research/sheets/confusion-audit.png" alt="四种渲染器统一尺寸的大小写及易混字符审查"><h2>新链路独立留出集评估</h2><p id="status" role="status">正在加载测量记录…</p><div id="metrics" class="table-scroll"></div><p>整串精确匹配、大小写、工具失败与畸形输出均保留在分母。多帧策略固定为有效整串多数投票、同票取最早帧。完整模型、配置、逐档及置信区间见原始结果。</p><nav><a href="/research/ocr-summary.json">OCR与多帧原始结果</a><a href="/research/machine-summary.json">独立模板结果</a><a href="/research/generation.json">生成质量指标</a></nav><footer>真人目标：首答≥95%、中位≤8秒；尚无真人记录，不能据此宣称达到目标。非视觉等价通道未完成。当前仅为实验公测。</footer></main></body></html>
+diff --git a/web/r030-research.js b/web/r030-research.js
+new file mode 100644
+index 0000000..6a01d38
+--- /dev/null
++++ b/web/r030-research.js
+@@ -0,0 +1,7 @@
++"use strict";
++(async()=>{try{const r=await fetch('/research/ocr-summary.json');if(!r.ok)throw Error();const data=await r.json();document.querySelector('#status').textContent=`独立留出集 ${data.samples} 题 · ${data.ocrCalls} 次隔离OCR调用 · 真人 NOT_RUN`;
++const table=document.createElement('table'),head=table.createTHead().insertRow();for(const text of ['配置 / 模式','整串精确','95%区间','字符错误率','大小写错误','工具失败 / 畸形']){const c=document.createElement('th');c.textContent=text;head.append(c)}
++const body=document.createElement('tbody');table.append(body);
++for(const [configuration,{groups}]of Object.entries(data.configurations))for(const[mode,g]of Object.entries(groups)){const row=body.insertRow();for(const text of [configuration+' / '+mode,`${g.exact}/${g.n} (${(g.exact_rate*100).toFixed(1)}%)`,g.exact_95ci.map(n=>(n*100).toFixed(1)+'%').join('–'),(g.character_error_rate*100).toFixed(1)+'%',g.case_errors,`${g.tool_failures} / ${g.malformed}`])row.insertCell().textContent=text}
++document.querySelector('#metrics').append(table)
++}catch{document.querySelector('#status').textContent='评估结果尚不可用。请查看交付记录，不将缺失结果视为通过。'}})();
+diff --git a/web/text-recognition.html b/web/text-recognition.html
+index 14c270a..a27d170 100644
+--- a/web/text-recognition.html
++++ b/web/text-recognition.html
+@@ -13,12 +13,16 @@
+ <body data-question="text-recognition">
+   <main>
+     <nav class="trial-nav" aria-label="试玩导航"><a href="/">EpoCHA 题库</a><a href="/materials">素材档案</a><a href="https://8509-agrddwzirdph7xgmckzvdett74.instabox.tech/">视觉实验室</a></nav>
++    <section class="research-settings" aria-label="试玩设置">
++    <p class="research-label">R030 · VISUAL STUDY</p>
++    <h1>看清每一个字符。</h1>
++    <p class="research-intro">保留大小写、数字与阅读顺序，体验新的冷蓝视觉候选。</p>
+     <div class="preview-settings" id="visual-settings" hidden>
+       <label for="render-mode">视觉模式</label>
+       <select id="render-mode" disabled><option value="r027">R027 Baseline · 动画</option></select>
+     </div>
+     <div class="preview-settings">
+-      <label for="preview-mode">题目难度</label>
++      <label for="preview-mode">视觉配置</label>
+       <select id="preview-mode" disabled>
+         <option value="classic">原版容易</option>
+         <option value="easy">普通</option>
+@@ -27,11 +31,14 @@
+         <option value="hell">地狱</option>
+       </select>
+     </div>
+-    <p class="technique">二维字形形变与笔画分割干扰的实验性视觉验证码。</p>
+-    <p id="visual-note" class="technique" hidden>候选为静态实验模式，尚未通过真人与通用机器效果验收。</p>
++    <p id="profile-note" class="technique">五档尚未经真人难度标定；视觉强度不代表机器识别成本或业务风险等级。</p>
++    <p id="visual-note" class="technique" hidden>实验候选，真人可读性与通用抗识别效果待评估。</p>
++    </section>
+     <div id="hold-widget"></div>
+     <p id="result" role="status"></p>
+     <button id="retry" type="button" hidden>重新加载</button>
++    <nav class="research-links" aria-label="研究与对照"><a href="/research">样本与评估</a><a href="/research/blind">匿名盲测</a><a href="https://8508-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition">R027</a><a href="https://8510-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition">R029</a></nav>
++    <p class="technique">非视觉等价通道尚未提供。后续需另行实现独立任务与等价服务端核验，不能用当前视觉题替代。</p>
+   </main>
+ </body>
+ </html>

@@ -1,0 +1,8 @@
+=== RUN   TestR030ProfilesAndGlyphCoverage
+--- PASS: TestR030ProfilesAndGlyphCoverage (5.52s)
+=== RUN   TestR030GuardRejectsDamage
+--- PASS: TestR030GuardRejectsDamage (0.01s)
+=== RUN   TestR030LiveVersionAndLifecycle
+--- PASS: TestR030LiveVersionAndLifecycle (0.12s)
+PASS
+ok  	epocha.foundation	5.645s

@@ -1,0 +1,3 @@
+ok  	epocha.foundation	86.958s
+ok  	epocha.foundation/experiments/visual-language/recognize	0.028s
+?   	epocha.foundation/experiments/visual-language/serve	[no test files]

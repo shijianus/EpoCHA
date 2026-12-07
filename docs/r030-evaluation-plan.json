@@ -1,0 +1,16 @@
+{
+  "status": "frozen before holdout generation",
+  "renderer": "r030.2; r030.1 development/holdout and stress FAIL remain archived separately",
+  "scope": "own EpoCHA offline samples only",
+  "development": "4 independent random samples per mode/profile, plus 24 clean controls; clean-control baselines corrected before holdout",
+  "holdout": "12 independent random samples per mode/profile, 4 modes, 5 profiles, plus 24 clean controls: 264 challenges",
+  "modes": ["r027", "negative", "adaptive", "adaptive-negative"],
+  "profiles": ["classic", "easy", "standard", "enhanced", "hell"],
+  "recognizers": ["unchanged fixed-template-v2 first frame", "existing isolated Tesseract 5.3.4 eng OEM1 PSM7", "existing isolated Tesseract 5.3.4 eng OEM1 PSM13"],
+  "temporal": "first frame separately, then all 12 public frames with majority valid full-string vote, ties earliest; no truth-based selection",
+  "preprocessing": "raw PNG only; no holdout parameter tuning",
+  "scoring": "exact case-sensitive string, edit character error rate, positional case errors, tool failures, malformed outputs, Wilson 95% intervals; all attempts in denominator",
+  "limits": "Docker --network none --read-only --cpus 1 --memory 512m; public PNGs only, no private truth mount",
+  "human": "NOT_RUN; independent anonymous still-reading sessions; not a dynamic or low-vision human trial",
+  "security": "limited recognizers do not certify production security"
+}

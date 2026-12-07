@@ -1,0 +1,7 @@
+# epocha.foundation [epocha.foundation.test]
+./engine.go:273:12: undefined: generateVisualQuestionContext
+./engine.go:288:34: g.renderReport undefined (type generated has no field or method renderReport)
+./engine.go:291:29: g.renderReport undefined (type generated has no field or method renderReport)
+./engine.go:346:149: g.renderReport undefined (type generated has no field or method renderReport)
+FAIL	epocha.foundation [build failed]
+FAIL

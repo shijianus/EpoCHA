@@ -1,0 +1,9 @@
+file:///data/home/epocha-r030-20261207/app/docs/r030-originals.mjs:16
+async function until(label,fn,ms=20000){const end=Date.now()+ms;do{const value=await fn();if(value)return value;await delay(60)}while(Date.now()<end);throw Error('Timed out: '+label)}
+                                                                                                                                                            ^
+
+Error: Timed out: hold verified
+    at until (file:///data/home/epocha-r030-20261207/app/docs/r030-originals.mjs:16:157)
+    at async file:///data/home/epocha-r030-20261207/app/docs/r030-originals.mjs:74:2
+
+Node.js v22.23.3

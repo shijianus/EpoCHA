@@ -1,0 +1,9 @@
+file:///data/home/epocha-r030-20261207/app/docs/r029-browser.mjs:16
+async function until(label,fn,ms=20000){const end=Date.now()+ms;do{const value=await fn();if(value)return value;await delay(60)}while(Date.now()<end);throw Error('Timed out: '+label)}
+                                                                                                                                                            ^
+
+Error: Timed out: measured research table
+    at until (file:///data/home/epocha-r030-20261207/app/docs/r029-browser.mjs:16:157)
+    at async file:///data/home/epocha-r030-20261207/app/docs/r029-browser.mjs:142:3
+
+Node.js v22.23.3

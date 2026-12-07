@@ -44,10 +44,10 @@ func TestR029BrowserIntegration(t *testing.T) {
 	ready := make(chan struct{})
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { <-ready; handler.ServeHTTP(w, r) }))
 	defer s.Close()
-	if err = e.configureVisualModes(candidateModes); err != nil {
+	if err = e.configureVisualModes(allVisualModes()); err != nil {
 		t.Fatal(err)
 	}
-	site := siteConfig{ID: "test", Digest: base64.RawURLEncoding.EncodeToString(e.digest("secret", "test-secret")), Origins: []string{s.URL}, VisualModes: candidateModes}
+	site := siteConfig{ID: "test", Digest: base64.RawURLEncoding.EncodeToString(e.digest("secret", "test-secret")), Origins: []string{s.URL}, VisualModes: allVisualModes()}
 	if err = e.syncSites([]siteConfig{site}); err != nil {
 		t.Fatal(err)
 	}

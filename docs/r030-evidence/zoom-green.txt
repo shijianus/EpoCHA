@@ -1,0 +1,11 @@
+PASS actual 125% zoom {
+  x: 12,
+  y: 50.796875,
+  right: 276,
+  bottom: 482.796875,
+  offsetLeft: 0,
+  offsetTop: 0,
+  width: 288,
+  height: 533.6000366210938,
+  scale: 1.25
+}

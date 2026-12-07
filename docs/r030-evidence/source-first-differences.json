@@ -1,0 +1,562 @@
+[
+  {
+    "file": "adaptive_visual.go",
+    "actualBytes": 9833,
+    "archiveBytes": 10171,
+    "actualHash": "480be8682008b33260a56f9638717cef500654ee2f6364c6cdd0d48382a2b247",
+    "archiveHash": "8767f1891af77f3928967cbf1061d9a3018f469d67333a0d9ae4865135d9ce92",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "engine.go",
+    "actualBytes": 19737,
+    "archiveBytes": 20284,
+    "actualHash": "3b4c6567039326e84216c4cc408b40224a526dded459c4ec096a9c5b68cecc8a",
+    "archiveHash": "bb72cc36c71eb19ab1a8708162edadf61af59aaed857e67ad588f476cb577423",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "hold.go",
+    "actualBytes": 3361,
+    "archiveBytes": 3467,
+    "actualHash": "ac7e39c6fd15990e7fe031df4449ffd407c001104e1cddad4941af601f907c84",
+    "archiveHash": "ee76f31e183bc3f9f5381f58d6f9e3e21b1b070f5bc1f7b1e2530bc7bb54ad69",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "httpapi.go",
+    "actualBytes": 6105,
+    "archiveBytes": 6292,
+    "actualHash": "181e0d523fdd400d3afca1019464192123840e5214a1a4d10e2f9f321a71104d",
+    "archiveHash": "e3f59c59290ac742363c8b584e63380bec300705cfb1fed97eba48bcf9f61737",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "letters.go",
+    "actualBytes": 7663,
+    "archiveBytes": 7905,
+    "actualHash": "b4a11b27e9b0161bc6048593a42c37db7824283337b58021703a40a1d7f90e37",
+    "archiveHash": "a50688eef02854cc3c07f91f894b0b8245a50d67a88c6b20b371bed6fb96b688",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "letters_fog.go",
+    "actualBytes": 9294,
+    "archiveBytes": 9569,
+    "actualHash": "ebf6639db756d81896b428434f811255dbc8586a51328995b1512474409bcd2e",
+    "archiveHash": "5427323062897276c3466299f4f25d5123583011aa65dba1ee92dc2857447acb",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "letters_segmentation.go",
+    "actualBytes": 17255,
+    "archiveBytes": 17867,
+    "actualHash": "de83422e378619e1e2f509079987b416259755a71f0eef78b78e1a9a12a44b18",
+    "archiveHash": "ea97103e1aa42828e51a856c554bd84d887ac2549bb835aef53e5190fc0662b6",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "letters_structural.go",
+    "actualBytes": 6812,
+    "archiveBytes": 7026,
+    "actualHash": "bcd6a0d62f317d26e5205851fc7f8b09a56efe0b362f34e532395d3693bce554",
+    "archiveHash": "0e659ab24896f5ba2ea33d7fba88bbab25a541ef38a913b7324d4ea9082e7182",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "letters_veil.go",
+    "actualBytes": 7705,
+    "archiveBytes": 7925,
+    "actualHash": "63bcf98e8545acb086c6a4e1a0bd6e187a3358f6f8e018a2198e8b897d0d6907",
+    "archiveHash": "801b4ae19c943894a43ff519a94d6e957c9a41187c43ffb8529fea10097e9264",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "letters_veil_glyphs.go",
+    "actualBytes": 3503,
+    "archiveBytes": 3605,
+    "actualHash": "27319870b6217fe3d432973a4be3e3bd482dacaffada69d584d1cd8e9e08fa8a",
+    "archiveHash": "574601ae86f3f0942ee21d5248e776489760dffd98ca60cbed79401e6bbbe221",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "lock_linux.go",
+    "actualBytes": 504,
+    "archiveBytes": 526,
+    "actualHash": "169078e7068c7d0ae1e1ec8c9c0c6948edd497d81c6fc6a96514733b968e7b72",
+    "archiveHash": "60dfabd3262181e4da97ec61de4a8942a348a3912597f27bbb8a062c79348d26",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "provision.go",
+    "actualBytes": 1500,
+    "archiveBytes": 1558,
+    "actualHash": "1193d429436cdbc48b8d8d585d7b2a81d57517bc9e9bd6eaf063abc0b308aca9",
+    "archiveHash": "d3b12101e229f986b87aa1544cce7528071ed2e132c22781a5fb9851835b5722",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "questions.go",
+    "actualBytes": 14883,
+    "archiveBytes": 15347,
+    "actualHash": "740558c039e37bb6240f6a11132e154696a3ee45e7ab672590b74666e1f21315",
+    "archiveHash": "582887e0ef5097e9eb14adf868e11be4aa1a2f41ddca975ceab618ee7c8f0a8f",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "render_telemetry.go",
+    "actualBytes": 5387,
+    "archiveBytes": 5582,
+    "actualHash": "b71962959aabf123b7f32bf2926435af1ea9960fd80824b6b167847a90f928b2",
+    "archiveHash": "7234a5ac52c175558de4d6a66672d70cb874462418352f266e1aa092f54865c1",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "research.go",
+    "actualBytes": 1994,
+    "archiveBytes": 2050,
+    "actualHash": "80ee664b9b61927290a5c4d1b485a586685966d9964eb0a13489ddc595ead86d",
+    "archiveHash": "ad982268580fe1db308f11ce3ceeb2da4c16683726b691255568df10a091282a",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "server.go",
+    "actualBytes": 12477,
+    "archiveBytes": 12818,
+    "actualHash": "4d26809e1cb5ce71fa2ad93b7defea68eb57b6d82fc6b39a431132e4ba9d5511",
+    "archiveHash": "35f0ff9f26e35ef8067c2e7fdfcc1d6cebeb8a1c0e88b72f51c48f15dbaf2425",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "sites.go",
+    "actualBytes": 4291,
+    "archiveBytes": 4443,
+    "actualHash": "43b6a16c0e96485127852fc5d537b6b99a7910fead4b9b419697c92ad17842d7",
+    "archiveHash": "f3ccb37bceb3a07e725675678384e9e8b142422dc7440793952064664f9583bb",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "visual_candidates.go",
+    "actualBytes": 8612,
+    "archiveBytes": 8916,
+    "actualHash": "eab9bf130b453d93c74cbe421e56ac2798392abb52aa7876ddcdb8be58ce84cd",
+    "archiveHash": "0dc61db1f4325e39ac987d0d03dfdfad2bf982b79b015e5095be85a3c7d534dc",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "visual_modes.go",
+    "actualBytes": 4450,
+    "archiveBytes": 4594,
+    "actualHash": "971a6d2c24a706ae474a738f5b1d44e1a5d101d628045d8f5e7e0824541a9d9b",
+    "archiveHash": "a3c87d0b185ee5c6123ccb4fb439823e63673c9d2ac78e3f8c6e8044aba15f7f",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/app.css",
+    "actualBytes": 7094,
+    "archiveBytes": 7101,
+    "actualHash": "4c3120521756b53c3e142b3bdc04a32aca9a0d6ee5892ba93adbf8f0662c7eff",
+    "archiveHash": "b20ee2f600cc0b0069cdee7f76484232d6d705a1df0bc453465ef1069ebfbc89",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/app.js",
+    "actualBytes": 5953,
+    "archiveBytes": 6023,
+    "actualHash": "636b8f4084ea6580237a191fffd1fdbdfd87aac9c57b31c8ff21ae05ccd1abc1",
+    "archiveHash": "73b7f6bb2eb30f8fad28e00b702daa960b5623e41bb220aceaaddea025242636",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/bank.html",
+    "actualBytes": 3874,
+    "archiveBytes": 3875,
+    "actualHash": "72b704c425835337aa2fe4d7bf0b71c9132df941aa6843623e14f85a2048ee44",
+    "archiveHash": "70ff4054373e841d21fc6453eb9c143b3819e9cc873d061cb2557e6b372087c3",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/brand.css",
+    "actualBytes": 2445,
+    "archiveBytes": 2454,
+    "actualHash": "47e0ad81e244a683581fd09c2f3e49065a930cbfaed4a0276ad7fdebfae6319f",
+    "archiveHash": "1b7d1a23559affd99f4b1a2b1092746038de7095c31d52c499a59b74e25b2606",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/brand.html",
+    "actualBytes": 2463,
+    "archiveBytes": 2489,
+    "actualHash": "e37e9b1b6d4cbddba0e01eb941385dff32fc1248388a9f0b7dfe07b6ab7d1143",
+    "archiveHash": "245f1b32bf58e6d007cf88bf6e1f756958491d2b74e946e2548ed04918bfdbc9",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/challenge-shell.css",
+    "actualBytes": 3874,
+    "archiveBytes": 3935,
+    "actualHash": "c3405b44e7eb2402b84c557a4d38352cb996efd78b69383fc1e7da4d475ee383",
+    "archiveHash": "3462a11afab728da66f0724ae9b2929a704e2fcf3ad15523d3c6ac1b25826689",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/embed.css",
+    "actualBytes": 4815,
+    "archiveBytes": 4854,
+    "actualHash": "2fd0899c33da557f1941dffc94a995de7cd9a375a68c5248f508090415c29ef1",
+    "archiveHash": "98f16a85e7f2a85b494ab2197dfabb9f560cbc4ee0b91abbdaf17fa682a4fd30",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/epocanvas-logo.svg",
+    "actualBytes": 2037,
+    "archiveBytes": 2068,
+    "actualHash": "538dd0f3185c40ab140bfac22300c2710cd644ecfb2b6eda9e23b92c9e3f9117",
+    "archiveHash": "42dcfb6808db836eed68932597da16b34b6590b26f2af2a0b6d248a9d0fc2675",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/epocanvas-mark-light.svg",
+    "actualBytes": 484,
+    "archiveBytes": 490,
+    "actualHash": "52f82e369417037896cb873e72b3dd0ee08c902aea04e45a4f0be5008754a753",
+    "archiveHash": "1471cfa90248a9b1e8af8b1d045af44c26ca71e464878ddf6d4fa5000aed05f1",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/epocanvas-mark-mono.svg",
+    "actualBytes": 487,
+    "archiveBytes": 493,
+    "actualHash": "a3b9a7bd2d7208d5064a2c6d59713d4c8c7b6106c5b1af56e2a319aad45b4ec9",
+    "archiveHash": "d90afc4d33168dae99f00ff6f800200a672d33b3fe6131f8610a924e39547be0",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/epocanvas-mark.svg",
+    "actualBytes": 487,
+    "archiveBytes": 493,
+    "actualHash": "7f25f0e672ffc2358c554bdf80b0988d301ab9f7e00d375d1d3af3085f20be6f",
+    "archiveHash": "3bb4db7d8f043fbb4cda88b50f63dd6f0000913b6f8c165ba69311ba54becc6f",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/epocanvas-print.svg",
+    "actualBytes": 1765,
+    "archiveBytes": 1790,
+    "actualHash": "446188422e1cc8cadcb81571e28b42f491f2f5781e4ffac24d696afb47c1fc0b",
+    "archiveHash": "985a326915521057f2aaa20554874b917dc725b25e705f4ee39982f93a07d4af",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/epocanvas-sail.svg",
+    "actualBytes": 2437,
+    "archiveBytes": 2472,
+    "actualHash": "6cffa8b63402a2afb401c631308f2dc1c179b1f51e1be587153f770c174a2b5b",
+    "archiveHash": "5807ce6e2cae5b099b6348cb05b859f3daad761577f3901d2a7dcdb1b44fa643",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/epocanvas-scan.svg",
+    "actualBytes": 635,
+    "archiveBytes": 643,
+    "actualHash": "8b85f6503dc6f9a446c39410fd108f4df4d8ef65a3e4782a544743e081dd8f8b",
+    "archiveHash": "8f6153a83f9d90445636004ff940e13db6aba29360eab91406ef1353e8473089",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/epocanvas-signature-light.svg",
+    "actualBytes": 1059,
+    "archiveBytes": 1075,
+    "actualHash": "cf45e148227c31d13277bf8cab1913ee1c86b5e29c92131de5d1d3a6fa4717e8",
+    "archiveHash": "49527d4e12cc608b878eced7d1800354c195c8aeaffd4d32cc590f64b5d85efc",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/epocanvas-signature-mono.svg",
+    "actualBytes": 1065,
+    "archiveBytes": 1081,
+    "actualHash": "8ebbf777ba5f5d23006dac66548418d5bce25d4e5e4eefe32e6f7a523b47bfb3",
+    "archiveHash": "48bc266d0c85b05875e98370325a9e0e656046ebcb0c67ef1974a464a8322f72",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/epocanvas-signature.svg",
+    "actualBytes": 1065,
+    "archiveBytes": 1081,
+    "actualHash": "f30e8bee0cb563992cdcffd8911c397d7829b8aced35184a41f5529aa11ed426",
+    "archiveHash": "755da601e15c60747c42c9a009df37096fee7caf548ce7e192cb684586c2234f",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/epocha-icon.svg",
+    "actualBytes": 510,
+    "archiveBytes": 516,
+    "actualHash": "cd32af9b078cf4c7a5fed8436766dd3bd8cd928db6aa632e57c70246c54b0ed6",
+    "archiveHash": "9d876b0a222759eb9ef02ec4b2ae390e137a8990896f985eef822ecd69132459",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/epocha-logo.svg",
+    "actualBytes": 1184,
+    "archiveBytes": 1200,
+    "actualHash": "fc317076793f2840885bff30ac361197e55b4300846e3968687dfde0ed2eb50f",
+    "archiveHash": "5e018e1cd917bc2e9b502ab5a26d4e999f97c07c8c250a4ae076c980f9bb5836",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/frame.css",
+    "actualBytes": 3553,
+    "archiveBytes": 3554,
+    "actualHash": "00d68da0cf0c325483e1c2fbb4492f675a03620832089c3e3672cd0eb561d9c5",
+    "archiveHash": "01e984fdadf818b66c8ef778abf5f79d37eeacdbb40b2365b0d42b60f1e7ab74",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/frame.html",
+    "actualBytes": 927,
+    "archiveBytes": 928,
+    "actualHash": "acaaea5cb17c31443107176af02de0c69872bc315cdf0fd0f55c9e1a2308a1e9",
+    "archiveHash": "0326f681754efa299fe701004d00b27f255db65fd495a2b1c50dde31254fc399",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/frame.js",
+    "actualBytes": 8595,
+    "archiveBytes": 8645,
+    "actualHash": "ece5548e0b0e3afaea6aa38d0f297314b215dc654ce78f05148dca1d267429c8",
+    "archiveHash": "b4caf7f1a5a96544c99d9ea943edb0a1fa70b7655d31951bbd2b2ecb4211dbee",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/hold-frame.html",
+    "actualBytes": 2375,
+    "archiveBytes": 2418,
+    "actualHash": "9436a49c40e58fa67dca3fc580563d45355bb019fd4ad137efe564e7b4ee4817",
+    "archiveHash": "322d13092870e35c3ec876c3ccc4c83275001d9a42ad20831fdaa5b8451a6c19",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/hold-frame.js",
+    "actualBytes": 12831,
+    "archiveBytes": 13086,
+    "actualHash": "76690c1186238231e7f3df38adf0a13407017b22a0ac18eaf595d72a6c430f8f",
+    "archiveHash": "09254b917f975f9cab13b3a793781706cacf4b3a9da689b13ec2b5a96c069660",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/hold-host.css",
+    "actualBytes": 2108,
+    "archiveBytes": 2141,
+    "actualHash": "af90367ab8c5f85393e104dbe7ae624836dcd362408472589585127955f97a8b",
+    "archiveHash": "563eb76fc1fbf9209b52d7dc0cf178b823ee1a64fcf25f85adb8e08799a9262a",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/hold-page.css",
+    "actualBytes": 2166,
+    "archiveBytes": 2190,
+    "actualHash": "7135253d26a668b7d84891a10bb567fad8d96518f5e23cb8abe96844b5f5d797",
+    "archiveHash": "d14522a78ced14aa3af9e10faa5f48c78b205ac624adb7ae89ccef3993d0f060",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/hold-page.js",
+    "actualBytes": 3218,
+    "archiveBytes": 3285,
+    "actualHash": "3727870244ea8274337e7f906c0f00cfa633f4fbf4a94531a5d2de30d26978c0",
+    "archiveHash": "49c2614f839fa5b14c5391185938b8d186c186450264d678962ab4c6026cf7b5",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/hold.css",
+    "actualBytes": 4047,
+    "archiveBytes": 4134,
+    "actualHash": "c3fa0c726fea18c5c627931784e913935ca0edb958495d150b8ddd7cfe79b5b7",
+    "archiveHash": "c711df396bb03faf5ad28ebf25fa17b10891c438173fea285924c7060b4eac3a",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/hold.html",
+    "actualBytes": 556,
+    "archiveBytes": 575,
+    "actualHash": "5e1e54683b0f161adaca41bd6610bd53c5569fb43937f9368062108769cbc9b6",
+    "archiveHash": "d916ed9f5cab59cf40706afd17b098e9bd91702e780ece5ef79a642384efa73d",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/hold.js",
+    "actualBytes": 11026,
+    "archiveBytes": 11237,
+    "actualHash": "25bdd48d4443a63c14eacdfa29eb3c03ec8acbd8903af0f3cdf55f7e0b33b848",
+    "archiveHash": "2d684f98a6e7f48d6560fa6ecc7f1a112efccdb00261d54e98c70e9ebeee022b",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/icon.svg",
+    "actualBytes": 465,
+    "archiveBytes": 471,
+    "actualHash": "9ca74c190578196a7ee7fb71a4b838e72d1db20457d5d3eb6a48cba46486f1cc",
+    "archiveHash": "675c584ea7e20a4552b2ad6c8e614dba0b75927511ae5826f08b1fc15d868161",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/index.html",
+    "actualBytes": 4130,
+    "archiveBytes": 4183,
+    "actualHash": "559fa05c602bbf74ae5961fff751de09ffd0f8af6c5aac9b799802875d3fd692",
+    "archiveHash": "33d357a70ef5eca3439f77105a7a0ca1d352db268c08ae1a35cb261ae9d2b165",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/letters-frame.html",
+    "actualBytes": 1647,
+    "archiveBytes": 1684,
+    "actualHash": "c16642efcb2d2f118bc5f0c460314d0645c4dedee1415ee794bb7f3480b3748a",
+    "archiveHash": "c81c9872dbc26f728af537f84aea8d431f22a9905ccf87fd1df99834cdbed62d",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/letters-frame.js",
+    "actualBytes": 7131,
+    "archiveBytes": 7290,
+    "actualHash": "cd239d698b6e1fe3f35eeb1a5f698cf996dfb683d51ae44ebd749322cf6e49e2",
+    "archiveHash": "017f261dd5f36c92bb048b9c06345bd3439ef6010edc194e3b6d6c85424f8e4f",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/letters-veil.html",
+    "actualBytes": 1027,
+    "archiveBytes": 1057,
+    "actualHash": "ca71503bc58874f752377b6ac1ab4f266f7633c67722d7ae545694f3c7660c97",
+    "archiveHash": "6683ca7c72587d4d231ae8175ae1ba7df8fd874887cf646c6a9b26f57482f535",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/letters.css",
+    "actualBytes": 1451,
+    "archiveBytes": 1473,
+    "actualHash": "47d5eb8a59a777a6091ff64077bd8e40d49aea1c6100d900dd76fa082016421b",
+    "archiveHash": "91a094397cc3f8c96f1ea94b0fb6a80e00ecb58a830c55c7b46620522b3f15fa",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/letters.html",
+    "actualBytes": 568,
+    "archiveBytes": 587,
+    "actualHash": "79494e8331b0d49bd38ddfabee416d1dc97d34aae1e39eaaa3a512ed5d3c94a3",
+    "archiveHash": "e049c352e14d1944132aa06842aa4b3072b6d3ce9f332659e9ffa9ba60f64efd",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/library-stamp.svg",
+    "actualBytes": 1592,
+    "archiveBytes": 1617,
+    "actualHash": "b9323bd65559c291185dca6dcf19b9860e657a48d0973e8cf1faef2132edd15f",
+    "archiveHash": "654e29c243380be04e627323fefb57553f0df65f3541519e13424a761cf442b3",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/library.css",
+    "actualBytes": 3568,
+    "archiveBytes": 3621,
+    "actualHash": "fe5f1429033be533862af6b086d0adb36e2216804b68eccd7aa0c290211f42a4",
+    "archiveHash": "6561b443d37bf3fb602f4e8d3d06657488b2075a7980298a14f07c375157eeb3",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/library.html",
+    "actualBytes": 2743,
+    "archiveBytes": 2803,
+    "actualHash": "83c6a2fc405433d60e631791241bc0047e78a63a440d288ba82e0b6fe936170a",
+    "archiveHash": "715833056b016ad52f2a7583d95c3835db9a0d28c9771ae56ce4403f25dd1b5e",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/play.html",
+    "actualBytes": 805,
+    "archiveBytes": 821,
+    "actualHash": "53f692ff696c8fdb162abd3c219745c5a04b2d1cbcdab6d941f103a19e7348e2",
+    "archiveHash": "841bb0ac3d2a104e34f554d3636f85cf860dcd4db95dc064bf223d9dbb7d7d15",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/question-proof.js",
+    "actualBytes": 757,
+    "archiveBytes": 770,
+    "actualHash": "ce7731f5fc7b149069b1b25d9f1be54804c8f0ce77fe5ca0690195d14018d051",
+    "archiveHash": "d666ab261f77d1651415ac02f757ee8940d313965ee871d09ff05582e5eef73f",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/r030-blind.html",
+    "actualBytes": 1766,
+    "archiveBytes": 1772,
+    "actualHash": "412953ff1b9c16c522abf9ca3987b7d2679178548fc766ef542747c929b38e05",
+    "archiveHash": "b1940800306aec3d5f049413c9639dd28ce89ad17f30e46bba3ca59116a9e39e",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/r030-blind.js",
+    "actualBytes": 3001,
+    "archiveBytes": 3029,
+    "actualHash": "e48fa6024d32b5dbc76486788822acd17a2be68548d874d2d6e870fe0dbb2ee9",
+    "archiveHash": "da5b1d6c76fd7b436967c5f5c0a38f3aa717948ec00ca66328e91b3fa11a0d7c",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/r030-research.css",
+    "actualBytes": 4508,
+    "archiveBytes": 4512,
+    "actualHash": "356aaa69815c4563819a6ad84335a66aaee8335989a4833c81cdac01d476bc51",
+    "archiveHash": "0424974c4b68cf337f5fe1c807c12fc1e0f658133be9605111144813117a9996",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/r030-research.html",
+    "actualBytes": 2595,
+    "archiveBytes": 2596,
+    "actualHash": "a4d5427a4c3f96c88865d9790d8eb9f4f4a488295530256d0e6b980adf88eac5",
+    "archiveHash": "ed94fc7b0400f50c16a0b551fb6227344952af34ccadb92fa31a943025c0f4aa",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/r030-research.js",
+    "actualBytes": 1239,
+    "archiveBytes": 1246,
+    "actualHash": "1f06703d3cec4669ba93ed67973c73eab996825fdc7e0c4de876beb3fb1dc290",
+    "archiveHash": "f76d780f109a5a5c23acfa10c5139b95074a472d1b3815b1437def40705f9e47",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/site.css",
+    "actualBytes": 10501,
+    "archiveBytes": 10514,
+    "actualHash": "bc9672591075795cec02d67931e0487eef5834699bc2099e0ce614d7c29c8bae",
+    "archiveHash": "cf143d677827eccd483e598be15a9540325f430bbdc1530584d02efca24a3b82",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/site.js",
+    "actualBytes": 7621,
+    "archiveBytes": 7651,
+    "actualHash": "8caf1d275e0f4a3213d208e109b1f60ad33d7a80e72bcec48b2bf11ceb14dcab",
+    "archiveHash": "0d76f858e7c3f79e01d14cf62d61658880f168de5aa3903d0f1a51d21310bdb8",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/text-recognition.html",
+    "actualBytes": 2517,
+    "archiveBytes": 2561,
+    "actualHash": "77f2450617ae9ff7a567fa9da58daa44b5792bf83a090d5e9ecd14b34b904e38",
+    "archiveHash": "25d6fe5e73a5fc2ecca14c26da44a147633a7d0eac30106d4b41c9a12f347c92",
+    "lineEndingsOnly": true
+  },
+  {
+    "file": "web/widget.js",
+    "actualBytes": 7106,
+    "archiveBytes": 7164,
+    "actualHash": "fee51c8529de85ba286e9e228453b5a5320b9babbeeaacf61854d88951418a0e",
+    "archiveHash": "35176e18207680ed61eece0c58da5237e5103d88beec11d2ccd43c96d3143646",
+    "lineEndingsOnly": true
+  }
+]

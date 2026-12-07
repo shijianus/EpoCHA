@@ -1,0 +1,4 @@
+=== RUN   TestR030Export
+--- PASS: TestR030Export (2.36s)
+PASS
+ok  	epocha.foundation	2.363s

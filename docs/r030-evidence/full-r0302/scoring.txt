@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: exact case, malformed outputs and tool failures retain the denominator
+ok 1 - exact case, malformed outputs and tool failures retain the denominator
+  ---
+  duration_ms: 0.698071
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 42.1746

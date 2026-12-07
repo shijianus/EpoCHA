@@ -1,3 +1,4 @@
 # Exact-byte experimental artifacts, including Linux evidence and PNGs.
 experiments/visual-language/** -text
 docs/r029-evidence/** -text -whitespace
+docs/r030-evidence/** -text -whitespace

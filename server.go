@@ -167,6 +167,7 @@ const defaultPreviewOrigin = "https://8500-agrddwzirdph7xgmckzvdett74.instabox.t
 
 func main() {
 	listen := flag.String("listen", "0.0.0.0:8500", "preview HTTP listener")
+	researchDir := flag.String("research-dir", "", "optional public research assets directory; never a private dataset root")
 	configPath := flag.String("config", "", "private JSON configuration file")
 	initOnly := flag.Bool("init", false, "create a private initial demo configuration and exit")
 	dbPath := flag.String("db", "", "SQLite path")
@@ -229,10 +230,19 @@ func main() {
 		log.Fatal("demo site is not configured")
 	}
 	static := newHandler()
+	research := researchHandler(*researchDir)
 	demoSecret := base64.RawURLEncoding.EncodeToString(e.digest("demo-client", cfg.DemoSite))
 	api := newAPIHandler(e, cfg.Base, cfg.DemoSite, demoSecret)
 	limit := newLimiter()
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/research" || strings.HasPrefix(r.URL.Path, "/research/") {
+			if !limit.allow() {
+				w.WriteHeader(429)
+				return
+			}
+			research.ServeHTTP(w, r)
+			return
+		}
 		if strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/siteverify" {
 			if !limit.allow() {
 				w.Header().Set("Retry-After", "1")
@@ -249,6 +259,19 @@ func main() {
 	s := &http.Server{Addr: *listen, Handler: handler, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	go func() {
+		ticker := time.NewTicker(time.Minute)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				raw, _ := json.Marshal(e.renderSnapshot())
+				log.Printf("render_metrics=%s", raw)
+			}
+		}
+	}()
 	go func() {
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)

@@ -1,0 +1,6 @@
+=== RUN   TestR030MaximumEnvelope
+    adaptive_test.go:183: bounded envelope seed=18 frame=0: reading-order
+--- FAIL: TestR030MaximumEnvelope (0.38s)
+FAIL
+FAIL	epocha.foundation	0.381s
+FAIL

@@ -11,3 +11,14 @@ main { width:min(400px,100%); text-align:center; }
 .trial-nav { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin:16px 12px 24px; }
 .trial-nav a { color:#245bad; padding:8px 0; }
 .technique { padding:0 16px; }
+body[data-question="text-recognition"] main { max-width:620px; }
+.research-settings { margin:32px auto 24px; padding:24px; border:1px solid #dce6ef; border-radius:16px; background:#f8fbfe; text-align:left; }
+.research-label { margin:0 0 12px; color:#35758b; font-size:11px; font-weight:700; letter-spacing:.16em; }
+.research-settings h1 { margin:0 0 12px; font-size:clamp(24px,6vw,34px); line-height:1.2; color:#183952; }
+.research-intro { margin:0 0 24px; color:#556b7e; line-height:1.7; font-size:14px; }
+.research-settings .preview-settings { justify-content:space-between; gap:12px; margin:12px 0; }
+.research-settings select { min-width:0; max-width:74%; flex:1; font-size:13px; }
+.research-settings .technique { text-align:left; max-width:none; margin:16px 0 0; font-size:12px; }
+.research-links { display:flex; flex-wrap:wrap; gap:12px 20px; justify-content:center; margin:28px 0 18px; font-size:13px; }
+.research-links a { color:#245a86; text-underline-offset:4px; }
+@media(max-width:360px) { .research-settings {padding:18px 14px;} .research-settings .preview-settings {font-size:12px;} }

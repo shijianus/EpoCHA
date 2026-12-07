@@ -1,0 +1,8 @@
+=== RUN   TestR030BudgetsCancellationAndPolicyRace
+--- PASS: TestR030BudgetsCancellationAndPolicyRace (0.08s)
+=== RUN   TestR030MetadataRestartAndLegacyRows
+--- PASS: TestR030MetadataRestartAndLegacyRows (0.00s)
+=== RUN   TestR030ResearchBoundary
+--- PASS: TestR030ResearchBoundary (0.00s)
+PASS
+ok  	epocha.foundation	0.084s

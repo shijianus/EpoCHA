@@ -1,0 +1,4 @@
+# epocha.foundation [epocha.foundation.test]
+./render_bytes_test.go:3:127: undefined: pngPayloadBytes
+FAIL	epocha.foundation [build failed]
+FAIL

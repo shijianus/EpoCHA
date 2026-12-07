@@ -20,3 +20,14 @@
 @media (max-height:380px) and (min-width:540px) { .ec-question-dialog { width:min(520px,calc(100vw - 32px)); } }
 @media (prefers-reduced-motion:reduce) { .ec-question-dialog[open] { animation:none; } }
 @media (forced-colors:active) { .ec-question-dialog { border:1px solid CanvasText; } .ec-dismiss { color:ButtonText; } }
+.ec-question-dialog.ec-text-dialog {
+  inset:auto; margin:0;
+  left:calc(var(--ec-view-left,0px) + var(--ec-view-width,100vw) / 2);
+  top:calc(var(--ec-view-top,0px) + var(--ec-view-height,100dvh) / 2);
+  transform:translate(-50%,-50%);
+  width:min(380px,calc(var(--ec-view-width,100vw) - 24px));
+  height:min(432px,calc(var(--ec-view-height,100dvh) - 24px));
+}
+@media (max-height:380px) and (min-width:540px) {
+  .ec-question-dialog.ec-text-dialog { width:min(520px,calc(var(--ec-view-width,100vw) - 32px)); }
+}

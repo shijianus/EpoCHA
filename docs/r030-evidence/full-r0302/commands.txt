@@ -1,0 +1,10 @@
+bash -c test\ -z\ \"\$\(gofmt\ -l\ --\ \*.go\)\" 
+go vet ./... 
+node --test linux-policy.test.mjs 
+bash -c for\ f\ in\ \*.sh\ docs/\*.sh\ experiments/visual-language/\*.sh\ experiments/visual-language/ocr/\*.sh\;do\ bash\ -n\ \"\$f\"\ \|\|\ exit\;done 
+bash -c for\ f\ in\ web/\*.js\ docs/\*.mjs\;do\ node\ --check\ \"\$f\"\ \|\|\ exit\;done 
+node --test docs/r030-score.test.mjs 
+env EPOCHA_R029_BROWSER_OUT=/data/home/epocha-r030-20261207/evidence/full-r0302/browser-unit go test -count=1 ./... 
+env EPOCHA_R029_BROWSER_OUT=/data/home/epocha-r030-20261207/evidence/full-r0302/browser-race CGO_ENABLED=1 go test -race -count=1 ./... 
+env CGO_ENABLED=0 go build -trimpath -ldflags=-s\ -w -o /data/home/epocha-r030-20261207/evidence/full-r0302/epocha-foundation . 
+go test -v -count=1 -overlay /data/home/epocha-r030-20261207/evidence/full-r0302/equivalence-overlay.json -run \^TestR029FrozenRendererEquivalence\$\|\^TestVisualLab . 

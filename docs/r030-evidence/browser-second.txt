@@ -1,0 +1,16 @@
+=== RUN   TestR029BrowserIntegration
+    visual_browser_test.go:78: Linux browser: exit status 1
+        file:///data/home/epocha-r030-20261207/app/docs/r029-browser.mjs:16
+        async function until(label,fn,ms=20000){const end=Date.now()+ms;do{const value=await fn();if(value)return value;await delay(60)}while(Date.now()<end);throw Error('Timed out: '+label)}
+                                                                                                                                                                    ^
+        
+        Error: Timed out: /play/text-recognition
+            at until (file:///data/home/epocha-r030-20261207/app/docs/r029-browser.mjs:16:157)
+            at async nav (file:///data/home/epocha-r030-20261207/app/docs/r029-browser.mjs:48:69)
+            at async file:///data/home/epocha-r030-20261207/app/docs/r029-browser.mjs:75:2
+        
+        Node.js v22.23.3
+--- FAIL: TestR029BrowserIntegration (26.99s)
+FAIL
+FAIL	epocha.foundation	26.994s
+FAIL

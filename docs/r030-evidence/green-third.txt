@@ -1,0 +1,10 @@
+=== RUN   TestR030ProfilesAndGlyphCoverage
+    adaptive_test.go:32: char W adaptive/hell: visual quality rejected
+--- FAIL: TestR030ProfilesAndGlyphCoverage (4.51s)
+=== RUN   TestR030GuardRejectsDamage
+--- PASS: TestR030GuardRejectsDamage (0.01s)
+=== RUN   TestR030LiveVersionAndLifecycle
+--- PASS: TestR030LiveVersionAndLifecycle (0.12s)
+FAIL
+FAIL	epocha.foundation	4.636s
+FAIL

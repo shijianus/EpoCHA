@@ -1,0 +1,11 @@
+=== RUN   TestR030ProfilesAndGlyphCoverage
+    adaptive_test.go:21: adaptive/classic: visual quality rejected {Attempts:4 Reasons:map[contrast:4]}
+--- FAIL: TestR030ProfilesAndGlyphCoverage (0.07s)
+=== RUN   TestR030GuardRejectsDamage
+--- PASS: TestR030GuardRejectsDamage (0.01s)
+=== RUN   TestR030LiveVersionAndLifecycle
+    adaptive_test.go:102: adaptive hell visual quality rejected
+--- FAIL: TestR030LiveVersionAndLifecycle (0.14s)
+FAIL
+FAIL	epocha.foundation	0.219s
+FAIL

@@ -1,0 +1,21 @@
+flag provided but not defined: -r030-invalid-flag
+Usage of /tmp/go-build2913358385/b001/exe/epocha.foundation:
+  -base string
+    	public origin for initial demo configuration (default "https://8500-agrddwzirdph7xgmckzvdett74.instabox.tech")
+  -config string
+    	private JSON configuration file
+  -db string
+    	SQLite path
+  -init
+    	create a private initial demo configuration and exit
+  -listen string
+    	preview HTTP listener (default "0.0.0.0:8500")
+  -provision-site string
+    	create a new site offline
+  -research-dir string
+    	optional public research assets directory; never a private dataset root
+  -secret-out string
+    	new private credential handoff file
+  -site-origin string
+    	exact origin for the new site
+exit status 2

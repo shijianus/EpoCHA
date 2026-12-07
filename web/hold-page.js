@@ -20,6 +20,7 @@
       }));
       const requestedMode = new URLSearchParams(location.search).get("render_mode");
       if (modes.some(mode => mode.id === requestedMode)) visual.value = requestedMode;
+      else if (modes.some(mode => mode.id === "adaptive")) visual.value = "adaptive";
       document.getElementById("visual-settings").hidden = modes.length < 2;
       visual.disabled = false;
     }
@@ -41,7 +42,16 @@
       widget?.destroy();
       delete slot.dataset.verification;
       status.textContent = "";
-      if (visual) document.getElementById("visual-note").hidden = visual.value === "r027";
+      if (visual) {
+        const mode = modes.find(mode => mode.id === visual.value);
+        const note = document.getElementById("visual-note");
+        note.hidden = false;
+        note.textContent = `${mode?.presentation === "animated" ? "动态题面，可暂停阅读。" : "静态实验题面。"} 真人可读性与通用抗识别效果尚未验收。`;
+        const url = new URL(location.href);
+        url.searchParams.set("render_mode", visual.value);
+        url.searchParams.set("level", preview.value);
+        history.replaceState(null, "", url);
+      }
       widget = mount(slot, {...options, level:preview?.value || "easy", ...(visual ? {renderMode:visual.value} : {})});
     }
     show();

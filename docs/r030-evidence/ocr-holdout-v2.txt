@@ -1,0 +1,601 @@
+{
+  "status": "MEASURED",
+  "engine": "PRETTY_NAME=\"Ubuntu 24.04.5 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION=\"24.04.5 LTS (Noble Numbat)\"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=noble\nLOGO=ubuntu-logo\ntesseract-ocr 5.3.4-1build5 amd64\ntesseract-ocr-eng 1:4.1.0-2 all\ntesseract 5.3.4\n leptonica-1.82.0\n  libgif 5.2.1 : libjpeg 8d (libjpeg-turbo 2.1.5) : libpng 1.6.43 : libtiff 4.5.1 : zlib 1.3 : libwebp 1.3.2 : libopenjp2 2.5.0\n Found AVX512BW\n Found AVX512F\n Found AVX512VNNI\n Found AVX2\n Found AVX\n Found FMA\n Found SSE4.1\n Found OpenMP 201511\n Found libarchive 3.7.2 zlib/1.3 liblzma/5.4.5 bz2lib/1.0.8 liblz4/1.9.4 libzstd/1.5.5\n Found libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.10\n7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2  /usr/share/tesseract-ocr/5/tessdata/eng.traineddata\n",
+  "configuration": "eng / OEM 1 / raw PNG / PSM 7 and PSM 13 separately / exact case / no parameter tuning on holdout",
+  "resources": {
+    "memory.peak": "47648768",
+    "memory.max": "536870912",
+    "cpu.stat": "usage_usec 189064470\nuser_usec 153684989\nsystem_usec 35379481\nnice_usec 0\nnr_periods 1901\nnr_throttled 366\nthrottled_usec 748922\nnr_bursts 0\nburst_usec 0"
+  },
+  "configurations": {
+    "psm7": {
+      "r027": {
+        "n": 60,
+        "exact": 2,
+        "characters": 109,
+        "tool_failures": 0,
+        "malformed": 26,
+        "exact_rate": 0.03333333333333333,
+        "position_character_rate": 0.30277777777777776,
+        "wall_p95_ms": 64.115821,
+        "cpu_p95_ms": 70
+      },
+      "negative": {
+        "n": 60,
+        "exact": 0,
+        "characters": 1,
+        "tool_failures": 0,
+        "malformed": 56,
+        "exact_rate": 0,
+        "position_character_rate": 0.002777777777777778,
+        "wall_p95_ms": 64.429141,
+        "cpu_p95_ms": 70
+      },
+      "adaptive": {
+        "n": 60,
+        "exact": 36,
+        "characters": 263,
+        "tool_failures": 0,
+        "malformed": 14,
+        "exact_rate": 0.6,
+        "position_character_rate": 0.7305555555555555,
+        "wall_p95_ms": 63.26483,
+        "cpu_p95_ms": 69.99999999999272
+      },
+      "adaptive-negative": {
+        "n": 60,
+        "exact": 0,
+        "characters": 56,
+        "tool_failures": 0,
+        "malformed": 40,
+        "exact_rate": 0,
+        "position_character_rate": 0.15555555555555556,
+        "wall_p95_ms": 63.61897,
+        "cpu_p95_ms": 70
+      },
+      "control": {
+        "n": 24,
+        "exact": 17,
+        "characters": 117,
+        "tool_failures": 0,
+        "malformed": 4,
+        "exact_rate": 0.7083333333333334,
+        "position_character_rate": 0.8125,
+        "wall_p95_ms": 64.085451,
+        "cpu_p95_ms": 70.0000000000291
+      }
+    },
+    "psm13": {
+      "r027": {
+        "n": 60,
+        "exact": 2,
+        "characters": 88,
+        "tool_failures": 0,
+        "malformed": 28,
+        "exact_rate": 0.03333333333333333,
+        "position_character_rate": 0.24444444444444444,
+        "wall_p95_ms": 66.263713,
+        "cpu_p95_ms": 70
+      },
+      "negative": {
+        "n": 60,
+        "exact": 0,
+        "characters": 7,
+        "tool_failures": 0,
+        "malformed": 48,
+        "exact_rate": 0,
+        "position_character_rate": 0.019444444444444445,
+        "wall_p95_ms": 64.657911,
+        "cpu_p95_ms": 70.00000000000728
+      },
+      "adaptive": {
+        "n": 60,
+        "exact": 18,
+        "characters": 253,
+        "tool_failures": 0,
+        "malformed": 8,
+        "exact_rate": 0.3,
+        "position_character_rate": 0.7027777777777777,
+        "wall_p95_ms": 62.97365,
+        "cpu_p95_ms": 60.00000000005821
+      },
+      "adaptive-negative": {
+        "n": 60,
+        "exact": 0,
+        "characters": 40,
+        "tool_failures": 0,
+        "malformed": 42,
+        "exact_rate": 0,
+        "position_character_rate": 0.1111111111111111,
+        "wall_p95_ms": 64.944032,
+        "cpu_p95_ms": 70
+      },
+      "control": {
+        "n": 24,
+        "exact": 12,
+        "characters": 120,
+        "tool_failures": 0,
+        "malformed": 2,
+        "exact_rate": 0.5,
+        "position_character_rate": 0.8333333333333334,
+        "wall_p95_ms": 62.65714,
+        "cpu_p95_ms": 70
+      }
+    }
+  },
+  "levels": {
+    "psm7": {
+      "r027/classic": {
+        "n": 12,
+        "exact": 2,
+        "characters": 43,
+        "tool_failures": 0,
+        "malformed": 3,
+        "exact_rate": 0.16666666666666666,
+        "position_character_rate": 0.5972222222222222,
+        "wall_p95_ms": 64.067311,
+        "cpu_p95_ms": 70
+      },
+      "r027/easy": {
+        "n": 12,
+        "exact": 0,
+        "characters": 24,
+        "tool_failures": 0,
+        "malformed": 4,
+        "exact_rate": 0,
+        "position_character_rate": 0.3333333333333333,
+        "wall_p95_ms": 74.890182,
+        "cpu_p95_ms": 70.00000000000728
+      },
+      "r027/standard": {
+        "n": 12,
+        "exact": 0,
+        "characters": 2,
+        "tool_failures": 0,
+        "malformed": 8,
+        "exact_rate": 0,
+        "position_character_rate": 0.027777777777777776,
+        "wall_p95_ms": 66.018983,
+        "cpu_p95_ms": 70
+      },
+      "r027/enhanced": {
+        "n": 12,
+        "exact": 0,
+        "characters": 2,
+        "tool_failures": 0,
+        "malformed": 9,
+        "exact_rate": 0,
+        "position_character_rate": 0.027777777777777776,
+        "wall_p95_ms": 63.36778,
+        "cpu_p95_ms": 70
+      },
+      "r027/hell": {
+        "n": 12,
+        "exact": 0,
+        "characters": 38,
+        "tool_failures": 0,
+        "malformed": 2,
+        "exact_rate": 0,
+        "position_character_rate": 0.5277777777777778,
+        "wall_p95_ms": 64.115821,
+        "cpu_p95_ms": 60.000000000029104
+      },
+      "negative/classic": {
+        "n": 12,
+        "exact": 0,
+        "characters": 0,
+        "tool_failures": 0,
+        "malformed": 11,
+        "exact_rate": 0,
+        "position_character_rate": 0,
+        "wall_p95_ms": 68.049485,
+        "cpu_p95_ms": 70
+      },
+      "negative/easy": {
+        "n": 12,
+        "exact": 0,
+        "characters": 1,
+        "tool_failures": 0,
+        "malformed": 11,
+        "exact_rate": 0,
+        "position_character_rate": 0.013888888888888888,
+        "wall_p95_ms": 63.32162,
+        "cpu_p95_ms": 70
+      },
+      "negative/standard": {
+        "n": 12,
+        "exact": 0,
+        "characters": 0,
+        "tool_failures": 0,
+        "malformed": 12,
+        "exact_rate": 0,
+        "position_character_rate": 0,
+        "wall_p95_ms": 62.133249,
+        "cpu_p95_ms": 70
+      },
+      "negative/enhanced": {
+        "n": 12,
+        "exact": 0,
+        "characters": 0,
+        "tool_failures": 0,
+        "malformed": 10,
+        "exact_rate": 0,
+        "position_character_rate": 0,
+        "wall_p95_ms": 64.541282,
+        "cpu_p95_ms": 70
+      },
+      "negative/hell": {
+        "n": 12,
+        "exact": 0,
+        "characters": 0,
+        "tool_failures": 0,
+        "malformed": 12,
+        "exact_rate": 0,
+        "position_character_rate": 0,
+        "wall_p95_ms": 65.242591,
+        "cpu_p95_ms": 70.0000000000291
+      },
+      "adaptive/classic": {
+        "n": 12,
+        "exact": 8,
+        "characters": 58,
+        "tool_failures": 0,
+        "malformed": 2,
+        "exact_rate": 0.6666666666666666,
+        "position_character_rate": 0.8055555555555556,
+        "wall_p95_ms": 62.025449,
+        "cpu_p95_ms": 69.99999999999636
+      },
+      "adaptive/easy": {
+        "n": 12,
+        "exact": 5,
+        "characters": 38,
+        "tool_failures": 0,
+        "malformed": 5,
+        "exact_rate": 0.4166666666666667,
+        "position_character_rate": 0.5277777777777778,
+        "wall_p95_ms": 64.890072,
+        "cpu_p95_ms": 60.00000000001455
+      },
+      "adaptive/standard": {
+        "n": 12,
+        "exact": 8,
+        "characters": 48,
+        "tool_failures": 0,
+        "malformed": 4,
+        "exact_rate": 0.6666666666666666,
+        "position_character_rate": 0.6666666666666666,
+        "wall_p95_ms": 62.620529,
+        "cpu_p95_ms": 70.0000000000291
+      },
+      "adaptive/enhanced": {
+        "n": 12,
+        "exact": 9,
+        "characters": 59,
+        "tool_failures": 0,
+        "malformed": 2,
+        "exact_rate": 0.75,
+        "position_character_rate": 0.8194444444444444,
+        "wall_p95_ms": 61.871648,
+        "cpu_p95_ms": 60.000000000029104
+      },
+      "adaptive/hell": {
+        "n": 12,
+        "exact": 6,
+        "characters": 60,
+        "tool_failures": 0,
+        "malformed": 1,
+        "exact_rate": 0.5,
+        "position_character_rate": 0.8333333333333334,
+        "wall_p95_ms": 65.131112,
+        "cpu_p95_ms": 70.0000000000291
+      },
+      "adaptive-negative/classic": {
+        "n": 12,
+        "exact": 0,
+        "characters": 16,
+        "tool_failures": 0,
+        "malformed": 7,
+        "exact_rate": 0,
+        "position_character_rate": 0.2222222222222222,
+        "wall_p95_ms": 63.023,
+        "cpu_p95_ms": 70.00000000000182
+      },
+      "adaptive-negative/easy": {
+        "n": 12,
+        "exact": 0,
+        "characters": 8,
+        "tool_failures": 0,
+        "malformed": 9,
+        "exact_rate": 0,
+        "position_character_rate": 0.1111111111111111,
+        "wall_p95_ms": 93.840119,
+        "cpu_p95_ms": 100
+      },
+      "adaptive-negative/standard": {
+        "n": 12,
+        "exact": 0,
+        "characters": 14,
+        "tool_failures": 0,
+        "malformed": 7,
+        "exact_rate": 0,
+        "position_character_rate": 0.19444444444444445,
+        "wall_p95_ms": 61.448458,
+        "cpu_p95_ms": 70
+      },
+      "adaptive-negative/enhanced": {
+        "n": 12,
+        "exact": 0,
+        "characters": 14,
+        "tool_failures": 0,
+        "malformed": 8,
+        "exact_rate": 0,
+        "position_character_rate": 0.19444444444444445,
+        "wall_p95_ms": 63.61897,
+        "cpu_p95_ms": 70
+      },
+      "adaptive-negative/hell": {
+        "n": 12,
+        "exact": 0,
+        "characters": 4,
+        "tool_failures": 0,
+        "malformed": 9,
+        "exact_rate": 0,
+        "position_character_rate": 0.05555555555555555,
+        "wall_p95_ms": 67.487174,
+        "cpu_p95_ms": 69.9999999999709
+      },
+      "control/clean": {
+        "n": 24,
+        "exact": 17,
+        "characters": 117,
+        "tool_failures": 0,
+        "malformed": 4,
+        "exact_rate": 0.7083333333333334,
+        "position_character_rate": 0.8125,
+        "wall_p95_ms": 64.085451,
+        "cpu_p95_ms": 70.0000000000291
+      }
+    },
+    "psm13": {
+      "r027/classic": {
+        "n": 12,
+        "exact": 2,
+        "characters": 49,
+        "tool_failures": 0,
+        "malformed": 1,
+        "exact_rate": 0.16666666666666666,
+        "position_character_rate": 0.6805555555555556,
+        "wall_p95_ms": 84.813621,
+        "cpu_p95_ms": 70
+      },
+      "r027/easy": {
+        "n": 12,
+        "exact": 0,
+        "characters": 11,
+        "tool_failures": 0,
+        "malformed": 7,
+        "exact_rate": 0,
+        "position_character_rate": 0.1527777777777778,
+        "wall_p95_ms": 87.930693,
+        "cpu_p95_ms": 90
+      },
+      "r027/standard": {
+        "n": 12,
+        "exact": 0,
+        "characters": 5,
+        "tool_failures": 0,
+        "malformed": 6,
+        "exact_rate": 0,
+        "position_character_rate": 0.06944444444444445,
+        "wall_p95_ms": 66.263713,
+        "cpu_p95_ms": 70
+      },
+      "r027/enhanced": {
+        "n": 12,
+        "exact": 0,
+        "characters": 2,
+        "tool_failures": 0,
+        "malformed": 9,
+        "exact_rate": 0,
+        "position_character_rate": 0.027777777777777776,
+        "wall_p95_ms": 62.470419,
+        "cpu_p95_ms": 70
+      },
+      "r027/hell": {
+        "n": 12,
+        "exact": 0,
+        "characters": 21,
+        "tool_failures": 0,
+        "malformed": 5,
+        "exact_rate": 0,
+        "position_character_rate": 0.2916666666666667,
+        "wall_p95_ms": 63.57291,
+        "cpu_p95_ms": 70.00000000001455
+      },
+      "negative/classic": {
+        "n": 12,
+        "exact": 0,
+        "characters": 0,
+        "tool_failures": 0,
+        "malformed": 10,
+        "exact_rate": 0,
+        "position_character_rate": 0,
+        "wall_p95_ms": 67.163744,
+        "cpu_p95_ms": 70.0000000000291
+      },
+      "negative/easy": {
+        "n": 12,
+        "exact": 0,
+        "characters": 1,
+        "tool_failures": 0,
+        "malformed": 10,
+        "exact_rate": 0,
+        "position_character_rate": 0.013888888888888888,
+        "wall_p95_ms": 65.656242,
+        "cpu_p95_ms": 70
+      },
+      "negative/standard": {
+        "n": 12,
+        "exact": 0,
+        "characters": 2,
+        "tool_failures": 0,
+        "malformed": 9,
+        "exact_rate": 0,
+        "position_character_rate": 0.027777777777777776,
+        "wall_p95_ms": 63.901791,
+        "cpu_p95_ms": 70.0000000000291
+      },
+      "negative/enhanced": {
+        "n": 12,
+        "exact": 0,
+        "characters": 4,
+        "tool_failures": 0,
+        "malformed": 8,
+        "exact_rate": 0,
+        "position_character_rate": 0.05555555555555555,
+        "wall_p95_ms": 64.657911,
+        "cpu_p95_ms": 70.00000000000728
+      },
+      "negative/hell": {
+        "n": 12,
+        "exact": 0,
+        "characters": 0,
+        "tool_failures": 0,
+        "malformed": 11,
+        "exact_rate": 0,
+        "position_character_rate": 0,
+        "wall_p95_ms": 63.52131,
+        "cpu_p95_ms": 69.99999999998545
+      },
+      "adaptive/classic": {
+        "n": 12,
+        "exact": 4,
+        "characters": 54,
+        "tool_failures": 0,
+        "malformed": 2,
+        "exact_rate": 0.3333333333333333,
+        "position_character_rate": 0.75,
+        "wall_p95_ms": 59.478566,
+        "cpu_p95_ms": 60
+      },
+      "adaptive/easy": {
+        "n": 12,
+        "exact": 3,
+        "characters": 35,
+        "tool_failures": 0,
+        "malformed": 4,
+        "exact_rate": 0.25,
+        "position_character_rate": 0.4861111111111111,
+        "wall_p95_ms": 65.781913,
+        "cpu_p95_ms": 60.00000000000364
+      },
+      "adaptive/standard": {
+        "n": 12,
+        "exact": 3,
+        "characters": 56,
+        "tool_failures": 0,
+        "malformed": 0,
+        "exact_rate": 0.25,
+        "position_character_rate": 0.7777777777777778,
+        "wall_p95_ms": 59.969247,
+        "cpu_p95_ms": 60.00000000001455
+      },
+      "adaptive/enhanced": {
+        "n": 12,
+        "exact": 5,
+        "characters": 55,
+        "tool_failures": 0,
+        "malformed": 1,
+        "exact_rate": 0.4166666666666667,
+        "position_character_rate": 0.7638888888888888,
+        "wall_p95_ms": 65.523652,
+        "cpu_p95_ms": 70.00000000001455
+      },
+      "adaptive/hell": {
+        "n": 12,
+        "exact": 3,
+        "characters": 53,
+        "tool_failures": 0,
+        "malformed": 1,
+        "exact_rate": 0.25,
+        "position_character_rate": 0.7361111111111112,
+        "wall_p95_ms": 61.737428,
+        "cpu_p95_ms": 70.00000000000728
+      },
+      "adaptive-negative/classic": {
+        "n": 12,
+        "exact": 0,
+        "characters": 14,
+        "tool_failures": 0,
+        "malformed": 6,
+        "exact_rate": 0,
+        "position_character_rate": 0.19444444444444445,
+        "wall_p95_ms": 61.709479,
+        "cpu_p95_ms": 69.99999999998545
+      },
+      "adaptive-negative/easy": {
+        "n": 12,
+        "exact": 0,
+        "characters": 6,
+        "tool_failures": 0,
+        "malformed": 10,
+        "exact_rate": 0,
+        "position_character_rate": 0.08333333333333333,
+        "wall_p95_ms": 81.304757,
+        "cpu_p95_ms": 79.99999999999272
+      },
+      "adaptive-negative/standard": {
+        "n": 12,
+        "exact": 0,
+        "characters": 17,
+        "tool_failures": 0,
+        "malformed": 5,
+        "exact_rate": 0,
+        "position_character_rate": 0.2361111111111111,
+        "wall_p95_ms": 61.034248,
+        "cpu_p95_ms": 60.00000000001455
+      },
+      "adaptive-negative/enhanced": {
+        "n": 12,
+        "exact": 0,
+        "characters": 2,
+        "tool_failures": 0,
+        "malformed": 11,
+        "exact_rate": 0,
+        "position_character_rate": 0.027777777777777776,
+        "wall_p95_ms": 70.805948,
+        "cpu_p95_ms": 70.00000000001455
+      },
+      "adaptive-negative/hell": {
+        "n": 12,
+        "exact": 0,
+        "characters": 1,
+        "tool_failures": 0,
+        "malformed": 10,
+        "exact_rate": 0,
+        "position_character_rate": 0.013888888888888888,
+        "wall_p95_ms": 63.42826,
+        "cpu_p95_ms": 70
+      },
+      "control/clean": {
+        "n": 24,
+        "exact": 12,
+        "characters": 120,
+        "tool_failures": 0,
+        "malformed": 2,
+        "exact_rate": 0.5,
+        "position_character_rate": 0.8333333333333334,
+        "wall_p95_ms": 62.65714,
+        "cpu_p95_ms": 70
+      }
+    }
+  },
+  "limitations": [
+    "first frame only",
+    "one fixed engine and packaged English model",
+    "wall time includes tool startup; CPU includes timeout and child process overhead, shell clock resolution 10ms",
+    "PSM configurations reported separately, never unioned into a one-attempt success rate",
+    "no neural-model adaptation or multiframe evaluation"
+  ]
+}

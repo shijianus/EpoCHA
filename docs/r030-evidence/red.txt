@@ -1,0 +1,14 @@
+# epocha.foundation [epocha.foundation.test]
+./adaptive_test.go:16:23: undefined: adaptiveModes
+./adaptive_test.go:19:26: undefined: adaptiveAtlas
+./adaptive_test.go:25:17: undefined: adaptiveAtlas
+./adaptive_test.go:30:14: undefined: adaptiveAtlas
+./adaptive_test.go:34:13: undefined: planAdaptive
+./adaptive_test.go:36:9: undefined: renderAdaptiveFrame
+./adaptive_test.go:37:13: undefined: validateAdaptive
+./adaptive_test.go:39:6: undefined: renderAdaptiveFrame
+./adaptive_test.go:47:6: undefined: validateAdaptive
+./adaptive_test.go:52:68: undefined: adaptiveModes
+./adaptive_test.go:52:68: too many errors
+FAIL	epocha.foundation [build failed]
+FAIL

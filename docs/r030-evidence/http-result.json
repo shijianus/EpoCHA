@@ -1,0 +1,364 @@
+{
+  "status": "PASS",
+  "platform": "linux",
+  "base": "https://8511-agrddwzirdph7xgmckzvdett74.instabox.tech",
+  "records": [
+    {
+      "path": "/",
+      "status": 200,
+      "bytes": 2743,
+      "sha256": "83c6a2fc405433d60e631791241bc0047e78a63a440d288ba82e0b6fe936170a"
+    },
+    {
+      "path": "/library",
+      "status": 200,
+      "bytes": 2743,
+      "sha256": "83c6a2fc405433d60e631791241bc0047e78a63a440d288ba82e0b6fe936170a"
+    },
+    {
+      "path": "/play",
+      "status": 200,
+      "bytes": 805,
+      "sha256": "53f692ff696c8fdb162abd3c219745c5a04b2d1cbcdab6d941f103a19e7348e2"
+    },
+    {
+      "path": "/play/hold",
+      "status": 200,
+      "bytes": 556,
+      "sha256": "5e1e54683b0f161adaca41bd6610bd53c5569fb43937f9368062108769cbc9b6"
+    },
+    {
+      "path": "/play/text-recognition",
+      "status": 200,
+      "bytes": 2517,
+      "sha256": "77f2450617ae9ff7a567fa9da58daa44b5792bf83a090d5e9ecd14b34b904e38"
+    },
+    {
+      "path": "/materials",
+      "status": 200,
+      "bytes": 3874,
+      "sha256": "72b704c425835337aa2fe4d7bf0b71c9132df941aa6843623e14f85a2048ee44"
+    },
+    {
+      "path": "/brand",
+      "status": 200,
+      "bytes": 2463,
+      "sha256": "e37e9b1b6d4cbddba0e01eb941385dff32fc1248388a9f0b7dfe07b6ab7d1143"
+    },
+    {
+      "path": "/research",
+      "status": 200,
+      "bytes": 2595,
+      "sha256": "a4d5427a4c3f96c88865d9790d8eb9f4f4a488295530256d0e6b980adf88eac5"
+    },
+    {
+      "path": "/research/blind",
+      "status": 200,
+      "bytes": 1766,
+      "sha256": "412953ff1b9c16c522abf9ca3987b7d2679178548fc766ef542747c929b38e05"
+    },
+    {
+      "path": "/research/sheets/adaptive-24.png",
+      "status": 200,
+      "bytes": 102951,
+      "sha256": "ce8d598d2179e8130491753c534b921a10f23ccbcce6b4ae4bca97f7a2e51312"
+    },
+    {
+      "path": "/research/sheets/adaptive-negative-24.png",
+      "status": 200,
+      "bytes": 109918,
+      "sha256": "a0b42fd0f0d1fd70adf7e043b528c7a2bcaaf74f46df5fb30506c47f8532cdd4"
+    },
+    {
+      "path": "/research/sheets/confusion-audit.png",
+      "status": 200,
+      "bytes": 108491,
+      "sha256": "914a3ad9bbcf0f7cafc9e8c762f046a8bca234aedec22a8872a1e53503b18abe"
+    },
+    {
+      "path": "/research/ocr-summary.json",
+      "status": 200,
+      "bytes": 59387,
+      "sha256": "aa09f5c31e6093efd38217faac0504ee65a0af5ab6de6e501fcf73e58d21fb03"
+    },
+    {
+      "path": "/research/generation.json",
+      "status": 200,
+      "bytes": 2556,
+      "sha256": "d8b9350452a8a3bd55d57f5707698829e9a405e0d9755d817fa3f93fcbd7f86e"
+    }
+  ],
+  "matrix": [
+    {
+      "mode": "r027",
+      "level": "classic",
+      "version": "r027",
+      "bytes": 42809
+    },
+    {
+      "mode": "r027",
+      "level": "easy",
+      "version": "r027",
+      "bytes": 43953
+    },
+    {
+      "mode": "r027",
+      "level": "standard",
+      "version": "r027",
+      "bytes": 42468
+    },
+    {
+      "mode": "r027",
+      "level": "enhanced",
+      "version": "r027",
+      "bytes": 46052
+    },
+    {
+      "mode": "r027",
+      "level": "hell",
+      "version": "r027",
+      "bytes": 31821
+    },
+    {
+      "mode": "negative",
+      "level": "classic",
+      "version": "r028-r029",
+      "bytes": 5752
+    },
+    {
+      "mode": "negative",
+      "level": "easy",
+      "version": "r028-r029",
+      "bytes": 5781
+    },
+    {
+      "mode": "negative",
+      "level": "standard",
+      "version": "r028-r029",
+      "bytes": 5401
+    },
+    {
+      "mode": "negative",
+      "level": "enhanced",
+      "version": "r028-r029",
+      "bytes": 4872
+    },
+    {
+      "mode": "negative",
+      "level": "hell",
+      "version": "r028-r029",
+      "bytes": 5004
+    },
+    {
+      "mode": "deconstructed",
+      "level": "classic",
+      "version": "r028-r029",
+      "bytes": 4865
+    },
+    {
+      "mode": "deconstructed",
+      "level": "easy",
+      "version": "r028-r029",
+      "bytes": 5538
+    },
+    {
+      "mode": "deconstructed",
+      "level": "standard",
+      "version": "r028-r029",
+      "bytes": 4635
+    },
+    {
+      "mode": "deconstructed",
+      "level": "enhanced",
+      "version": "r028-r029",
+      "bytes": 3748
+    },
+    {
+      "mode": "deconstructed",
+      "level": "hell",
+      "version": "r028-r029",
+      "bytes": 4753
+    },
+    {
+      "mode": "contour",
+      "level": "classic",
+      "version": "r028-r029",
+      "bytes": 8166
+    },
+    {
+      "mode": "contour",
+      "level": "easy",
+      "version": "r028-r029",
+      "bytes": 8770
+    },
+    {
+      "mode": "contour",
+      "level": "standard",
+      "version": "r028-r029",
+      "bytes": 11296
+    },
+    {
+      "mode": "contour",
+      "level": "enhanced",
+      "version": "r028-r029",
+      "bytes": 7251
+    },
+    {
+      "mode": "contour",
+      "level": "hell",
+      "version": "r028-r029",
+      "bytes": 8683
+    },
+    {
+      "mode": "fragmented",
+      "level": "classic",
+      "version": "r028-r029",
+      "bytes": 4853
+    },
+    {
+      "mode": "fragmented",
+      "level": "easy",
+      "version": "r028-r029",
+      "bytes": 4427
+    },
+    {
+      "mode": "fragmented",
+      "level": "standard",
+      "version": "r028-r029",
+      "bytes": 3919
+    },
+    {
+      "mode": "fragmented",
+      "level": "enhanced",
+      "version": "r028-r029",
+      "bytes": 3647
+    },
+    {
+      "mode": "fragmented",
+      "level": "hell",
+      "version": "r028-r029",
+      "bytes": 4340
+    },
+    {
+      "mode": "gestalt",
+      "level": "classic",
+      "version": "r028-r029",
+      "bytes": 2607
+    },
+    {
+      "mode": "gestalt",
+      "level": "easy",
+      "version": "r028-r029",
+      "bytes": 3111
+    },
+    {
+      "mode": "gestalt",
+      "level": "standard",
+      "version": "r028-r029",
+      "bytes": 3816
+    },
+    {
+      "mode": "gestalt",
+      "level": "enhanced",
+      "version": "r028-r029",
+      "bytes": 3352
+    },
+    {
+      "mode": "gestalt",
+      "level": "hell",
+      "version": "r028-r029",
+      "bytes": 2855
+    },
+    {
+      "mode": "texture",
+      "level": "classic",
+      "version": "r028-r029",
+      "bytes": 4003
+    },
+    {
+      "mode": "texture",
+      "level": "easy",
+      "version": "r028-r029",
+      "bytes": 3786
+    },
+    {
+      "mode": "texture",
+      "level": "standard",
+      "version": "r028-r029",
+      "bytes": 4382
+    },
+    {
+      "mode": "texture",
+      "level": "enhanced",
+      "version": "r028-r029",
+      "bytes": 4739
+    },
+    {
+      "mode": "texture",
+      "level": "hell",
+      "version": "r028-r029",
+      "bytes": 5423
+    },
+    {
+      "mode": "adaptive",
+      "level": "classic",
+      "version": "r030.2",
+      "bytes": 19173
+    },
+    {
+      "mode": "adaptive",
+      "level": "easy",
+      "version": "r030.2",
+      "bytes": 15798
+    },
+    {
+      "mode": "adaptive",
+      "level": "standard",
+      "version": "r030.2",
+      "bytes": 17677
+    },
+    {
+      "mode": "adaptive",
+      "level": "enhanced",
+      "version": "r030.2",
+      "bytes": 17352
+    },
+    {
+      "mode": "adaptive",
+      "level": "hell",
+      "version": "r030.2",
+      "bytes": 15665
+    },
+    {
+      "mode": "adaptive-negative",
+      "level": "classic",
+      "version": "r030.2",
+      "bytes": 1950
+    },
+    {
+      "mode": "adaptive-negative",
+      "level": "easy",
+      "version": "r030.2",
+      "bytes": 1985
+    },
+    {
+      "mode": "adaptive-negative",
+      "level": "standard",
+      "version": "r030.2",
+      "bytes": 1740
+    },
+    {
+      "mode": "adaptive-negative",
+      "level": "enhanced",
+      "version": "r030.2",
+      "bytes": 1932
+    },
+    {
+      "mode": "adaptive-negative",
+      "level": "hell",
+      "version": "r030.2",
+      "bytes": 2077
+    }
+  ],
+  "privateBoundary": true
+}

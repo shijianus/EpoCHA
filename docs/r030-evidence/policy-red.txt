@@ -1,0 +1,9 @@
+=== RUN   TestR030BudgetsCancellationAndPolicyRace
+    adaptive_test.go:98: issuance after policy revocation during render
+--- FAIL: TestR030BudgetsCancellationAndPolicyRace (0.09s)
+=== RUN   TestR030MetadataRestartAndLegacyRows
+    adaptive_test.go:130: legacy redeem challenge-rejected
+--- FAIL: TestR030MetadataRestartAndLegacyRows (0.00s)
+FAIL
+FAIL	epocha.foundation	0.097s
+FAIL

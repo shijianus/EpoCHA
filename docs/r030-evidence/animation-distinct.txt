@@ -1,0 +1,4 @@
+=== RUN   TestR030AnimationIsTwelveDistinctFrames
+--- PASS: TestR030AnimationIsTwelveDistinctFrames (1.60s)
+PASS
+ok  	epocha.foundation	2.615s

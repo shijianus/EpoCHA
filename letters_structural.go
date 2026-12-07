@@ -57,8 +57,7 @@ func structuralFogAtlas(scene fogScene) *image.Paletted {
 	return atlas
 }
 
-func renderStructuralFrame(tile *image.Paletted, scene fogScene, phase float64) bool {
-	var paper, veil, ink [frameWidth * frameHeight]float32
+func structuralFields(scene fogScene, phase float64, paper, veil *[frameWidth * frameHeight]float32) {
 	var backdrop, upper, lower, seam [frameWidth]float64
 	for x := range backdrop {
 		u := float64(x)
@@ -80,6 +79,12 @@ func renderStructuralFrame(tile *image.Paletted, scene fogScene, phase float64) 
 			veil[i] = float32(max(ribbon, cross))
 		}
 	}
+
+}
+
+func renderStructuralFrame(tile *image.Paletted, scene fogScene, phase float64) bool {
+	var paper, veil, ink [frameWidth * frameHeight]float32
+	structuralFields(scene, phase, &paper, &veil)
 	for _, glyph := range scene.glyphs {
 		if !paintStructuralGlyph(&ink, &veil, glyph, phase) {
 			return false
@@ -103,6 +108,10 @@ type structuralPixel struct {
 }
 
 func paintStructuralGlyph(ink, veil *[frameWidth * frameHeight]float32, g fogGlyph, phase float64) bool {
+	return paintStructuralControl(ink, veil, g, phase, false, nil, 0)
+}
+
+func paintStructuralControl(ink, veil *[frameWidth * frameHeight]float32, g fogGlyph, phase float64, clearEdges bool, layer *segLayer, char byte) bool {
 	wave := phase + g.phase
 	bounds := g.mask.sharp.Bounds()
 	mx, my := float64(bounds.Dx()-1)/2, float64(bounds.Dy()-1)/2
@@ -139,6 +148,13 @@ func paintStructuralGlyph(ink, veil *[frameWidth * frameHeight]float32, g fogGly
 				fog *= .34
 			}
 			alpha := structuralStroke(g, u, v, sharp, soft, wave, fog)
+			if clearEdges {
+				alpha = (alpha - .38*fog*soft) / (1 - .38*fog)
+			}
+			if layer != nil {
+				layer.core[i] = core
+				layer.critical[i] = core && protectedFogFeature(char, (u-5)/float64(max(1, bounds.Dx()-10)), (v-5)/float64(max(1, bounds.Dy()-10)))
+			}
 			if count == len(pixels) {
 				return false
 			}
@@ -166,6 +182,9 @@ func paintStructuralGlyph(ink, veil *[frameWidth * frameHeight]float32, g fogGly
 			wash += .45 * (p.fog - .50) * 2
 		}
 		depth := p.alpha * g.ink * (1 - wash)
+		if layer != nil {
+			layer.ink[p.index] = float32(depth)
+		}
 		if p.core && depth >= structuralMinContrast {
 			visible++
 			if ink[p.index] >= structuralMinContrast {

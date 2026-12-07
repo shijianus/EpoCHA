@@ -1,0 +1,2 @@
+2026/12/07 05:34:40 private configuration created; values are not printed
+Candidate process exited

@@ -1,0 +1,58 @@
+{
+  "samplesPerGroup": 40,
+  "groups": 7,
+  "framesPerAtlas": 12,
+  "commonReserve": 0,
+  "modeCountsG": [
+    153,
+    22,
+    7,
+    35,
+    23
+  ],
+  "fragmentModeCountsG": [
+    3,
+    5,
+    6,
+    5
+  ],
+  "ocr": "BLOCKED",
+  "human": "NOT_RUN",
+  "multimodalAI": "NOT_RUN",
+  "A": {
+    "medianMS": 16.133,
+    "p95MS": 17.161,
+    "maxMS": 17.427
+  },
+  "B": {
+    "medianMS": 45.818,
+    "p95MS": 47.667,
+    "maxMS": 49.169
+  },
+  "C": {
+    "medianMS": 46.003,
+    "p95MS": 47.273,
+    "maxMS": 49.705
+  },
+  "D": {
+    "medianMS": 45.893,
+    "p95MS": 48.65,
+    "maxMS": 58.725
+  },
+  "E": {
+    "medianMS": 45.707,
+    "p95MS": 48.363,
+    "maxMS": 50.153
+  },
+  "F": {
+    "medianMS": 46.72,
+    "p95MS": 49.391,
+    "maxMS": 50.811
+  },
+  "G": {
+    "medianMS": 36.323,
+    "p95MS": 37.684,
+    "maxMS": 41.894
+  },
+  "maxPNGBytes": 47579
+}

@@ -1,0 +1,72 @@
+{
+  "platform": "linux",
+  "url": "https://8508-agrddwzirdph7xgmckzvdett74.instabox.tech",
+  "checks": [
+    {
+      "path": "/",
+      "status": 200,
+      "sha256": "930d3154091a32bbe74b24b3ec2381ef3af17b72976cb331fcb0800584105ec5"
+    },
+    {
+      "path": "/play/text-recognition",
+      "status": 200,
+      "sha256": "a0212ed3bed4e57df636d718095b30c5472eb08da27dbf0c1dba791156c3bfe1"
+    },
+    {
+      "path": "/letters-frame.js",
+      "status": 200,
+      "sha256": "13bccd1acae02718e21d3f39d863b9609cd161f04609d29be48f7e42fe592cc6"
+    },
+    {
+      "path": "/letters.css",
+      "status": 200,
+      "sha256": "47d5eb8a59a777a6091ff64077bd8e40d49aea1c6100d900dd76fa082016421b"
+    },
+    {
+      "path": "/hold.js",
+      "status": 200,
+      "sha256": "c5705bb6d84943d6d873d406c3b7dea10d4f3b5f6564791edbefe9073a43444b"
+    },
+    {
+      "level": "classic",
+      "status": 200,
+      "bytes": 44299,
+      "width": 1056,
+      "height": 288,
+      "caseSensitive": true
+    },
+    {
+      "level": "easy",
+      "status": 200,
+      "bytes": 40440,
+      "width": 1056,
+      "height": 288,
+      "caseSensitive": true
+    },
+    {
+      "level": "standard",
+      "status": 200,
+      "bytes": 42158,
+      "width": 1056,
+      "height": 288,
+      "caseSensitive": true
+    },
+    {
+      "level": "enhanced",
+      "status": 200,
+      "bytes": 42944,
+      "width": 1056,
+      "height": 288,
+      "caseSensitive": true
+    },
+    {
+      "level": "hell",
+      "status": 200,
+      "bytes": 28204,
+      "width": 1056,
+      "height": 288,
+      "caseSensitive": true
+    }
+  ],
+  "at": "2026-12-07T05:47:09.157Z"
+}

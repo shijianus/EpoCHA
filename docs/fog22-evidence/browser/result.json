@@ -1,0 +1,86 @@
+{
+  "platform": "linux",
+  "arch": "x64",
+  "node": "v22.23.3",
+  "url": "https://8508-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/154.0.0.0 Safari/537.36",
+  "levels": [
+    "classic",
+    "easy",
+    "standard",
+    "enhanced",
+    "hell"
+  ],
+  "viewports": [
+    [
+      375,
+      667
+    ],
+    [
+      667,
+      320
+    ]
+  ],
+  "reducedMotion": true,
+  "pauseResume": true,
+  "refresh": true,
+  "wrongAnswerRejected": true,
+  "correctAnswerAccepted": true,
+  "networkStatuses": [
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ]
+  ],
+  "answerAttempts": [
+    {
+      "attempt": 1,
+      "outcome": "accepted"
+    }
+  ],
+  "completedAt": "2026-12-07T05:49:31.573Z"
+}

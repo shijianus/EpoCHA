@@ -1,0 +1,22 @@
+/data/home/epocha-fog22-20261207/release/epocha-foundation: OK
+Anyone can reach this service at this URL while the sandbox runs, until it is unpublished. Unpublish with: instabox-port unpublish 8508
+https://8508-agrddwzirdph7xgmckzvdett74.instabox.tech
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+403 !== 200
+
+    at file:///data/home/epocha-fog22-20261207/app/docs/fog22-http.mjs:21:9
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 403,
+  expected: 200,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.23.3

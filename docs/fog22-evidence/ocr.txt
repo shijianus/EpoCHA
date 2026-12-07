@@ -1,0 +1,1 @@
+{"status":"BLOCKED","reason":"No installed OCR executable; no tools installed or downloaded."}

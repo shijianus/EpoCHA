@@ -18,7 +18,7 @@ const completeTextAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx
 
 func TestTextRecognitionSingleCatalogAndAliases(t *testing.T) {
 	items := publishedTypes()
-	if len(items) != 3 || items[2].ID != "text-recognition" || items[2].Name != "文本识别" {
+	if len(items) != 3 || items[2].ID != "text-recognition" || items[2].Name != "二维扰字" {
 		t.Fatalf("text recognition is not one neutral catalog item: %v", items)
 	}
 	h := newHandler()

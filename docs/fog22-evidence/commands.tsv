@@ -1,0 +1,7 @@
+command	exit_code
+make check	0
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /data/home/epocha-fog22-20261207/release/epocha-foundation .	0
+bash docs/fog22-export.sh (delivery)	0
+node docs/fog22-http.mjs (public)	0
+node docs/fog22-browser.mjs (public)	0
+node docs/fog22-ocr.mjs	3

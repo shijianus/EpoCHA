@@ -1,0 +1,14 @@
+# epocha.foundation [epocha.foundation.test]
+./letters_segmentation_test.go:34:12: undefined: planSegmentation
+./letters_segmentation_test.go:36:13: undefined: renderSegmentationFrame
+./letters_segmentation_test.go:36:44: undefined: segmentationGroups
+./letters_segmentation_test.go:37:15: undefined: GlyphQualityValidator
+./letters_segmentation_test.go:40:8: undefined: segmentationAtlas
+./letters_segmentation_test.go:40:34: undefined: segmentationGroups
+./letters_segmentation_test.go:49:19: undefined: segFrame
+./letters_segmentation_test.go:51:12: undefined: planSegmentation
+./letters_segmentation_test.go:52:12: undefined: renderSegmentationFrame
+./letters_segmentation_test.go:52:42: undefined: segmentationGroups
+./letters_segmentation_test.go:52:42: too many errors
+FAIL	epocha.foundation [build failed]
+FAIL

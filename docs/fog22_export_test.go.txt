@@ -1,0 +1,108 @@
+package main
+
+import (
+ "crypto/sha256"
+ "encoding/json"
+ "fmt"
+ "image"
+ "image/color"
+ "image/draw"
+ "image/png"
+ "math/rand/v2"
+ "os"
+ "path/filepath"
+ "testing"
+ "time"
+ "golang.org/x/image/font"
+ "golang.org/x/image/font/basicfont"
+ "golang.org/x/image/math/fixed"
+)
+
+func TestExportFog22(t *testing.T) {
+ root:=os.Getenv("EPOCHA_FOG22_EXPORT_DIR")
+ if root=="" {t.Fatal("explicit isolated export directory required")}
+ if err:=os.MkdirAll(filepath.Join(root,"public"),0700);err!=nil {t.Fatal(err)}
+ if err:=os.MkdirAll(filepath.Join(root,"private"),0700);err!=nil {t.Fatal(err)}
+ save:=func(path string,im image.Image){f,e:=os.OpenFile(path,os.O_CREATE|os.O_EXCL|os.O_WRONLY,0600);if e!=nil {t.Fatal(e)};if e=png.Encode(f,im);e!=nil {t.Fatal(e)};if e=f.Close();e!=nil {t.Fatal(e)}}
+ sheet:=func(cols,rows int)*image.RGBA{im:=image.NewRGBA(image.Rect(0,0,cols*280+16,rows*120+16));draw.Draw(im,im.Bounds(),image.NewUniform(color.RGBA{244,247,251,255}),image.Point{},draw.Src);return im}
+ label:=func(im draw.Image,x,y int,text string){d:=font.Drawer{Dst:im,Src:image.Black,Face:basicfont.Face7x13,Dot:fixed.P(x,y)};d.DrawString(text)}
+ preview,comparison:=sheet(4,6),sheet(4,7)
+ type record struct {ID,Group,Image,SHA256 string; Frames []string; DurationMS float64}
+ records:=[]record{}
+ type truth struct {ID,Answer string}
+ truths:=[]truth{}
+ durations:=map[string][]float64{}
+ fallback:=0
+ pool,err:=fogMaskPool();if err!=nil {t.Fatal(err)}
+ var modeCounts [5]int
+ var fragmentModes [4]int
+ for n:=0;n<40;n++ {
+  var answer string
+  for answer=="" {var b [6]byte;for i:=range b {b[i]=fogAlphabet[pick(len(fogAlphabet))]};if validTextAnswer(string(b[:])) {answer=string(b[:])}}
+  id:=fmt.Sprintf("%03d",n)
+  truths=append(truths,truth{id,answer})
+  rng:=rand.New(rand.NewPCG(uint64(n+731),227))
+  var scene segScene
+  paired:=false
+  for attempt:=0;attempt<4;attempt++ {
+   scene=planSegmentation(answer,pool,rng.IntN,attempt==3)
+   good:=true
+   for _,group:=range segmentationGroups {if segmentationSceneAtlas(scene,group)==nil {good=false;break}}
+   if good {paired=true;if attempt==3 {fallback++};break}
+  }
+  if !paired {t.Fatalf("no common valid A-G layout for %s",id)}
+  for _,g:=range scene.glyphs {modeCounts[g.mode]++;if g.fragments>0 {fragmentModes[g.fragmentMode]++}}
+  for gi,group:=range segmentationGroups {
+   start:=time.Now();atlas:=segmentationSceneAtlas(scene,group)
+   elapsed:=float64(time.Since(start).Microseconds())/1000
+   if atlas==nil {t.Fatalf("export %s %s",id,group.name)}
+   durations[group.name]=append(durations[group.name],elapsed)
+   file:=group.name+"-"+id+"-atlas.png"
+   save(filepath.Join(root,"private",file),atlas)
+   rec:=record{ID:id,Group:group.name,Image:file,DurationMS:elapsed}
+   for _,f:=range []int{0,4,8} {
+    tile:=image.NewRGBA(image.Rect(0,0,264,96))
+    draw.Draw(tile,tile.Bounds(),atlas,image.Pt(f%4*264,f/4*96),draw.Src)
+    name:=fmt.Sprintf("%s-%s-%02d.png",group.name,id,f)
+    save(filepath.Join(root,"private",name),tile);rec.Frames=append(rec.Frames,name)
+    if f==0&&n<4 {x,y:=16+n*280,16+gi*120;label(comparison,x,y+12,group.name+" / "+id);draw.Draw(comparison,image.Rect(x,y+20,x+264,y+116),tile,image.Point{},draw.Src)}
+    if group.name=="G"&&f==0&&n<24 {
+     x,y:=16+n%4*280,16+n/4*120;label(preview,x,y+12,"2.2 / "+id);draw.Draw(preview,image.Rect(x,y+20,x+264,y+116),tile,image.Point{},draw.Src)
+     save(filepath.Join(root,"public","sample-"+id+".png"),tile)
+    }
+   }
+   raw,e:=os.ReadFile(filepath.Join(root,"private",file));if e!=nil {t.Fatal(e)};rec.SHA256=fmt.Sprintf("%x",sha256.Sum256(raw));records=append(records,rec)
+  }
+ }
+ save(filepath.Join(root,"public","samples-24.png"),preview)
+ save(filepath.Join(root,"public","groups-A-G.png"),comparison)
+ examples:=sheet(4,4)
+ for mode:=0;mode<4;mode++ {
+  for bend:=0;bend<3;bend++ {
+   rng:=rand.New(rand.NewPCG(301,501))
+   scene:=planSegmentation("Taj4ex",pool,rng.IntN,true)
+   for i:=range scene.glyphs {scene.glyphs[i].fragments=0}
+   scene.glyphs[5].fragments=1;scene.glyphs[5].fragmentMode=mode
+   scene.contacts=[5]bool{false,false,false,true,false}
+   scene.bridges=[5]bool{false,true,false,false,false}
+   scene.glyphs[1].phase=1.3+float64(bend)*.15
+   f:=renderSegmentationFrame(scene,segmentationGroups[6],0)
+   if err:=(GlyphQualityValidator{}).Validate(f);err!=nil {t.Fatal(err)}
+   atlas:=image.NewPaletted(image.Rect(0,0,264*4,96*3),structuralPalette);writeSegmentationTile(atlas,f,0)
+   x,y:=16+bend*280,16+mode*120;label(examples,x,y+12,fmt.Sprintf("bridge %d / fragment %d",bend,mode));draw.Draw(examples,image.Rect(x,y+20,x+264,y+116),atlas,image.Point{},draw.Src)
+   if bend==1 {
+    label(examples,16+3*280,y+12,"3x bridge / 3x fragment")
+    sx,sy,count:=0,0,0
+    for i,a:=range f.interference {px:=i%264;if a>50&&px<f.layers[3].bounds.Min.X {sx+=px;sy+=i/264;count++}}
+    if count==0 {t.Fatal("bridge example has no visible interference")}
+    centers:=[]image.Point{image.Pt(sx/count,sy/count),image.Pt(f.layers[5].bounds.Min.X+f.layers[5].bounds.Dx()/4,f.layers[5].bounds.Min.Y-3)}
+    for k,c:=range centers {for yy:=0;yy<84;yy++ {for xx:=0;xx<84;xx++ {examples.Set(16+3*280+k*100+xx,y+24+yy,atlas.At(c.X-14+xx/3,c.Y-14+yy/3))}}}
+   }
+  }
+ }
+ save(filepath.Join(root,"public","interference-modes.png"),examples)
+ writeJSON:=func(path string,v any){raw,e:=json.MarshalIndent(v,"","  ");if e!=nil {t.Fatal(e)};if e=os.WriteFile(path,append(raw,'\n'),0600);e!=nil {t.Fatal(e)}}
+ writeJSON(filepath.Join(root,"private","ground-truth.json"),truths)
+ writeJSON(filepath.Join(root,"private","manifest.json"),records)
+ writeJSON(filepath.Join(root,"public","generation.json"),map[string]any{"samplesPerGroup":40,"groups":7,"framesPerAtlas":12,"ocrFrames":[]int{0,4,8},"fallbackG":fallback,"modeCountsG":modeCounts,"fragmentModeCountsG":fragmentModes,"durationsMS":durations,"human":"NOT_RUN","ocr":"BLOCKED: no installed OCR executable","multimodalAI":"NOT_RUN"})
+}

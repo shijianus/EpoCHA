@@ -75,17 +75,18 @@ func textRecognitionAtlas(answer, level string, sample func(int) int) *image.Pal
 	if _, ok := challengeWork[level]; !ok {
 		return nil
 	}
+	if level == "hell" {
+		return segmentationAtlas(answer, segmentationGroups[6], sample)
+	}
 	pool, err := fogMaskPool()
 	if err != nil {
 		return nil
 	}
-	for attempt := range 4 {
+	for range 4 {
 		var atlas *image.Paletted
 		switch level {
 		case "classic":
 			atlas = classicTextAtlas(answer, pool, sample)
-		case "hell":
-			atlas = structuralFogAtlas(planStructuralFog(answer, pool, sample, attempt == 3))
 		default:
 			profile := fogProfiles[level]
 			atlas = fogLetterAtlas(planFog(answer, profile, pool, sample), profile)

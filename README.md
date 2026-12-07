@@ -2,11 +2,15 @@
 
 **宪法（2026-12-07）：严格禁止任何Windows测试、禁止任何Windows部署展示。** 构建、检查、浏览器及公测全部在指定 Linux 主机执行，Windows 仅用于编辑、Git、传输与 SSH；见本目录 AGENTS.md。
 
-上一轮公测：[R025 首页](https://8506-agrddwzirdph7xgmckzvdett74.instabox.tech/)。当前文本识别整合见 DECISIONS R026，交付前全部在 Linux 测试；历史入口保留作对照。
+[当前 Linux 公测 · 地狱档](https://8508-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition?level=hell)。
 
-当前 R026 已通过 Linux 单测、竞态、2,500 题批量检查与公网浏览器交互：[公测首页](https://8507-agrddwzirdph7xgmckzvdett74.instabox.tech/) · [文本识别](https://8507-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition)。验收见 [QUESTION-UI](docs/QUESTION-UI.md#r026-文本识别统一与全字符覆盖)。
+2.2 技术说明、参数、样本与评测边界见 [Fog Letters 2.2](docs/FOG-LETTERS-2.2.md)。
 
-当前题库有三题。文字题统一为「文本识别」，入口 `/play/text-recognition`；原版容易、普通、增强、高难度、地狱是同一题型的五档。每题从完整 A–Z、a–z、0–9 现场抽取六位，包含大小写字母和数字，按原大小写判分；字体、布局、纹理和动画独立变化。支持暂停、换题和键盘输入，旧文字题地址与 SDK 方法仅作别名。见 [API 接入](docs/API-INTEGRATION.md) 与 DECISIONS R026。
+上一轮公测：[R025 首页](https://8506-agrddwzirdph7xgmckzvdett74.instabox.tech/)。字符契约见 DECISIONS R026，当前地狱档 2.2 见 R027，交付前全部在 Linux 测试；历史入口保留作对照。
+
+历史 R026 已通过 Linux 单测、竞态、2,500 题批量检查与公网浏览器交互：[公测首页](https://8507-agrddwzirdph7xgmckzvdett74.instabox.tech/) · [文本识别](https://8507-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition)。验收见 [QUESTION-UI](docs/QUESTION-UI.md#r026-文本识别统一与全字符覆盖)。
+
+当前题库有三题。文字题短名为「二维扰字」，入口 `/play/text-recognition`；原版容易、普通、增强、高难度、地狱是同一题型的五档。每题从完整 A–Z、a–z、0–9 现场抽取六位，包含大小写字母和数字，按原大小写判分；字体、布局、纹理和动画独立变化。支持暂停、换题和键盘输入，旧文字题地址与 SDK 方法仅作别名。见 [API 接入](docs/API-INTEGRATION.md) 与 DECISIONS R026。
 
 > **第二题 EpoCanvas 变速长按（R006）**：入口 `/play/hold`（别名 `/play?type=hold`），按住变速前进、中途松手回退、满格自动完成并锁定，不要求马上松手。独立 SDK 扩展 `/hold.js` 提供 `EpoCHA.mountHold`，复用真实 API。第一题的九个界面文件冻结并逐字节校验，`/play` 原样。详见 [第二题验收](docs/HOLD-ACCEPTANCE.md) 与 [接入说明](docs/API-INTEGRATION.md)。
 

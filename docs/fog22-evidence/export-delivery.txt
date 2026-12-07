@@ -1,0 +1,6 @@
+=== RUN   TestExportFog22
+--- PASS: TestExportFog22 (24.41s)
+PASS
+ok  	epocha.foundation	24.409s
+PUBLIC_SAMPLES=/data/home/epocha-fog22-20261207/evidence/experiment-delivery/samples/public
+PRIVATE_EVIDENCE=/data/home/epocha-fog22-20261207/evidence/experiment-delivery/samples/private

@@ -172,3 +172,9 @@ OCR 最佳帧平均编辑距离，地狱档 2.80，R023 高难度 4.50。这个�
 本轮原始证据在 Linux `/data/home/epocha-text-recognition-20261207/evidence/`。
 源码包 SHA-256 为 `f6ddd21c25b85466ec39eed83c72802f4a43ca8bb9ef1ce1554d40949dbf986f`；
 冻结后只回填交付文档，代码与运行产物不再改动。外层完整记录为 `docs/reviews/TEXT-RECOGNITION-2026-12-07.md`。
+
+## R027 · 二维扰字 / Fog Letters 2.2
+
+显示短名更新为「二维扰字」，说明二维字形形变与笔画分割干扰。仅地狱档引入 2.2，
+其余难度、完整六位大小写字母数字契约和旧地址别名保持一致。完整原因分析、参数、预算、
+质量守卫、A–G 对照与未测项见 [Fog Letters 2.2](FOG-LETTERS-2.2.md)。

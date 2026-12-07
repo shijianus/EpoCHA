@@ -1,0 +1,12 @@
+PASS format rc=0
+PASS vet rc=0
+--- FAIL: TestBrandAssetsStandalone (0.00s)
+    brand_test.go:31: /epocha-icon.svg must serve the exact user-supplied SVG
+--- FAIL: TestFirstQuestionFrozen (0.00s)
+    hold_ui_test.go:49: first question changed: widget.js
+FAIL
+FAIL	epocha.foundation	53.171s
+ok  	epocha.foundation/experiments/visual-language/recognize	0.038s
+?   	epocha.foundation/experiments/visual-language/serve	[no test files]
+FAIL
+RESULT=FAIL SCRIPT_RC=1 CHECK=unit

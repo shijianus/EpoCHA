@@ -28,15 +28,19 @@ const textVerifierVersion byte = 2
 const textAnswerPurpose = "answer/text-recognition-v1"
 
 type engine struct {
-	db     *sql.DB
-	path   string
-	master []byte
+	db               *sql.DB
+	path             string
+	master           []byte
+	visualModes      map[string]bool
+	generateQuestion func(kind, level, renderMode string) (generated, error)
 }
 type powSpec struct {
 	Nonce string `json:"nonce"`
 	Bits  int    `json:"bits"`
 }
 type challengeDTO struct {
+	RenderMode    string     `json:"render_mode,omitempty"`
+	Presentation  string     `json:"presentation,omitempty"`
 	HoldMS        int        `json:"hold_ms,omitempty"`
 	Token         string     `json:"challenge"`
 	Expires       int64      `json:"expires"`
@@ -92,6 +96,7 @@ CREATE INDEX IF NOT EXISTS challenges_exp ON challenges(expires);
 CREATE TABLE IF NOT EXISTS responses(id TEXT PRIMARY KEY,site TEXT NOT NULL,origin TEXT NOT NULL,expires INTEGER NOT NULL,issued INTEGER NOT NULL,assurance TEXT NOT NULL,mode TEXT NOT NULL,consumed INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS holds(id TEXT PRIMARY KEY REFERENCES challenges(id) ON DELETE CASCADE,progress REAL NOT NULL DEFAULT 0,last_ms INTEGER NOT NULL,down INTEGER NOT NULL DEFAULT 0,speed REAL NOT NULL,phase REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS policies(site TEXT PRIMARY KEY,types TEXT NOT NULL,levels TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS visual_policies(site TEXT PRIMARY KEY,modes TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS responses_exp ON responses(expires);`)
 	if err != nil {
 		db.Close()
@@ -186,8 +191,21 @@ func (e *engine) issue(ctx context.Context, site, origin, level, kind, mode stri
 }
 
 func (e *engine) issueReplacing(ctx context.Context, site, origin, level, kind, mode, replace string) (challengeDTO, error) {
+	return e.issueVisualReplacing(ctx, site, origin, level, kind, mode, replace, "")
+}
+
+func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, kind, mode, replace, renderMode string) (challengeDTO, error) {
 	var q challengeDTO
 	kind = canonicalQuestionType(kind)
+	if kind != "entry" && kind != "hold" && kind != textRecognitionType.ID {
+		return q, errRejected
+	}
+	if renderMode == "" {
+		renderMode = "r027"
+	}
+	if kind != textRecognitionType.ID && renderMode != "r027" {
+		return q, errRejected
+	}
 	if !validOrigin(origin) || len(site) > 80 {
 		return q, errRejected
 	}
@@ -204,6 +222,9 @@ func (e *engine) issueReplacing(ctx context.Context, site, origin, level, kind, 
 		}
 	}
 	if err := e.allowed(ctx, site, origin); err != nil {
+		return q, err
+	}
+	if err := e.visualModeAllowed(ctx, site, renderMode); err != nil {
 		return q, err
 	}
 	var types, levels string
@@ -227,7 +248,11 @@ func (e *engine) issueReplacing(ctx context.Context, site, origin, level, kind, 
 	} else if err != sql.ErrNoRows {
 		return q, err
 	}
-	g, err := generate(kind, level)
+	render := e.generateQuestion
+	if render == nil {
+		render = generateVisualQuestion
+	}
+	g, err := render(kind, level, renderMode)
 	if err != nil {
 		return q, err
 	}
@@ -285,6 +310,12 @@ func (e *engine) issueReplacing(ctx context.Context, site, origin, level, kind, 
 	q = challengeDTO{Token: e.sign(claims{"challenge", id, site, origin, expires, bits}), Expires: expires, Type: kind, Mode: mode, Level: level, Instruction: g.instruction, Image: g.image, Mime: g.mime, Rows: g.rows, Choices: 6, Text: g.text, Hints: g.hints, Pow: powSpec{nonce, bits}, Assurance: assurance}
 	q.HoldMS = holdMS
 	q.CaseSensitive = kind == textRecognitionType.ID
+	if q.CaseSensitive {
+		q.RenderMode, q.Presentation = renderMode, "animated"
+		if renderMode != "r027" {
+			q.Presentation = "static"
+		}
+	}
 	if isLettersType(kind) {
 		q.Choices = 0
 	}

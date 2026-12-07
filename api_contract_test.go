@@ -198,6 +198,16 @@ func TestCatalogAndFreshAssets(t *testing.T) {
 				continue
 			}
 			seen[item.ID] = true
+			if item.ID != "entry" && item.ID != "hold" {
+				if _, err := e.issue(context.Background(), "test", "https://test.example", level, item.ID, "visual"); err == nil {
+					t.Fatal("archived material signed as a challenge", item.ID)
+				}
+				g, err := generate(item.ID, level)
+				if err != nil || g.image == "" {
+					t.Fatal("archive renderer lost", item.ID)
+				}
+				continue
+			}
 			q, err := e.issue(context.Background(), "test", "https://test.example", level, item.ID, "visual")
 			if err != nil {
 				t.Fatal(item.ID, err)
@@ -210,9 +220,9 @@ func TestCatalogAndFreshAssets(t *testing.T) {
 			t.Fatalf("%s has %d types", level, len(seen))
 		}
 	}
-	q1, _ := e.issue(context.Background(), "test", "https://test.example", "easy", "count", "visual")
-	q2, _ := e.issue(context.Background(), "test", "https://test.example", "easy", "count", "visual")
-	if q1.Image == q2.Image || q1.Token == q2.Token {
+	q1, _ := generate("count", "easy")
+	q2, _ := generate("count", "easy")
+	if q1.image == q2.image {
 		t.Fatal("fixed material")
 	}
 }

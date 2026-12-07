@@ -1,0 +1,84 @@
+=== RUN   TestCatalogAndFreshAssets
+--- PASS: TestCatalogAndFreshAssets (0.12s)
+=== RUN   TestR029BrowserIntegration
+    visual_browser_test.go:78: PASS Linux browser: three original questions, archive, 35 render/level combinations, refresh, real redeem/business verification, motion
+        
+--- PASS: TestR029BrowserIntegration (42.29s)
+=== RUN   TestR029LiveMatrixAndPrivateBoundary
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/r027/classic
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/r027/easy
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/r027/standard
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/r027/enhanced
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/r027/hell
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/negative/classic
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/negative/easy
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/negative/standard
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/negative/enhanced
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/negative/hell
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/deconstructed/classic
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/deconstructed/easy
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/deconstructed/standard
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/deconstructed/enhanced
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/deconstructed/hell
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/contour/classic
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/contour/easy
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/contour/standard
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/contour/enhanced
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/contour/hell
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/fragmented/classic
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/fragmented/easy
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/fragmented/standard
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/fragmented/enhanced
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/fragmented/hell
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/gestalt/classic
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/gestalt/easy
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/gestalt/standard
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/gestalt/enhanced
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/gestalt/hell
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/texture/classic
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/texture/easy
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/texture/standard
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/texture/enhanced
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/texture/hell
+--- PASS: TestR029LiveMatrixAndPrivateBoundary (0.26s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/r027/classic (0.01s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/r027/easy (0.02s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/r027/standard (0.02s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/r027/enhanced (0.02s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/r027/hell (0.05s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/negative/classic (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/negative/easy (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/negative/standard (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/negative/enhanced (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/negative/hell (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/deconstructed/classic (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/deconstructed/easy (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/deconstructed/standard (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/deconstructed/enhanced (0.01s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/deconstructed/hell (0.01s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/contour/classic (0.01s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/contour/easy (0.01s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/contour/standard (0.01s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/contour/enhanced (0.01s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/contour/hell (0.01s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/fragmented/classic (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/fragmented/easy (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/fragmented/standard (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/fragmented/enhanced (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/fragmented/hell (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/gestalt/classic (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/gestalt/easy (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/gestalt/standard (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/gestalt/enhanced (0.01s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/gestalt/hell (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/texture/classic (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/texture/easy (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/texture/standard (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/texture/enhanced (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/texture/hell (0.00s)
+=== RUN   TestR029PolicyFailClosedAndReplacement
+--- PASS: TestR029PolicyFailClosedAndReplacement (0.01s)
+=== RUN   TestR029HTTPFailureAndStrictGrading
+--- PASS: TestR029HTTPFailureAndStrictGrading (0.01s)
+PASS
+ok  	epocha.foundation	42.695s

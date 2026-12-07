@@ -1,0 +1,15 @@
+=== RUN   TestR029CrossOriginSDK
+    visual_sdk_test.go:63: cross-origin SDK: exit status 1
+        file:///data/home/epocha-r029-20261207/app/docs/r029-sdk.mjs:13
+        const until=async(label,fn)=>{for(let i=0;i<200;i++){const value=await fn();if(value)return value;await delay(50)}throw Error('Timed out: '+label)};
+                                                                                                                                ^
+        
+        Error: Timed out: entry response
+            at until (file:///data/home/epocha-r029-20261207/app/docs/r029-sdk.mjs:13:121)
+            at async file:///data/home/epocha-r029-20261207/app/docs/r029-sdk.mjs:23:34
+        
+        Node.js v22.23.3
+--- FAIL: TestR029CrossOriginSDK (10.70s)
+FAIL
+FAIL	epocha.foundation	10.711s
+FAIL

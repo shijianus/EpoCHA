@@ -1,0 +1,10 @@
+PASS format rc=0
+PASS vet rc=0
+PASS linux-policy rc=0
+PASS shell rc=0
+PASS unit rc=0
+PASS race rc=0
+PASS javascript rc=0
+PASS build rc=0
+PASS equivalence rc=0
+RESULT=PASS SCRIPT_RC=0

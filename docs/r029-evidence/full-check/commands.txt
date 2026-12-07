@@ -1,0 +1,9 @@
+bash -c test\ -z\ \"\$\(gofmt\ -l\ --\ \*.go\)\" 
+go vet ./... 
+node --test linux-policy.test.mjs 
+bash -n docs/r029-check.sh docs/r029-publish.sh 
+env EPOCHA_R029_BROWSER_OUT=/data/home/epocha-r029-20261207/evidence/full-check-release/browser-unit go test -count=1 ./... 
+env EPOCHA_R029_BROWSER_OUT=/data/home/epocha-r029-20261207/evidence/full-check-release/browser-race CGO_ENABLED=1 go test -race -count=1 ./... 
+bash -c for\ file\ in\ web/\*.js\ docs/r029-\*.mjs\;\ do\ node\ --check\ \"\$file\"\ \|\|\ exit\;\ done 
+env CGO_ENABLED=0 go build -trimpath -ldflags=-s\ -w -o /data/home/epocha-r029-20261207/evidence/full-check-release/epocha-foundation . 
+go test -v -count=1 -overlay /data/home/epocha-r029-20261207/evidence/full-check-release/equivalence-overlay.json -run \^TestR029FrozenRendererEquivalence\$\|\^TestVisualLab . 

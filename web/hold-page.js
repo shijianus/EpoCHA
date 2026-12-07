@@ -11,6 +11,18 @@
     const mounts = {"text-recognition": EpoCHA.mountTextRecognition, hold: EpoCHA.mountHold};
     const mount = mounts[document.body.dataset.question] || EpoCHA.mountHold;
     const preview = document.getElementById("preview-mode");
+    const visual = document.getElementById("render-mode");
+    const modes = catalog.text_render_modes;
+    if (visual && Array.isArray(modes)) {
+      visual.replaceChildren(...modes.map(mode => {
+        const option = document.createElement("option");
+        option.value = mode.id; option.textContent = mode.name; return option;
+      }));
+      const requestedMode = new URLSearchParams(location.search).get("render_mode");
+      if (modes.some(mode => mode.id === requestedMode)) visual.value = requestedMode;
+      document.getElementById("visual-settings").hidden = modes.length < 2;
+      visual.disabled = false;
+    }
     const requestedLevel = new URLSearchParams(location.search).get("level");
     if (preview && Array.from(preview.options).some(option => option.value === requestedLevel)) preview.value = requestedLevel;
     const options = {
@@ -29,13 +41,15 @@
       widget?.destroy();
       delete slot.dataset.verification;
       status.textContent = "";
-      widget = mount(slot, {...options, level:preview?.value || "easy"});
+      if (visual) document.getElementById("visual-note").hidden = visual.value === "r027";
+      widget = mount(slot, {...options, level:preview?.value || "easy", ...(visual ? {renderMode:visual.value} : {})});
     }
     show();
     if (preview) {
       preview.addEventListener("change", show);
       preview.disabled = false;
     }
+    visual?.addEventListener("change", show);
   } catch {
     status.textContent = "Could not load verification. Please try again.";
     retry.hidden = false;

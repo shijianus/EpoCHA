@@ -1,0 +1,55 @@
+PASS format rc=0
+PASS vet rc=0
+PASS unit rc=0
+PASS race rc=0
+PASS javascript rc=0
+TAP version 13
+# Subtest: browser platform gate rejects Windows and other non-Linux hosts
+ok 1 - browser platform gate rejects Windows and other non-Linux hosts
+  ---
+  duration_ms: 2.764093
+  type: 'test'
+  ...
+# Subtest: non-Linux shell entries stop before starting, probing or stopping any service
+not ok 2 - non-Linux shell entries stop before starting, probing or stopping any service
+  ---
+  duration_ms: 2.774733
+  type: 'test'
+  location: '/data/home/epocha-r029-20261207/app/linux-policy.test.mjs:18:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    start.sh: /data/home/epocha-r029-20261207/app/start.sh: line 2: set: pipefail: invalid option name
+    
+    
+    2 !== 3
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///data/home/epocha-r029-20261207/app/linux-policy.test.mjs:25:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: Make rejects a Windows environment before any recipe runs
+ok 3 - Make rejects a Windows environment before any recipe runs
+  ---
+  duration_ms: 3.256953
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 2
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 43.483791
+RESULT=FAIL SCRIPT_RC=1 CHECK=linux-policy

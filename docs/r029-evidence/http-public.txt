@@ -1,0 +1,1 @@
+PASS public HTTP: exact web bytes, 35 fresh challenge identities/images, budgets, Origin/site/mode policy, archive boundary, private paths

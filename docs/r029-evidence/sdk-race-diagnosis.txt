@@ -1,0 +1,6 @@
+=== RUN   TestR029CrossOriginSDK
+    visual_sdk_test.go:65: PASS Linux cross-origin SDK: entry real siteverify + wrong secret/replay; hold and candidate real issuance/presentation; forged messages, reset/destroy, exact application Origin
+        
+--- PASS: TestR029CrossOriginSDK (2.96s)
+PASS
+ok  	epocha.foundation	3.970s

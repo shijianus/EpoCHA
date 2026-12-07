@@ -12,6 +12,11 @@
 </head>
 <body data-question="text-recognition">
   <main>
+    <nav class="trial-nav" aria-label="试玩导航"><a href="/">EpoCHA 题库</a><a href="/materials">素材档案</a><a href="https://8509-agrddwzirdph7xgmckzvdett74.instabox.tech/">视觉实验室</a></nav>
+    <div class="preview-settings" id="visual-settings" hidden>
+      <label for="render-mode">视觉模式</label>
+      <select id="render-mode" disabled><option value="r027">R027 Baseline · 动画</option></select>
+    </div>
     <div class="preview-settings">
       <label for="preview-mode">题目难度</label>
       <select id="preview-mode" disabled>
@@ -23,6 +28,7 @@
       </select>
     </div>
     <p class="technique">二维字形形变与笔画分割干扰的实验性视觉验证码。</p>
+    <p id="visual-note" class="technique" hidden>候选为静态实验模式，尚未通过真人与通用机器效果验收。</p>
     <div id="hold-widget"></div>
     <p id="result" role="status"></p>
     <button id="retry" type="button" hidden>重新加载</button>

@@ -1,0 +1,1031 @@
+{
+  "status": "PASS",
+  "platform": "linux",
+  "base": "https://8510-agrddwzirdph7xgmckzvdett74.instabox.tech",
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/154.0.8037.57",
+    "revision": "@73c14f6228d7cd537c855007e8f88678969cc0eb",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/154.0.0.0 Safari/537.36",
+    "jsVersion": "15.4.80.11"
+  },
+  "matrix": [
+    {
+      "mode": "r027",
+      "level": "classic",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "r027",
+      "level": "easy",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "r027",
+      "level": "standard",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "r027",
+      "level": "enhanced",
+      "viewport": [
+        667,
+        320
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "r027",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "negative",
+      "level": "classic",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "negative",
+      "level": "easy",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "negative",
+      "level": "standard",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "negative",
+      "level": "enhanced",
+      "viewport": [
+        667,
+        320
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "negative",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "deconstructed",
+      "level": "classic",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "deconstructed",
+      "level": "easy",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "deconstructed",
+      "level": "standard",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "deconstructed",
+      "level": "enhanced",
+      "viewport": [
+        667,
+        320
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "deconstructed",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "contour",
+      "level": "classic",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "contour",
+      "level": "easy",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "contour",
+      "level": "standard",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "contour",
+      "level": "enhanced",
+      "viewport": [
+        667,
+        320
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "contour",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "fragmented",
+      "level": "classic",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "fragmented",
+      "level": "easy",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "fragmented",
+      "level": "standard",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "fragmented",
+      "level": "enhanced",
+      "viewport": [
+        667,
+        320
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "fragmented",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "gestalt",
+      "level": "classic",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "gestalt",
+      "level": "easy",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "gestalt",
+      "level": "standard",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "gestalt",
+      "level": "enhanced",
+      "viewport": [
+        667,
+        320
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "gestalt",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "texture",
+      "level": "classic",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "texture",
+      "level": "easy",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "texture",
+      "level": "standard",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "texture",
+      "level": "enhanced",
+      "viewport": [
+        667,
+        320
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "texture",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    }
+  ],
+  "entry": true,
+  "hold": true,
+  "materials": true,
+  "aliases": true,
+  "motion": true,
+  "wrongAnswer": true,
+  "networkStatuses": [
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/material",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ]
+  ],
+  "privateFixture": false,
+  "humanTrials": "NOT_RUN",
+  "realMobile": "NOT_RUN"
+}

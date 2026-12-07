@@ -1,0 +1,2 @@
+Anyone can reach this service at this URL while the sandbox runs, until it is unpublished. Unpublish with: instabox-port unpublish 8510
+PUBLIC_URL=https://8510-agrddwzirdph7xgmckzvdett74.instabox.tech

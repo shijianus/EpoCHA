@@ -1,0 +1,24 @@
+package main
+
+import (
+ "bytes"
+ "testing"
+)
+
+func TestR029FrozenRendererEquivalence(t *testing.T) {
+ count:=0
+ for _,mode:=range labModes {for level:=range labLevels {for _,seed:=range []uint64{17,23,29} {
+  for _,answer:=range []string{"Ag4mQ2","Az0lI1","O0oI1a","Wm9gQ2"} {
+   old,oe:=labRender(answer,mode,level,seed)
+   current,ce:=candidateRender(answer,mode,level,seed)
+   if (oe==nil)!=(ce==nil){t.Fatal("render error mismatch")}
+   if oe!=nil{continue}
+   if !bytes.Equal(old.Image.Pix,current.Image.Pix)||!bytes.Equal(old.Background.Pix,current.Background.Pix)||old.FeatureRatio!=current.FeatureRatio||old.RemovedRatio!=current.RemovedRatio {t.Fatal("render pixels or metrics changed",mode,level,seed)}
+   for i:=range 6 {if !bytes.Equal(old.Glyphs[i],current.Glyphs[i]){t.Fatal("private geometry changed")}}
+   if (labValidate(old)==nil)!=(candidateValidate(current)==nil){t.Fatal("guard result changed")}
+   count++
+  }
+ }}}
+ if count!=360 {t.Fatal("incomplete comparison",count)}
+ t.Logf("360 deterministic R028 vs R029 pixel/geometry/guard comparisons identical")
+}

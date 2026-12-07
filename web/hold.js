@@ -101,6 +101,7 @@
       const url = new URL(base + framePath);
       url.search = new URLSearchParams({site:options.siteKey, origin:location.origin, channel,
         level:options.level || "easy", account:String(options.accountLabel || "").slice(0, 80)});
+      if (framePath === "/text-recognition-frame" && options.renderMode) url.searchParams.set("render_mode", options.renderMode);
       frame.src = url.href;
       dialog.append(frame);
       state("loading", "Preparing verification…");

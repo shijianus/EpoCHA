@@ -1,0 +1,504 @@
+{
+  "status": "PASS",
+  "platform": "linux",
+  "base": "https://8510-agrddwzirdph7xgmckzvdett74.instabox.tech",
+  "routes": [
+    {
+      "path": "/",
+      "status": 200
+    },
+    {
+      "path": "/library",
+      "status": 200
+    },
+    {
+      "path": "/play",
+      "status": 200
+    },
+    {
+      "path": "/play/hold",
+      "status": 200
+    },
+    {
+      "path": "/play/text-recognition",
+      "status": 200
+    },
+    {
+      "path": "/materials",
+      "status": 200
+    },
+    {
+      "path": "/widget.js",
+      "status": 200
+    },
+    {
+      "path": "/hold.js",
+      "status": 200
+    },
+    {
+      "path": "/letters-frame.js",
+      "status": 200
+    }
+  ],
+  "matrix": [
+    {
+      "mode": "r027",
+      "level": "classic",
+      "presentation": "animated",
+      "dimensions": [
+        1056,
+        288
+      ],
+      "pngBytes": 44144,
+      "issueMS": 2018.7966579999993,
+      "challengeSHA256": "141dfb18f6dad640966e39b49f22bfa81776dd73d49e8ede50727028a616bf85",
+      "imageSHA256": "f96692ab2a7ae4741f2fe7ae403326c99f64c5a05bf7ada55b3b15e87ed2960e"
+    },
+    {
+      "mode": "r027",
+      "level": "easy",
+      "presentation": "animated",
+      "dimensions": [
+        1056,
+        288
+      ],
+      "pngBytes": 40577,
+      "issueMS": 1548.1830410000002,
+      "challengeSHA256": "23f72bcb7a3f4ff40461ff0b29399c1018a0f3f6973df44ebf993fb3e7ed654c",
+      "imageSHA256": "319b1a6ca62e7c664ab43d0718b3f87e9b0e79ec9d78b795c7aad9f58c38986d"
+    },
+    {
+      "mode": "r027",
+      "level": "standard",
+      "presentation": "animated",
+      "dimensions": [
+        1056,
+        288
+      ],
+      "pngBytes": 45860,
+      "issueMS": 1378.784479,
+      "challengeSHA256": "36abef2a36812cb740e743ff0182dea797f5624277584a726aa3a39005cf8cea",
+      "imageSHA256": "792bfb97322cfc83cc1a4c51d5df291e2d1761c2d8a1f47922a009e8b15aba01"
+    },
+    {
+      "mode": "r027",
+      "level": "enhanced",
+      "presentation": "animated",
+      "dimensions": [
+        1056,
+        288
+      ],
+      "pngBytes": 46277,
+      "issueMS": 1546.8528999999999,
+      "challengeSHA256": "7fd6b467d28d1b6a090581f70a6edf1567ba10a58573bd4cc6eb2b55b1e43e53",
+      "imageSHA256": "409432a0c92c10778ad815e17eb18a9e29ca7ee1cbd1f99e77c432724dea6e14"
+    },
+    {
+      "mode": "r027",
+      "level": "hell",
+      "presentation": "animated",
+      "dimensions": [
+        1056,
+        288
+      ],
+      "pngBytes": 29790,
+      "issueMS": 906.9174909999983,
+      "challengeSHA256": "b090cc405c67696f73645f0eb77c35c2ae99a4348946d0a37e6e0edc695624fd",
+      "imageSHA256": "2be514f1bfe7744390933ecbe3d1aed5bd5f3794eec358e43551cfafae3b7a0e"
+    },
+    {
+      "mode": "negative",
+      "level": "classic",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 4651,
+      "issueMS": 532.5605860000014,
+      "challengeSHA256": "4c8166cd05d9277e87f6b687c92a7a677d9ba4272b2230ae0c2435a4dc750f5e",
+      "imageSHA256": "37f1364d6f8d31a5826cf98711e48fda630c8a5f4e26d51c0f4b41e26e3ae425"
+    },
+    {
+      "mode": "negative",
+      "level": "easy",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 4308,
+      "issueMS": 524.6239290000012,
+      "challengeSHA256": "73674ba2d0508b267bb230eabdd4731573959c5e3f6ab779ac73c60b9b39eb8b",
+      "imageSHA256": "9621cfd6e23d5d5205b15654587d407dfdfce6fc34dd47f55d9bb2c378c5d6de"
+    },
+    {
+      "mode": "negative",
+      "level": "standard",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 5425,
+      "issueMS": 523.705747,
+      "challengeSHA256": "e52d682484b2c7e0739a0843fe75b7cbdfb26d7f79ab0676ca3690a4f0f7e9c8",
+      "imageSHA256": "6caed5254e2a42cbf2d321ed1f11650b24892803105e9b5b221a4e80bdf41d97"
+    },
+    {
+      "mode": "negative",
+      "level": "enhanced",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 5452,
+      "issueMS": 531.6824250000027,
+      "challengeSHA256": "e48d2385a0c5f697d7580949ca84a60eb26b85c5dc42d6227636f241087c7dce",
+      "imageSHA256": "e16c65b4e8eb06c6960725a5cdd196618404dc848a237601e894960ed6099fac"
+    },
+    {
+      "mode": "negative",
+      "level": "hell",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 3912,
+      "issueMS": 524.6011179999987,
+      "challengeSHA256": "6ff92ed77fd11b4822743e01410469040f36d47e3c2419d462789370513a3a5e",
+      "imageSHA256": "5a5304fca79b0805cb1869a565bf2413056a83f6570a3e1eef47ad186534d10f"
+    },
+    {
+      "mode": "deconstructed",
+      "level": "classic",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 4549,
+      "issueMS": 534.047348,
+      "challengeSHA256": "77401a2707263f74b24203c25d87287e7a36968d60534733d48dfbceaf470fa1",
+      "imageSHA256": "2df2e79713c8c48cd69759cc9dbdd28723bcf29ae9951ddc3f67b439db60f92c"
+    },
+    {
+      "mode": "deconstructed",
+      "level": "easy",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 4424,
+      "issueMS": 522.994576000001,
+      "challengeSHA256": "7e641ab3f0a9be46fa79040997dfd0cf6f29143595af0e1c4be0a6fe9a386279",
+      "imageSHA256": "e10a314389f4a76affd4054d5f43b9c34b373e3bc53873c819339d71869dad16"
+    },
+    {
+      "mode": "deconstructed",
+      "level": "standard",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 4691,
+      "issueMS": 534.5429380000023,
+      "challengeSHA256": "4a9ba4c7dff685d4c7c0c9892e4ce13dc2b67d26189a967eb2e10b8ffe6cda4f",
+      "imageSHA256": "15d3f6b77e3dfd6756bd162cba7bd4d24ab6eacaed8e0c93ac6de703bb509dff"
+    },
+    {
+      "mode": "deconstructed",
+      "level": "enhanced",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 4490,
+      "issueMS": 531.0489850000013,
+      "challengeSHA256": "b691bd8fbff58718e39ca33407fdef09b09b7445f6d8544bcf24072086833313",
+      "imageSHA256": "b0397d2d24dd132abddf3d6f7f0b645484c43b74939917f33a04c9e283bc6c76"
+    },
+    {
+      "mode": "deconstructed",
+      "level": "hell",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 4969,
+      "issueMS": 534.3640369999994,
+      "challengeSHA256": "35ccf285555e2e5beba30c59d9f382b250a42939d7114d72c502d8c5eedfa308",
+      "imageSHA256": "fd771ac11d9815a82a96da907dd55b5327d7920f16d6ce3cf0a6187999f2e984"
+    },
+    {
+      "mode": "contour",
+      "level": "classic",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 8886,
+      "issueMS": 536.9819199999984,
+      "challengeSHA256": "0fb00ba8662e848fa9935e8ff07d6f59f1bd8b87d121b701f3be6ba3d75d9004",
+      "imageSHA256": "7fff46c6aae02449e8b39fafb6f767d1d994823b01da41a5283557ce5921c8fd"
+    },
+    {
+      "mode": "contour",
+      "level": "easy",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 6708,
+      "issueMS": 571.2243120000021,
+      "challengeSHA256": "447ace938ab2d4bef7d4101daa57fcb2a64f859f872bde47537f186ff443e220",
+      "imageSHA256": "8a8f59168a22b195ff958d66aefa494e206a8ee0cfa8263834f073ff67542b38"
+    },
+    {
+      "mode": "contour",
+      "level": "standard",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 10561,
+      "issueMS": 866.117083000001,
+      "challengeSHA256": "5ecbeb055d95c738938af462389eae57d76ec5c8044eb41b155baf3fed899ab9",
+      "imageSHA256": "9796ffe3dee60ad8c88d0433782178e94caafcd91841ebf0b96d29764f969704"
+    },
+    {
+      "mode": "contour",
+      "level": "enhanced",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 6739,
+      "issueMS": 539.2960019999991,
+      "challengeSHA256": "07ca77f20178410453d689e4f6f224f983f1f2411e09f176ba4110ddcf495376",
+      "imageSHA256": "17ccd6aa34bfa19fae5749f9f5855a2cc811cae11582c5e76beec2716dfcea56"
+    },
+    {
+      "mode": "contour",
+      "level": "hell",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 7613,
+      "issueMS": 538.8080519999967,
+      "challengeSHA256": "92ab54f11bef9b03b2ee5b0df062c31916dd14285e4086bcc2c4774c824ef777",
+      "imageSHA256": "26b93d2bbbee28d1f416ed6fdf721a09e5ad6b90b3cdd6e04d8098b31b709962"
+    },
+    {
+      "mode": "fragmented",
+      "level": "classic",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 5691,
+      "issueMS": 533.7714269999997,
+      "challengeSHA256": "beb0330acb6b3187a93d2c72c551946f35b41bcb17d1b0e7115decbc8617b16a",
+      "imageSHA256": "9db98a7015531d0bea665c11e2b4813c8adc7165194ce789d4be2ecc1a08d1ea"
+    },
+    {
+      "mode": "fragmented",
+      "level": "easy",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 4212,
+      "issueMS": 523.4948179999992,
+      "challengeSHA256": "5d0a8607845737e9647e5ac1baedde81be44b565d567312ae54946271daeeecb",
+      "imageSHA256": "89315105301aab91209030f3fcf8a2ec7ce4a61c8172b1c8eb8ddd902f40f7a9"
+    },
+    {
+      "mode": "fragmented",
+      "level": "standard",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 3786,
+      "issueMS": 526.7935600000019,
+      "challengeSHA256": "759b6df8db9531f87d0a13ad390f9bde31f0bb3918e11288ea7b4fe2df567220",
+      "imageSHA256": "61f1622e4747c82964e5650373984e0b61be6458edb7d8170f238248867c519d"
+    },
+    {
+      "mode": "fragmented",
+      "level": "enhanced",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 3077,
+      "issueMS": 530.3450940000002,
+      "challengeSHA256": "344775179020d96e4b73ed3b22a228957873b1eac07d13010b832731849c1914",
+      "imageSHA256": "9535e1dfa4c15ab4a9324c3dec1115f1f74e2a7b914dafab35f60140c703c30d"
+    },
+    {
+      "mode": "fragmented",
+      "level": "hell",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 4298,
+      "issueMS": 525.3234589999993,
+      "challengeSHA256": "f61074bbfc34173a499e50f31f142ed831417923ee12fe2328ca3eb764dbd665",
+      "imageSHA256": "48797270f9a99f0a69bbc27d2e4ff43243728e110cf3489dbe5b5bd763456430"
+    },
+    {
+      "mode": "gestalt",
+      "level": "classic",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 4411,
+      "issueMS": 522.7678870000018,
+      "challengeSHA256": "e41ab3cecc76552089da4182871b416cc196efd93825a8ea6140640ad38ec459",
+      "imageSHA256": "c297904ef9ece0cfff703476c9144421cadeb47e8a182b6f0e7f14bde99ad056"
+    },
+    {
+      "mode": "gestalt",
+      "level": "easy",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 3002,
+      "issueMS": 531.029394000001,
+      "challengeSHA256": "bda1920db6fc416eff5174d158529fb488658a35c7f268f29a3887812c7563b2",
+      "imageSHA256": "5bc143e5e4349450592c9de5d8cb48f25ccdcdbe0f98bce29cce9e48e5e89e0f"
+    },
+    {
+      "mode": "gestalt",
+      "level": "standard",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 3910,
+      "issueMS": 527.8274309999979,
+      "challengeSHA256": "c189dc8ebd9f19b0f51d8f70b5e141b25382974a54da364c9e172c313ff4853a",
+      "imageSHA256": "cadbc761a1aa373e7a0b912accc000e44e931addca82a41066d242169188de1c"
+    },
+    {
+      "mode": "gestalt",
+      "level": "enhanced",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 3338,
+      "issueMS": 525.7530999999981,
+      "challengeSHA256": "e1f07372eae6df82d946de31b9b38c55c6807371bb3c2f17847d98ae71039a51",
+      "imageSHA256": "9a755f85c3efbcc73705069dc3bf82a340746e12c9e3e6d1b90cbf3779f0a416"
+    },
+    {
+      "mode": "gestalt",
+      "level": "hell",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 3300,
+      "issueMS": 523.351236999999,
+      "challengeSHA256": "df2f3310d914ba9e92a66ed1b5deeb7725107d4b5b888c6f7fa58c53363a851c",
+      "imageSHA256": "8e02885fca3835d1ed3d0a823030d53c8ada0f6009358280e09310d53e824719"
+    },
+    {
+      "mode": "texture",
+      "level": "classic",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 4664,
+      "issueMS": 532.6540260000002,
+      "challengeSHA256": "e8fefb45507f996604f796c05c8130ac480a597cc4f4ebb11ae1ebf3f927e469",
+      "imageSHA256": "16ebb16129b02ee524ceb2191db7ea06e682f458e0dae63bccf1096c7c693a51"
+    },
+    {
+      "mode": "texture",
+      "level": "easy",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 4353,
+      "issueMS": 529.6998430000021,
+      "challengeSHA256": "bb832b0ebc74bd73defee76a9e4084cdf0ed73093b8c0059749d73f589d30895",
+      "imageSHA256": "d659c519bdbbe0da326f04216f63d84b4959495bc42a1c02007be877ea2cdd8d"
+    },
+    {
+      "mode": "texture",
+      "level": "standard",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 4662,
+      "issueMS": 530.2892640000027,
+      "challengeSHA256": "a47e82b6315ce887f68dd1c6e3706c1872694f6c2448c062aecac7784d07e3c2",
+      "imageSHA256": "39dd5a6e32fb233598054de7f05527e42c8b2110b605cc80668fde448d7c0dac"
+    },
+    {
+      "mode": "texture",
+      "level": "enhanced",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 5262,
+      "issueMS": 527.6173409999974,
+      "challengeSHA256": "9917c1bc25f39ab2bd64aed6717178d41305d105a8d02bf527dca9a0d23e2bce",
+      "imageSHA256": "592f5bab1792503957bad162b683b52fc7761814cb2a78fa10229019cb9187e3"
+    },
+    {
+      "mode": "texture",
+      "level": "hell",
+      "presentation": "static",
+      "dimensions": [
+        264,
+        96
+      ],
+      "pngBytes": 5621,
+      "issueMS": 532.0941459999995,
+      "challengeSHA256": "a22a9d8fc5a4b15aac147206f944d0a18c83d72fc00c19a0d90a3ce5ff77f1f1",
+      "imageSHA256": "4600c76754c5f1826e61e7a5690c86d12b9e49f2147c0f2a960004234ecc6fb5"
+    }
+  ],
+  "originRejected": true,
+  "unknownModeRejected": true,
+  "archiveIssuanceRejected": true,
+  "privatePathsRejected": true
+}

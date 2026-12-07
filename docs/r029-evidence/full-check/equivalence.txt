@@ -1,0 +1,23 @@
+=== RUN   TestR029FrozenRendererEquivalence
+    r029_equivalence_test.go:23: 360 deterministic R028 vs R029 pixel/geometry/guard comparisons identical
+--- PASS: TestR029FrozenRendererEquivalence (1.63s)
+=== RUN   TestVisualLabStructures
+--- PASS: TestVisualLabStructures (4.14s)
+=== RUN   TestVisualLabGuardRejectsDamage
+=== RUN   TestVisualLabGuardRejectsDamage/missing_glyph
+=== RUN   TestVisualLabGuardRejectsDamage/clipped_glyph
+=== RUN   TestVisualLabGuardRejectsDamage/collapsed_contour
+=== RUN   TestVisualLabGuardRejectsDamage/low_visibility
+=== RUN   TestVisualLabGuardRejectsDamage/low_contrast
+=== RUN   TestVisualLabGuardRejectsDamage/order
+=== RUN   TestVisualLabGuardRejectsDamage/geometry
+--- PASS: TestVisualLabGuardRejectsDamage (0.04s)
+    --- PASS: TestVisualLabGuardRejectsDamage/missing_glyph (0.01s)
+    --- PASS: TestVisualLabGuardRejectsDamage/clipped_glyph (0.01s)
+    --- PASS: TestVisualLabGuardRejectsDamage/collapsed_contour (0.01s)
+    --- PASS: TestVisualLabGuardRejectsDamage/low_visibility (0.01s)
+    --- PASS: TestVisualLabGuardRejectsDamage/low_contrast (0.01s)
+    --- PASS: TestVisualLabGuardRejectsDamage/order (0.01s)
+    --- PASS: TestVisualLabGuardRejectsDamage/geometry (0.01s)
+PASS
+ok  	epocha.foundation	5.820s

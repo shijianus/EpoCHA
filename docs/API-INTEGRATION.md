@@ -1,5 +1,23 @@
 # API 接入
 
+## R029 · 第三题内部视觉模式
+
+`/api/challenge` 的可选 `render_mode` 缺省为 `r027`，原 SDK 调用保持十二帧动画。
+候选 ID 为 `negative/deconstructed/contour/fragmented/gestalt/texture`；它们都是同一
+`text-recognition` 题型，`mode` 仍为 `visual`，不是新增正式题型。
+服务配置的 `experimental_visual_modes` 和站点的 `visual_modes` 必须同时列入对应候选；
+空配置只允许 R027，未知模式/其它题型/来源/等级或站点不匹配均拒绝。策略变更后既有凭证失效。
+`/api/catalog.text_render_modes` 只描述当前 demo 站点允许的模式，不授权其它客户站点。
+
+SDK 可选 `{renderMode:"negative"}`；`render_mode` URL 参数只请求模式，服务端仍独立校验策略。
+文字挑战增加 `render_mode` 与 `presentation`：R027 为 `animated`、1056×288 图集；候选为
+`static`、264×96 单帧 PNG。两者均限制 65536 字节，候选的动画按钮显示“静态实验模式”。
+暂停/减少动效/销毁保持原语义；切换选择会销毁旧组件并清凭证，旧未兑换题到期失效。
+题内“换一题”仍使用 `replace_challenge` 在同一事务内撤销旧题并签发新题；生成失败保留旧题状态。
+候选使用相同六位混排、精确大小写、PoW、版本化 HMAC verifier、一次性兑换和 `/siteverify`。
+历史素材仍可通过 `/api/material` 浏览；R029 禁止把这些素材通过 `/api/challenge` 签发。
+验收及独立部署见 [R029-INTEGRATION](R029-INTEGRATION.md)。
+
 示例历史域名 `https://8500-agrddwzirdph7xgmckzvdett74.instabox.tech`。当前源码的首页和 `/library` 展示三题，`/materials` 保留历次素材。文字题统一为 `/play/text-recognition` 和 `EpoCHA.mountTextRecognition`；旧文字题地址与 SDK 方法仅作别名。以下命令在 Linux 执行。
 
 ## 二维扰字（R027，沿用 R026 字符契约）

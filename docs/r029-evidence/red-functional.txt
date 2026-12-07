@@ -1,0 +1,14 @@
+# epocha.foundation [epocha.foundation.test]
+./visual_integration_test.go:17:14: e.configureVisualModes undefined (type *engine has no field or method configureVisualModes)
+./visual_integration_test.go:17:35: undefined: candidateModes
+./visual_integration_test.go:18:154: unknown field VisualModes in struct literal of type siteConfig
+./visual_integration_test.go:25:27: undefined: candidateModes
+./visual_integration_test.go:30:35: undefined: candidateModes
+./visual_integration_test.go:33:4: e.generateQuestion undefined (type *engine has no field or method generateQuestion)
+./visual_integration_test.go:34:12: undefined: generateVisualQuestion
+./visual_integration_test.go:38:51: undefined: candidateLevels
+./visual_integration_test.go:39:14: e.issueVisualReplacing undefined (type *engine has no field or method issueVisualReplacing)
+./visual_integration_test.go:64:64: e.issueVisualReplacing undefined (type *engine has no field or method issueVisualReplacing)
+./visual_integration_test.go:64:64: too many errors
+FAIL	epocha.foundation [build failed]
+FAIL

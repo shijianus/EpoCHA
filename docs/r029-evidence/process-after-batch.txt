@@ -1,0 +1,59 @@
+Name:	epocha-foundati
+Umask:	0077
+State:	S (sleeping)
+Tgid:	1544591
+Ngid:	0
+Pid:	1544591
+PPid:	1
+TracerPid:	0
+Uid:	1000	1000	1000	1000
+Gid:	1000	1000	1000	1000
+FDSize:	256
+Groups:	27 991 1000 
+NStgid:	1544591
+NSpid:	1544591
+NSpgid:	1544569
+NSsid:	1544569
+Kthread:	0
+VmPeak:	 1338208 kB
+VmSize:	 1338076 kB
+VmLck:	       0 kB
+VmPin:	       0 kB
+VmHWM:	   28484 kB
+VmRSS:	   23876 kB
+RssAnon:	   13316 kB
+RssFile:	   10560 kB
+RssShmem:	       0 kB
+VmData:	   93248 kB
+VmStk:	     132 kB
+VmExe:	    5568 kB
+VmLib:	       8 kB
+VmPTE:	     156 kB
+VmSwap:	       0 kB
+HugetlbPages:	       0 kB
+CoreDumping:	0
+THP_enabled:	1
+untag_mask:	0xffffffffffffffff
+Threads:	6
+SigQ:	2/31839
+SigPnd:	0000000000000000
+ShdPnd:	0000000000000000
+SigBlk:	fffffffc3bba3a00
+SigIgn:	0000000000000001
+SigCgt:	fffffffd7fc1fefe
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	000001ffffffffff
+CapAmb:	0000000000000000
+NoNewPrivs:	0
+Seccomp:	0
+Seccomp_filters:	0
+Speculation_Store_Bypass:	thread vulnerable
+SpeculationIndirectBranch:	conditional enabled
+Cpus_allowed:	f
+Cpus_allowed_list:	0-3
+Mems_allowed:	00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000001
+Mems_allowed_list:	0
+voluntary_ctxt_switches:	43
+nonvoluntary_ctxt_switches:	0

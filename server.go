@@ -206,6 +206,9 @@ func main() {
 		log.Fatal("database unavailable")
 	}
 	defer e.db.Close()
+	if err = e.configureVisualModes(cfg.ExperimentalVisualModes); err != nil {
+		log.Fatal("invalid visual mode configuration")
+	}
 	if *provision != "" {
 		if err := provisionSite(e, &cfg, *configPath, *provision, *siteOrigin, *secretOut, false); err != nil {
 			log.Fatal("site creation failed; any credential handoff file has been retained")
@@ -259,18 +262,20 @@ func main() {
 }
 
 type siteConfig struct {
-	ID         string   `json:"site_key"`
-	Digest     string   `json:"secret_digest"`
-	Origins    []string `json:"origins"`
-	Accessible bool     `json:"accessible"`
-	Types      []string `json:"types,omitempty"`
-	Levels     []string `json:"levels,omitempty"`
+	VisualModes []string `json:"visual_modes,omitempty"`
+	ID          string   `json:"site_key"`
+	Digest      string   `json:"secret_digest"`
+	Origins     []string `json:"origins"`
+	Accessible  bool     `json:"accessible"`
+	Types       []string `json:"types,omitempty"`
+	Levels      []string `json:"levels,omitempty"`
 }
 type configuration struct {
-	Master   string       `json:"master"`
-	Base     string       `json:"base"`
-	DemoSite string       `json:"demo_site"`
-	Sites    []siteConfig `json:"sites"`
+	ExperimentalVisualModes []string     `json:"experimental_visual_modes,omitempty"`
+	Master                  string       `json:"master"`
+	Base                    string       `json:"base"`
+	DemoSite                string       `json:"demo_site"`
+	Sites                   []siteConfig `json:"sites"`
 }
 
 func initConfig(path, base string) error {

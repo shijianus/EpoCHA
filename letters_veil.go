@@ -48,24 +48,27 @@ func generateTextRecognition(level string) (generated, error) {
 	if _, ok := challengeWork[level]; !ok {
 		return generated{}, errors.New("invalid text level")
 	}
-	var chars [letterCount]byte
-	var answer string
-	for range 24 {
-		for i := range chars {
-			chars[i] = fogAlphabet[pick(len(fogAlphabet))]
-		}
-		if validTextAnswer(string(chars[:])) {
-			answer = string(chars[:])
-			break
-		}
-	}
-	if answer == "" {
-		return generated{}, errors.New("could not sample mixed fog characters")
+	answer, err := sampleTextAnswer()
+	if err != nil {
+		return generated{}, err
 	}
 	if atlas := textRecognitionAtlas(answer, level, pick); atlas != nil {
 		return encodeFogLetters(atlas, answer)
 	}
 	return generated{}, errors.New("text asset outside its bounds")
+}
+
+func sampleTextAnswer() (string, error) {
+	var chars [letterCount]byte
+	for range 24 {
+		for i := range chars {
+			chars[i] = fogAlphabet[pick(len(fogAlphabet))]
+		}
+		if validTextAnswer(string(chars[:])) {
+			return string(chars[:]), nil
+		}
+	}
+	return "", errors.New("could not sample mixed fog characters")
 }
 
 func textRecognitionAtlas(answer, level string, sample func(int) int) *image.Paletted {

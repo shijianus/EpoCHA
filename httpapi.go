@@ -46,9 +46,10 @@ func newAPIHandler(e *engine, base, demoSite, demoSecret string) http.Handler {
 			}
 			sendJSON(w, 200, map[string]any{
 				"published_types": publishedTypes(), "types": archive, "levels": levels,
-				"text_levels":   []string{"classic", "easy", "standard", "enhanced", "hell"},
-				"text_alphabet": fogAlphabet,
-				"unique_types":  len(archive), "configurations": len(archive) * len(levels),
+				"text_levels":       []string{"classic", "easy", "standard", "enhanced", "hell"},
+				"text_alphabet":     fogAlphabet,
+				"text_render_modes": e.textRenderModes(r.Context(), demoSite),
+				"unique_types":      len(archive), "configurations": len(archive) * len(levels),
 				"production_ready": false, "demo_site": demoSite, "base": base,
 			})
 			return
@@ -90,17 +91,18 @@ func newAPIHandler(e *engine, base, demoSite, demoSecret string) http.Handler {
 		switch r.URL.Path {
 		case "/api/challenge":
 			var req struct {
-				Site    string `json:"site_key"`
-				Origin  string `json:"origin"`
-				Level   string `json:"level"`
-				Type    string `json:"type"`
-				Mode    string `json:"mode"`
-				Replace string `json:"replace_challenge,omitempty"`
+				RenderMode string `json:"render_mode,omitempty"`
+				Site       string `json:"site_key"`
+				Origin     string `json:"origin"`
+				Level      string `json:"level"`
+				Type       string `json:"type"`
+				Mode       string `json:"mode"`
+				Replace    string `json:"replace_challenge,omitempty"`
 			}
 			if !decode(w, r, &req) {
 				return
 			}
-			q, err := e.issueReplacing(r.Context(), req.Site, req.Origin, req.Level, req.Type, req.Mode, req.Replace)
+			q, err := e.issueVisualReplacing(r.Context(), req.Site, req.Origin, req.Level, req.Type, req.Mode, req.Replace, req.RenderMode)
 			if err != nil {
 				sendJSON(w, 400, map[string]string{"error": "request-rejected"})
 				return

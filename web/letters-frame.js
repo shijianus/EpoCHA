@@ -22,11 +22,17 @@
     requestAnimationFrame(() => post("present"));
   }
   function paint() {
-    ctx.drawImage(atlas, frame % 4 * canvas.width, Math.floor(frame / 4) * canvas.height,
+    const current = question?.presentation === "static" ? 0 : frame;
+    ctx.drawImage(atlas, current % 4 * canvas.width, Math.floor(current / 4) * canvas.height,
       canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
   }
   function playback() {
     clearInterval(clock);
+    if (question?.presentation === "static") {
+      motion.textContent = "静态实验模式";
+      motion.disabled = true;
+      return;
+    }
     motion.textContent = paused ? "播放动画" : "暂停动画";
     if (atlas && !paused && !document.hidden) {
       clock = setInterval(() => { frame = (frame + 1) % 12; paint(); }, 180);
@@ -69,7 +75,8 @@
     feedback.textContent = message || "正在准备题面…";
     try {
       const q = await api("/api/challenge", {type:kind, mode:"visual", site_key:params.get("site"),
-        origin, level:params.get("level") || "easy", ...(replace ? {replace_challenge:replace} : {})}, signal);
+        origin, level:params.get("level") || "easy", render_mode:params.get("render_mode") || "r027",
+        ...(replace ? {replace_challenge:replace} : {})}, signal);
       if (signal.aborted) return;
       if (q.type !== kind || q.case_sensitive !== true || q.mime !== "image/png" || typeof q.image !== "string" ||
           q.image.length > 87384 || !Number.isSafeInteger(q.expires) || q.expires * 1000 <= Date.now()) throw Error();
@@ -77,7 +84,10 @@
       image.src = "data:image/png;base64," + q.image;
       await image.decode();
       if (signal.aborted) return;
-      if (image.naturalWidth !== 4 * canvas.width || image.naturalHeight !== 3 * canvas.height) throw Error();
+      const still = q.presentation === "static";
+      if (q.presentation && !["static", "animated"].includes(q.presentation)) throw Error();
+      if (q.render_mode && q.render_mode !== (params.get("render_mode") || "r027")) throw Error();
+      if (image.naturalWidth !== (still ? 1 : 4) * canvas.width || image.naturalHeight !== (still ? 1 : 3) * canvas.height) throw Error();
       atlas = image;
       question = q;
       instruction.textContent = "从左到右输入六位字符，区分大小写。";
@@ -86,7 +96,8 @@
       paint();
       canvas.dataset.ready = "true";
       playback();
-      input.disabled = motion.disabled = refresh.disabled = false;
+      input.disabled = refresh.disabled = false;
+      motion.disabled = still;
       feedback.textContent = message;
       expiry = setTimeout(() => unavailable("题目已过期，请换一题。"), q.expires * 1000 - Date.now());
       present();

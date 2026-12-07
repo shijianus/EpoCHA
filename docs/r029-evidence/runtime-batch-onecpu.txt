@@ -1,0 +1,11 @@
+=== RUN   TestR029RuntimeBatch
+    visual_integration_test.go:309: r027 n=25 maximum_png_bytes=45461 p50_us=14440 p95_us=39299 (this host/process only)
+    visual_integration_test.go:309: negative n=25 maximum_png_bytes=5833 p50_us=1291 p95_us=1419 (this host/process only)
+    visual_integration_test.go:309: deconstructed n=25 maximum_png_bytes=5552 p50_us=1494 p95_us=1723 (this host/process only)
+    visual_integration_test.go:309: contour n=25 maximum_png_bytes=10624 p50_us=7110 p95_us=9047 (this host/process only)
+    visual_integration_test.go:309: fragmented n=25 maximum_png_bytes=4758 p50_us=3099 p95_us=3280 (this host/process only)
+    visual_integration_test.go:309: gestalt n=25 maximum_png_bytes=4590 p50_us=1189 p95_us=1290 (this host/process only)
+    visual_integration_test.go:309: texture n=25 maximum_png_bytes=5760 p50_us=1452 p95_us=1590 (this host/process only)
+--- PASS: TestR029RuntimeBatch (0.93s)
+PASS
+ok  	epocha.foundation	0.935s

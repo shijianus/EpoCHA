@@ -5,3 +5,9 @@ main { width:min(400px,100%); text-align:center; }
 #retry { font:inherit; color:#246bd6; background:white; border:1px solid currentColor; border-radius:20px; padding:6px 22px; cursor:pointer; }
 .preview-settings { display:flex; gap:12px; align-items:center; justify-content:center; margin-bottom:16px; }
 .preview-settings select { min-height:44px; font:inherit; color:inherit; background:white; border:1px solid #8495ae; border-radius:6px; padding:0 10px; }
+.preview-settings[hidden], .technique[hidden] { display:none; }
+.preview-settings { flex-wrap:wrap; padding:0 12px; }
+.preview-settings select { max-width:100%; }
+.trial-nav { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin:16px 12px 24px; }
+.trial-nav a { color:#245bad; padding:8px 0; }
+.technique { padding:0 16px; }

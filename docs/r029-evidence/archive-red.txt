@@ -1,0 +1,5 @@
+--- FAIL: TestCatalogAndFreshAssets (0.00s)
+    api_contract_test.go:202: archived material signed as a challenge count
+FAIL
+FAIL	epocha.foundation	0.007s
+FAIL

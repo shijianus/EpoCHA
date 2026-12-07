@@ -27,6 +27,13 @@ func (e *engine) syncSites(sites []siteConfig) error {
 	}
 	seen := map[string]bool{}
 	for _, site := range sites {
+		modeSeen := map[string]bool{}
+		for _, mode := range site.VisualModes {
+			if !e.visualModes[mode] || modeSeen[mode] {
+				return errRejected
+			}
+			modeSeen[mode] = true
+		}
 		d, err := base64.RawURLEncoding.DecodeString(site.Digest)
 		if err != nil || len(d) != 32 || len(site.ID) < 1 || len(site.ID) > 80 || seen[site.ID] || len(site.Origins) == 0 || len(site.Origins) > 20 {
 			return errRejected
@@ -101,6 +108,11 @@ func (e *engine) syncSites(sites []siteConfig) error {
 		o, _ := json.Marshal(site.Origins)
 		types, _ := json.Marshal(site.Types)
 		levels, _ := json.Marshal(site.Levels)
+		visualModes, _ := json.Marshal(site.VisualModes)
+		oldVisual, visualErr := visualPolicyValue(tx, site.ID)
+		if visualErr != nil {
+			return visualErr
+		}
 		var oldD []byte
 		var oldO string
 		var oldA, enabled int
@@ -118,7 +130,7 @@ func (e *engine) syncSites(sites []siteConfig) error {
 		if site.Accessible {
 			wantA = 1
 		}
-		if exists && (subtle.ConstantTimeCompare(oldD, d) != 1 || oldO != string(o) || oldA != wantA || enabled == 0 || oldT != string(types) || oldL != string(levels)) {
+		if exists && (subtle.ConstantTimeCompare(oldD, d) != 1 || oldO != string(o) || oldA != wantA || enabled == 0 || oldT != string(types) || oldL != string(levels) || oldVisual != string(visualModes)) {
 			if err = invalidate(site.ID); err != nil {
 				return err
 			}
@@ -127,6 +139,9 @@ func (e *engine) syncSites(sites []siteConfig) error {
 			return err
 		}
 		if _, err = tx.Exec(`INSERT INTO policies(site,types,levels) VALUES(?,?,?) ON CONFLICT(site) DO UPDATE SET types=excluded.types,levels=excluded.levels`, site.ID, string(types), string(levels)); err != nil {
+			return err
+		}
+		if _, err = tx.Exec(`INSERT INTO visual_policies(site,modes) VALUES(?,?) ON CONFLICT(site) DO UPDATE SET modes=excluded.modes`, site.ID, string(visualModes)); err != nil {
 			return err
 		}
 	}

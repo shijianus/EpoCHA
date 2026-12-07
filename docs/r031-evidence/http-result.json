@@ -1,0 +1,304 @@
+{
+  "status": "PASS",
+  "platform": "linux",
+  "base": "https://8512-agrddwzirdph7xgmckzvdett74.instabox.tech",
+  "records": [
+    {
+      "path": "/",
+      "status": 200,
+      "bytes": 2743,
+      "sha256": "83c6a2fc405433d60e631791241bc0047e78a63a440d288ba82e0b6fe936170a"
+    },
+    {
+      "path": "/library",
+      "status": 200,
+      "bytes": 2743,
+      "sha256": "83c6a2fc405433d60e631791241bc0047e78a63a440d288ba82e0b6fe936170a"
+    },
+    {
+      "path": "/play",
+      "status": 200,
+      "bytes": 805,
+      "sha256": "53f692ff696c8fdb162abd3c219745c5a04b2d1cbcdab6d941f103a19e7348e2"
+    },
+    {
+      "path": "/play/hold",
+      "status": 200,
+      "bytes": 556,
+      "sha256": "5e1e54683b0f161adaca41bd6610bd53c5569fb43937f9368062108769cbc9b6"
+    },
+    {
+      "path": "/play/text-recognition",
+      "status": 200,
+      "bytes": 2506,
+      "sha256": "afce9cc691ed8b1890f88122e2b672aef3026b743cf186e917962a27cc61d6c1"
+    },
+    {
+      "path": "/materials",
+      "status": 200,
+      "bytes": 3874,
+      "sha256": "72b704c425835337aa2fe4d7bf0b71c9132df941aa6843623e14f85a2048ee44"
+    },
+    {
+      "path": "/brand",
+      "status": 200,
+      "bytes": 2463,
+      "sha256": "e37e9b1b6d4cbddba0e01eb941385dff32fc1248388a9f0b7dfe07b6ab7d1143"
+    },
+    {
+      "path": "/research",
+      "status": 200,
+      "bytes": 2595,
+      "sha256": "a4d5427a4c3f96c88865d9790d8eb9f4f4a488295530256d0e6b980adf88eac5"
+    },
+    {
+      "path": "/research/blind",
+      "status": 200,
+      "bytes": 1766,
+      "sha256": "412953ff1b9c16c522abf9ca3987b7d2679178548fc766ef542747c929b38e05"
+    }
+  ],
+  "matrix": [
+    {
+      "level": "classic",
+      "mode": "r027",
+      "bytes": 42075,
+      "version": "r027"
+    },
+    {
+      "level": "easy",
+      "mode": "r027",
+      "bytes": 41527,
+      "version": "r027"
+    },
+    {
+      "level": "standard",
+      "mode": "r027",
+      "bytes": 42502,
+      "version": "r027"
+    },
+    {
+      "level": "enhanced",
+      "mode": "r027",
+      "bytes": 45781,
+      "version": "r027"
+    },
+    {
+      "level": "hell",
+      "mode": "r027",
+      "bytes": 29985,
+      "version": "r027"
+    },
+    {
+      "level": "hell",
+      "mode": "negative",
+      "bytes": 6019,
+      "version": "r028-r029"
+    },
+    {
+      "level": "hell",
+      "mode": "deconstructed",
+      "bytes": 4027,
+      "version": "r028-r029"
+    },
+    {
+      "level": "hell",
+      "mode": "contour",
+      "bytes": 8739,
+      "version": "r028-r029"
+    },
+    {
+      "level": "hell",
+      "mode": "fragmented",
+      "bytes": 3974,
+      "version": "r028-r029"
+    },
+    {
+      "level": "hell",
+      "mode": "gestalt",
+      "bytes": 2632,
+      "version": "r028-r029"
+    },
+    {
+      "level": "hell",
+      "mode": "texture",
+      "bytes": 4659,
+      "version": "r028-r029"
+    },
+    {
+      "level": "hell",
+      "mode": "adaptive",
+      "bytes": 18121,
+      "version": "r030.2"
+    },
+    {
+      "level": "hell",
+      "mode": "adaptive-negative",
+      "bytes": 2130,
+      "version": "r030.2"
+    }
+  ],
+  "rejected": [
+    {
+      "level": "classic",
+      "mode": "negative",
+      "status": 400
+    },
+    {
+      "level": "classic",
+      "mode": "deconstructed",
+      "status": 400
+    },
+    {
+      "level": "classic",
+      "mode": "contour",
+      "status": 400
+    },
+    {
+      "level": "classic",
+      "mode": "fragmented",
+      "status": 400
+    },
+    {
+      "level": "classic",
+      "mode": "gestalt",
+      "status": 400
+    },
+    {
+      "level": "classic",
+      "mode": "texture",
+      "status": 400
+    },
+    {
+      "level": "classic",
+      "mode": "adaptive",
+      "status": 400
+    },
+    {
+      "level": "classic",
+      "mode": "adaptive-negative",
+      "status": 400
+    },
+    {
+      "level": "easy",
+      "mode": "negative",
+      "status": 400
+    },
+    {
+      "level": "easy",
+      "mode": "deconstructed",
+      "status": 400
+    },
+    {
+      "level": "easy",
+      "mode": "contour",
+      "status": 400
+    },
+    {
+      "level": "easy",
+      "mode": "fragmented",
+      "status": 400
+    },
+    {
+      "level": "easy",
+      "mode": "gestalt",
+      "status": 400
+    },
+    {
+      "level": "easy",
+      "mode": "texture",
+      "status": 400
+    },
+    {
+      "level": "easy",
+      "mode": "adaptive",
+      "status": 400
+    },
+    {
+      "level": "easy",
+      "mode": "adaptive-negative",
+      "status": 400
+    },
+    {
+      "level": "standard",
+      "mode": "negative",
+      "status": 400
+    },
+    {
+      "level": "standard",
+      "mode": "deconstructed",
+      "status": 400
+    },
+    {
+      "level": "standard",
+      "mode": "contour",
+      "status": 400
+    },
+    {
+      "level": "standard",
+      "mode": "fragmented",
+      "status": 400
+    },
+    {
+      "level": "standard",
+      "mode": "gestalt",
+      "status": 400
+    },
+    {
+      "level": "standard",
+      "mode": "texture",
+      "status": 400
+    },
+    {
+      "level": "standard",
+      "mode": "adaptive",
+      "status": 400
+    },
+    {
+      "level": "standard",
+      "mode": "adaptive-negative",
+      "status": 400
+    },
+    {
+      "level": "enhanced",
+      "mode": "negative",
+      "status": 400
+    },
+    {
+      "level": "enhanced",
+      "mode": "deconstructed",
+      "status": 400
+    },
+    {
+      "level": "enhanced",
+      "mode": "contour",
+      "status": 400
+    },
+    {
+      "level": "enhanced",
+      "mode": "fragmented",
+      "status": 400
+    },
+    {
+      "level": "enhanced",
+      "mode": "gestalt",
+      "status": 400
+    },
+    {
+      "level": "enhanced",
+      "mode": "texture",
+      "status": 400
+    },
+    {
+      "level": "enhanced",
+      "mode": "adaptive",
+      "status": 400
+    },
+    {
+      "level": "enhanced",
+      "mode": "adaptive-negative",
+      "status": 400
+    }
+  ],
+  "replacementPreserved": true
+}

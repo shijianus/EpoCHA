@@ -1,12 +1,18 @@
 # EpoCHA · Foundation 01
 
+R031（2026-12-08）：二维扰字先选难度，仅地狱档显示视觉模式，其余四档保持原版。
+[当前 Linux 试玩](https://8512-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition) ·
+[地狱档](https://8512-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition?level=hell) ·
+[API 分类与接入](docs/API-INTEGRATION.md) · [交付与验收](docs/R031-DELIVERY.md)。
+分支 `codex/r031-hell-visual`；R030 成果完整保留在父提交 `2b802d3`。以下是历史记录。
+
 R029 产品接续分支为 `codex/r029-interactive-integration`，从 R028 `080a83d` 继续。
 原有三题与素材保留，第三题增加受双重允许列表控制的六个实时静态候选；原 R027 动画为默认。
 实现、Linux 命令、交付证据与分支/服务接续关系见 [R029 集成记录](docs/R029-INTEGRATION.md)。
 
 **宪法（2026-12-07）：严格禁止任何Windows测试、禁止任何Windows部署展示。** 构建、检查、浏览器及公测全部在指定 Linux 主机执行，Windows 仅用于编辑、Git、传输与 SSH；见本目录 AGENTS.md。
 
-[当前 Linux 公测 · 地狱档](https://8508-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition?level=hell)。
+[R027 历史 Linux 公测 · 地狱档](https://8508-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition?level=hell)。
 
 2.2 技术说明、参数、样本与评测边界见 [Fog Letters 2.2](docs/FOG-LETTERS-2.2.md)。
 

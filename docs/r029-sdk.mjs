@@ -27,9 +27,10 @@ try{
  const verify=async secret=>(await fetch(api+'/siteverify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret,response})})).json();
  assert.equal((await verify('wrong-secret')).success,false);assert.equal((await verify('test-secret')).success,true);assert.equal((await verify('test-secret')).success,false);
  await evaluate('widget.reset()');assert.equal(await evaluate('widget.getResponse()'),'');
+ assert.ok(await evaluate(`(()=>{const before=document.querySelectorAll('.epocha-embed').length;for(const level of ['classic','easy','standard','enhanced'])for(const method of ['mountTextRecognition','mountLetters','mountVeiledLetters']){let rejected=false;try{EpoCHA[method]('#slot',{siteKey:'test',level,renderMode:'negative'})}catch(e){rejected=e instanceof TypeError}if(!rejected)return false}return document.querySelectorAll('.epocha-embed').length===before})()`),'invalid candidate/level rejected without DOM');
  for(const kind of ['hold','text-recognition']){
   const start=statuses.length;
-  await evaluate(`widget.destroy();window.widget=EpoCHA.mount${kind==='hold'?'Hold':'TextRecognition'}('#slot',{siteKey:'test',level:'${kind==='hold'?'easy':'classic'}',${kind==='hold'?'':"renderMode:'negative'"}});widget.open()`);
+  await evaluate(`widget.destroy();window.widget=EpoCHA.mount${kind==='hold'?'Hold':'TextRecognition'}('#slot',{siteKey:'test',level:'${kind==='hold'?'easy':'hell'}',${kind==='hold'?'':"renderMode:'negative'"}});widget.open()`);
   await until('real cross-origin challenge',()=>statuses.length>start);
   assert.equal(statuses.at(-1),200);
   await until('prepared dialog',()=>evaluate('!!document.querySelector("dialog[open]")'));

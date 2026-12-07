@@ -1,0 +1,9 @@
+=== RUN   TestR031RejectCandidatesOutsideHellBeforeSideEffects
+    visual_classification_test.go:37: invalid render combination reached generation
+--- FAIL: TestR031RejectCandidatesOutsideHellBeforeSideEffects (0.08s)
+=== RUN   TestR031CatalogClassifiesModesByLevel
+    visual_classification_test.go:70: missing classified profiles
+--- FAIL: TestR031CatalogClassifiesModesByLevel (0.00s)
+FAIL
+FAIL	epocha.foundation	0.084s
+FAIL

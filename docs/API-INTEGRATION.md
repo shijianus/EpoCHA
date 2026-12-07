@@ -1,5 +1,44 @@
 # API 接入
 
+## R031 当前分类：难度 → 地狱档视觉模式
+
+二维扰字使用 `type:"text-recognition"`，`mode:"visual"` 表示答题通道，所有难度均保留。
+`level` 选择难度，只有 `hell` 才能另外选择实验 `render_mode`；它不是新的题型或风险等级。
+
+| level | 界面名称 | render_mode |
+|---|---|---|
+| classic | 原版容易 | 省略或 r027（原版） |
+| easy | 普通 | 省略或 r027（原版） |
+| standard | 增强 | 省略或 r027（原版） |
+| enhanced | 高难度 | 省略或 r027（原版） |
+| hell | 地狱 | 默认 r027；可显式选择获授权候选 |
+
+`GET /api/catalog` 的 `text_profiles` 是 UI 的分类来源。每项有 `id/name/default_render_mode/render_modes`；
+模式含 `id/name/presentation/assurance/group/levels`，`group` 为 `baseline/candidate/historical`。
+先按档位取 `render_modes`，无需把五档与所有候选做笛卡尔积。旧 `text_levels/text_render_modes` 保留，
+后者增加 `levels`，候选的范围固定为 `["hell"]`。目录描述演示站点，自己的站点仍需独立授权。
+
+普通挑战不必传视觉模式：
+
+```json
+{"site_key":"my-app","origin":"https://app.example","type":"text-recognition","mode":"visual","level":"standard"}
+```
+
+地狱档候选示例（全局和站点均须启用该模式）：
+
+```json
+{"site_key":"my-app","origin":"https://app.example","type":"text-recognition","mode":"visual","level":"hell","render_mode":"adaptive-negative"}
+```
+
+SDK 对应 `EpoCHA.mountTextRecognition(container, {siteKey, level:"standard"})`；地狱档另传
+`level:"hell", renderMode:"adaptive-negative"`。旧 SDK 方法/类型别名遵循同一规则。
+非地狱档指定候选：SDK 同步抛 `TypeError`、不创建组件；直接 API 返回 HTTP 400
+`{"error":"request-rejected"}`，不生成、不扣渲染预算、不消费 `replace_challenge`。
+切换难度后重新挂载组件并清空已有凭证；页面自动清理 URL 的残留模式。旧已签发短期挑战沿原规则到期。
+
+五档与候选 ID 保留。原版渲染和新候选像素算法本轮均未修改；既有 OCR 数字仅属于原测量集，
+本轮不据此宣称通用抗识别提升。以下 R019–R030 章节保留历史背景，跨五档候选用法由本节取代。
+
 ## R029 · 第三题内部视觉模式
 
 `/api/challenge` 的可选 `render_mode` 缺省为 `r027`，原 SDK 调用保持十二帧动画。

@@ -44,7 +44,11 @@ func TestR029LiveMatrixAndPrivateBoundary(t *testing.T) {
 		return g, err
 	}
 	for _, mode := range modes {
-		for _, level := range candidateLevels {
+		levels := []string{"hell"}
+		if mode == "r027" {
+			levels = candidateLevels
+		}
+		for _, level := range levels {
 			t.Run(mode+"/"+level, func(t *testing.T) {
 				q, err := e.issueVisualReplacing(ctx, "test", origin, level, "text-recognition", "visual", "", mode)
 				if err != nil {
@@ -113,7 +117,7 @@ func TestR029PolicyFailClosedAndReplacement(t *testing.T) {
 	ctx := context.Background()
 	const origin = "https://test.example"
 	issue := func(mode, replace string) (challengeDTO, error) {
-		return e.issueVisualReplacing(ctx, "test", origin, "classic", "text-recognition", "visual", replace, mode)
+		return e.issueVisualReplacing(ctx, "test", origin, "hell", "text-recognition", "visual", replace, mode)
 	}
 	if _, err := issue("negative", ""); err == nil {
 		t.Fatal("global default enabled experiments")
@@ -184,7 +188,7 @@ func TestR029HTTPFailureAndStrictGrading(t *testing.T) {
 	issue := func() challengeDTO {
 		t.Helper()
 		w := httptest.NewRecorder()
-		r := httptest.NewRequest("POST", "/api/challenge", strings.NewReader(`{"site_key":"test","origin":"https://test.example","type":"text-recognition","mode":"visual","level":"classic","render_mode":"negative"}`))
+		r := httptest.NewRequest("POST", "/api/challenge", strings.NewReader(`{"site_key":"test","origin":"https://test.example","type":"text-recognition","mode":"visual","level":"hell","render_mode":"negative"}`))
 		r.Header.Set("Origin", "https://test.example")
 		h.ServeHTTP(w, r)
 		var q challengeDTO
@@ -218,7 +222,7 @@ func TestR029HTTPFailureAndStrictGrading(t *testing.T) {
 	q := issue()
 	correct := answer
 	e.generateQuestion = func(string, string, string) (generated, error) { return generated{}, errRejected }
-	body, _ := json.Marshal(map[string]string{"site_key": "test", "origin": "https://test.example", "type": "text-recognition", "mode": "visual", "level": "classic", "render_mode": "negative", "replace_challenge": q.Token})
+	body, _ := json.Marshal(map[string]string{"site_key": "test", "origin": "https://test.example", "type": "text-recognition", "mode": "visual", "level": "hell", "render_mode": "negative", "replace_challenge": q.Token})
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest("POST", "/api/challenge", bytes.NewReader(body))
 	r.Header.Set("Origin", "https://test.example")
@@ -242,7 +246,7 @@ func TestR029CandidateConcurrencyAndPolicyRevocation(t *testing.T) {
 		answer = g.answer
 		return g, err
 	}
-	q, err := e.issueVisualReplacing(ctx, "test", origin, "classic", "text-recognition", "visual", "", "texture")
+	q, err := e.issueVisualReplacing(ctx, "test", origin, "hell", "text-recognition", "visual", "", "texture")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -290,7 +294,11 @@ func TestR029RuntimeBatch(t *testing.T) {
 	for _, mode := range append([]string{"r027"}, candidateModes...) {
 		durations := []int64{}
 		maximum := 0
-		for _, level := range candidateLevels {
+		levels := []string{"hell"}
+		if mode == "r027" {
+			levels = candidateLevels
+		}
+		for _, level := range levels {
 			for range 5 {
 				start := time.Now()
 				g, err := generateVisualQuestion("text-recognition", level, mode)

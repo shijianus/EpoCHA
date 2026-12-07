@@ -1,0 +1,999 @@
+{
+  "status": "PASS",
+  "platform": "linux",
+  "base": "https://8512-agrddwzirdph7xgmckzvdett74.instabox.tech",
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/154.0.8037.57",
+    "revision": "@73c14f6228d7cd537c855007e8f88678969cc0eb",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/154.0.0.0 Safari/537.36",
+    "jsVersion": "15.4.80.11"
+  },
+  "matrix": [
+    {
+      "mode": "r027",
+      "level": "classic",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "r027",
+      "level": "easy",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "r027",
+      "level": "standard",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "r027",
+      "level": "enhanced",
+      "viewport": [
+        667,
+        320
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "r027",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "adaptive",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "adaptive-negative",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "negative",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "deconstructed",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "contour",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "fragmented",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "gestalt",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    },
+    {
+      "mode": "texture",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "wrong rejected"
+    }
+  ],
+  "display": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 800,
+      "dpr": 1,
+      "scale": 1,
+      "reduced": false,
+      "modal": true,
+      "keyboardCancel": true,
+      "finalOpacity": 1
+    },
+    {
+      "name": "narrow",
+      "width": 320,
+      "height": 568,
+      "dpr": 1,
+      "scale": 1,
+      "reduced": false,
+      "modal": true,
+      "keyboardCancel": true,
+      "finalOpacity": 1
+    },
+    {
+      "name": "landscape",
+      "width": 667,
+      "height": 320,
+      "dpr": 1,
+      "scale": 1,
+      "reduced": false,
+      "modal": true,
+      "keyboardCancel": true,
+      "finalOpacity": 1
+    },
+    {
+      "name": "high-dpr",
+      "width": 375,
+      "height": 667,
+      "dpr": 3,
+      "scale": 1,
+      "reduced": false,
+      "modal": true,
+      "keyboardCancel": true,
+      "finalOpacity": 1
+    },
+    {
+      "name": "zoom",
+      "width": 375,
+      "height": 667,
+      "dpr": 1,
+      "scale": 1.25,
+      "reduced": false,
+      "modal": true,
+      "keyboardCancel": true,
+      "finalOpacity": 1
+    },
+    {
+      "name": "reduced",
+      "width": 375,
+      "height": 667,
+      "dpr": 1,
+      "scale": 1,
+      "reduced": true,
+      "modal": true,
+      "keyboardCancel": true,
+      "finalOpacity": 1
+    }
+  ],
+  "stability": [
+    {
+      "opacity": null,
+      "animations": [],
+      "ready": "complete"
+    },
+    {
+      "opacity": null,
+      "animations": [],
+      "ready": "complete"
+    },
+    {
+      "opacity": null,
+      "animations": [],
+      "ready": "complete"
+    },
+    {
+      "opacity": null,
+      "animations": [],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [],
+      "ready": "complete"
+    },
+    {
+      "opacity": null,
+      "animations": [],
+      "ready": "complete"
+    },
+    {
+      "opacity": null,
+      "animations": [],
+      "ready": "complete"
+    },
+    {
+      "opacity": null,
+      "animations": [],
+      "ready": "complete"
+    }
+  ],
+  "transitions": [
+    [
+      {
+        "time": 3644.2000000178814,
+        "opacity": 0,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 3645.800000011921,
+        "opacity": 0,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 3662.4000000059605,
+        "opacity": 0.17767,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 3679.2000000178814,
+        "opacity": 0.339195,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 3695.9000000059605,
+        "opacity": 0.488162,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 3712.4000000059605,
+        "opacity": 0.623068,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 3729.100000023842,
+        "opacity": 0.741853,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 3745.800000011921,
+        "opacity": 0.843715,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 3762.5,
+        "opacity": 0.924547,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 3779.2000000178814,
+        "opacity": 0.97907,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 3795.800000011921,
+        "opacity": 1,
+        "animations": [
+          {
+            "state": "finished",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 3812.5,
+        "opacity": 1,
+        "animations": [
+          {
+            "state": "finished",
+            "duration": 150
+          }
+        ]
+      }
+    ]
+  ],
+  "entry": true,
+  "hold": true,
+  "materials": true,
+  "aliases": true,
+  "motion": true,
+  "wrongAnswer": true,
+  "networkStatuses": [
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/material",
+      200
+    ],
+    [
+      "/api/material",
+      200
+    ],
+    [
+      "/api/material",
+      200
+    ],
+    [
+      "/api/material",
+      200
+    ],
+    [
+      "/api/material",
+      200
+    ],
+    [
+      "/api/material",
+      200
+    ],
+    [
+      "/api/material",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ]
+  ],
+  "privateFixture": false,
+  "humanTrials": "NOT_RUN",
+  "realMobile": "NOT_RUN"
+}

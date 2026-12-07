@@ -12,19 +12,17 @@
     const mount = mounts[document.body.dataset.question] || EpoCHA.mountHold;
     const preview = document.getElementById("preview-mode");
     const visual = document.getElementById("render-mode");
-    const modes = catalog.text_render_modes;
-    if (visual && Array.isArray(modes)) {
-      visual.replaceChildren(...modes.map(mode => {
+    const profiles = catalog.text_profiles;
+    const query = new URLSearchParams(location.search);
+    if (visual) {
+      if (!Array.isArray(profiles) || profiles.length !== 5) throw Error();
+      preview.replaceChildren(...profiles.map(profile => {
         const option = document.createElement("option");
-        option.value = mode.id; option.textContent = mode.name; return option;
+        option.value = profile.id; option.textContent = profile.name; return option;
       }));
-      const requestedMode = new URLSearchParams(location.search).get("render_mode");
-      if (modes.some(mode => mode.id === requestedMode)) visual.value = requestedMode;
-      else if (modes.some(mode => mode.id === "adaptive")) visual.value = "adaptive";
-      document.getElementById("visual-settings").hidden = modes.length < 2;
-      visual.disabled = false;
+      preview.value = "standard";
     }
-    const requestedLevel = new URLSearchParams(location.search).get("level");
+    const requestedLevel = query.get("level");
     if (preview && Array.from(preview.options).some(option => option.value === requestedLevel)) preview.value = requestedLevel;
     const options = {
       siteKey: catalog.demo_site,
@@ -37,22 +35,47 @@
       onSuccess() { slot.dataset.verification = "accepted"; },
       onError(code) { if (code === "confirmation-failed") slot.dataset.verification = "failed"; }
     };
-    let widget;
+    let widget, currentLevel;
     function show() {
       widget?.destroy();
       delete slot.dataset.verification;
       status.textContent = "";
+      let renderMode;
       if (visual) {
-        const mode = modes.find(mode => mode.id === visual.value);
+        const profile = profiles.find(profile => profile.id === preview.value);
+        const previousMode = currentLevel === preview.value ? visual.value : currentLevel === undefined ? query.get("render_mode") : null;
+        renderMode = profile.render_modes.some(mode => mode.id === previousMode) ? previousMode : profile.default_render_mode;
+        const groups = {baseline:"原版", candidate:"当前实验候选", historical:"历史对照"};
+        visual.replaceChildren(...Object.entries(groups).flatMap(([group, label]) => {
+          const modes = profile.render_modes.filter(mode => mode.group === group);
+          if (!modes.length) return [];
+          const optgroup = document.createElement("optgroup");
+          optgroup.label = label;
+          for (const mode of modes) {
+            const option = document.createElement("option");
+            option.value = mode.id; option.textContent = mode.name; optgroup.append(option);
+          }
+          return [optgroup];
+        }));
+        visual.value = renderMode;
+        const showVisual = preview.value === "hell" && profile.render_modes.length > 1;
+        document.getElementById("visual-settings").hidden = !showVisual;
+        visual.disabled = !showVisual;
+        document.getElementById("profile-note").textContent = preview.value === "hell"
+          ? "地狱档可选择视觉模式；各候选的识别效果需独立评估。"
+          : "当前使用原版题面；地狱难度可另选实验视觉模式。";
+        const mode = profile.render_modes.find(mode => mode.id === renderMode);
         const note = document.getElementById("visual-note");
-        note.hidden = false;
-        note.textContent = `${mode?.presentation === "animated" ? "动态题面，可暂停阅读。" : "静态实验题面。"} 真人可读性与通用抗识别效果尚未验收。`;
+        note.hidden = !showVisual;
+        note.textContent = `${mode.presentation === "animated" ? "动态题面，可暂停阅读。" : "静态实验题面。"} OCR 测量见「样本与评估」；实验结果不代表通用安全性。`;
         const url = new URL(location.href);
-        url.searchParams.set("render_mode", visual.value);
+        if (showVisual) url.searchParams.set("render_mode", renderMode);
+        else url.searchParams.delete("render_mode");
         url.searchParams.set("level", preview.value);
         history.replaceState(null, "", url);
+        currentLevel = preview.value;
       }
-      widget = mount(slot, {...options, level:preview?.value || "easy", ...(visual ? {renderMode:visual.value} : {})});
+      widget = mount(slot, {...options, level:preview?.value || "easy", ...(visual && preview.value === "hell" ? {renderMode} : {})});
     }
     show();
     if (preview) {

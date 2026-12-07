@@ -1,5 +1,8 @@
 # EpoCHA — 从零开始的基础验证框
 
+> R031 · 2026-12-08。二维扰字的视觉模式只属于地狱档，其它四档保留原版。页面按 API `text_profiles`
+> 先选难度，再展示地狱档候选；接口与 SDK 拒绝跨档候选。见 DECISIONS R031。
+
 > R029 · 实时视觉候选作为第三题内部模式集成，双重允许列表、单帧协议与验收边界见 [R029-INTEGRATION](R029-INTEGRATION.md)。
 
 > R028 · 2026-12-07。独立视觉实验分支，六种结构明确不同的字形体系；五档每体系各 24 题，R027 配对基准、Linux 浏览器尺寸证据、质量守卫与独立离线评测。生产代码及 R027 部署保持原样。见 DECISIONS R028 与 experiments/visual-language/README.md。

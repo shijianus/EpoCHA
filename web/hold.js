@@ -198,7 +198,13 @@
 
   const api = window.EpoCHA || (window.EpoCHA = {});
   api.mountHold = (container, options = {}) => mountQuestion(container, options, "/hold-frame");
-  api.mountTextRecognition = (container, options = {}) => mountQuestion(container, options, "/text-recognition-frame");
+  api.mountTextRecognition = (container, options = {}) => {
+    const level = options.level || "easy";
+    if (options.renderMode && options.renderMode !== "r027" && level !== "hell") {
+      throw new TypeError("EpoCHA renderMode is only available at level hell");
+    }
+    return mountQuestion(container, options, "/text-recognition-frame");
+  };
   api.mountLetters = api.mountVeiledLetters = api.mountTextRecognition;
   const mount = api.mount;
   if (mount) api.mount = (container, options = {}) => {

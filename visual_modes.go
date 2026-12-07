@@ -14,10 +14,39 @@ import (
 )
 
 type textRenderMode struct {
-	ID           string `json:"id"`
-	Name         string `json:"name"`
-	Presentation string `json:"presentation"`
-	Assurance    string `json:"assurance"`
+	ID           string   `json:"id"`
+	Name         string   `json:"name"`
+	Presentation string   `json:"presentation"`
+	Assurance    string   `json:"assurance"`
+	Group        string   `json:"group"`
+	Levels       []string `json:"levels"`
+}
+
+type textProfile struct {
+	ID                string           `json:"id"`
+	Name              string           `json:"name"`
+	DefaultRenderMode string           `json:"default_render_mode"`
+	RenderModes       []textRenderMode `json:"render_modes"`
+}
+
+func validRenderSelection(kind, level, mode string) bool {
+	return mode == "" || mode == "r027" || canonicalQuestionType(kind) == textRecognitionType.ID && level == "hell"
+}
+
+func (e *engine) textProfiles(ctx context.Context, site string) []textProfile {
+	modes := e.textRenderModes(ctx, site)
+	names := []string{"原版容易", "普通", "增强", "高难度", "地狱"}
+	profiles := make([]textProfile, 0, len(candidateLevels))
+	for i, level := range candidateLevels {
+		profile := textProfile{ID: level, Name: names[i], DefaultRenderMode: "r027", RenderModes: []textRenderMode{}}
+		for _, mode := range modes {
+			if slices.Contains(mode.Levels, level) {
+				profile.RenderModes = append(profile.RenderModes, mode)
+			}
+		}
+		profiles = append(profiles, profile)
+	}
+	return profiles
 }
 
 func (e *engine) configureVisualModes(modes []string) error {
@@ -51,16 +80,16 @@ func (e *engine) visualModeAllowed(ctx context.Context, site, mode string) error
 }
 
 func (e *engine) textRenderModes(ctx context.Context, site string) []textRenderMode {
-	modes := []textRenderMode{{"r027", "R027 Baseline · 动画", "animated", "experimental-visual"}}
+	modes := []textRenderMode{{"r027", "原版 · 动画", "animated", "experimental-visual", "baseline", append([]string{}, candidateLevels...)}}
 	names := []string{"Negative Space · 正负空间", "Deconstructed · 解构字形", "Contour · 轮廓字形", "Fragmented · 分段字形", "Gestalt · 视觉补全", "Texture · 纹理字形"}
 	for i, mode := range candidateModes {
 		if e.visualModeAllowed(ctx, site, mode) == nil {
-			modes = append(modes, textRenderMode{mode, names[i] + " · 静态实验", "static", "experimental-visual"})
+			modes = append(modes, textRenderMode{mode, names[i] + " · 静态实验", "static", "experimental-visual", "historical", []string{"hell"}})
 		}
 	}
 	for i, mode := range adaptiveModes {
 		if e.visualModeAllowed(ctx, site, mode) == nil {
-			modes = append(modes, textRenderMode{mode, []string{"R030 · 冷蓝流形 · 动画", "R030 · 曲面正负空间 · 静态"}[i], visualPresentation(mode), "experimental-visual"})
+			modes = append(modes, textRenderMode{mode, []string{"冷蓝流形 · 动画", "曲面正负空间 · 静态"}[i], visualPresentation(mode), "experimental-visual", "candidate", []string{"hell"}})
 		}
 	}
 	return modes
@@ -70,6 +99,9 @@ func generateVisualQuestion(kind, level, mode string) (generated, error) {
 	return generateVisualQuestionContext(context.Background(), kind, level, mode)
 }
 func generateVisualQuestionContext(ctx context.Context, kind, level, mode string) (generated, error) {
+	if !validRenderSelection(kind, level, mode) {
+		return generated{}, errRejected
+	}
 	if slices.Contains(adaptiveModes, mode) {
 		if canonicalQuestionType(kind) != textRecognitionType.ID {
 			return generated{}, errRejected

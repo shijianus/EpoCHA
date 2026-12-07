@@ -1,5 +1,11 @@
 # EpoCHA 开发接续
 
+2026-12-08 R031 接续：用户已纠正分类，视觉候选只可在 `hell` 选择，前四档固定原版。
+以 DECISIONS R031 和 API-INTEGRATION 的 R031 章节为准，不能照历史 R030 五档候选矩阵重新开放。
+本轮在现有 R030 工作区接续，上一轮已暂存成果保存为 `2b802d3`，新分支 `codex/r031-hell-visual`。
+保留全部原部署，独立 Linux 根为
+`/data/home/epocha-r031-20261208`、端口8512。本轮日志及交付见 R031-DELIVERY.md。
+
 2026-12-07，R030。先读本文件、AGENTS.md、DECISIONS R030 与 R030-DELIVERY.md。历史 R029 收据完整保留。
 
 ## 源码关系

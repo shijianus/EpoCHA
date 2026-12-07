@@ -210,7 +210,7 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	if renderMode == "" {
 		renderMode = "r027"
 	}
-	if kind != textRecognitionType.ID && renderMode != "r027" {
+	if !validRenderSelection(kind, level, renderMode) {
 		return q, errRejected
 	}
 	if !validOrigin(origin) || len(site) > 80 {

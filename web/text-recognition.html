@@ -14,15 +14,11 @@
   <main>
     <nav class="trial-nav" aria-label="试玩导航"><a href="/">EpoCHA 题库</a><a href="/materials">素材档案</a><a href="https://8509-agrddwzirdph7xgmckzvdett74.instabox.tech/">视觉实验室</a></nav>
     <section class="research-settings" aria-label="试玩设置">
-    <p class="research-label">R030 · VISUAL STUDY</p>
-    <h1>看清每一个字符。</h1>
-    <p class="research-intro">保留大小写、数字与阅读顺序，体验新的冷蓝视觉候选。</p>
-    <div class="preview-settings" id="visual-settings" hidden>
-      <label for="render-mode">视觉模式</label>
-      <select id="render-mode" disabled><option value="r027">R027 Baseline · 动画</option></select>
-    </div>
+    <p class="research-label">EpoCHA · 第三题</p>
+    <h1>二维扰字</h1>
+    <p class="research-intro">从左到右输入六位字母和数字，区分大小写。</p>
     <div class="preview-settings">
-      <label for="preview-mode">视觉配置</label>
+      <label for="preview-mode">题目难度</label>
       <select id="preview-mode" disabled>
         <option value="classic">原版容易</option>
         <option value="easy">普通</option>
@@ -31,8 +27,12 @@
         <option value="hell">地狱</option>
       </select>
     </div>
-    <p id="profile-note" class="technique">五档尚未经真人难度标定；视觉强度不代表机器识别成本或业务风险等级。</p>
-    <p id="visual-note" class="technique" hidden>实验候选，真人可读性与通用抗识别效果待评估。</p>
+    <div class="preview-settings" id="visual-settings" hidden>
+      <label for="render-mode">视觉模式</label>
+      <select id="render-mode" aria-describedby="visual-note" disabled><option value="r027">原版 · 动画</option></select>
+    </div>
+    <p id="profile-note" class="technique" role="status">当前使用原版题面；地狱难度可另选实验视觉模式。</p>
+    <p id="visual-note" class="technique" hidden>地狱档实验候选，真人可读性与通用抗识别效果待评估。</p>
     </section>
     <div id="hold-widget"></div>
     <p id="result" role="status"></p>

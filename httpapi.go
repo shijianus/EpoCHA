@@ -49,6 +49,7 @@ func newAPIHandler(e *engine, base, demoSite, demoSecret string) http.Handler {
 				"text_levels":       []string{"classic", "easy", "standard", "enhanced", "hell"},
 				"text_alphabet":     fogAlphabet,
 				"text_render_modes": e.textRenderModes(r.Context(), demoSite),
+				"text_profiles":     e.textProfiles(r.Context(), demoSite),
 				"unique_types":      len(archive), "configurations": len(archive) * len(levels),
 				"production_ready": false, "demo_site": demoSite, "base": base,
 			})

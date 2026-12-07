@@ -1,0 +1,2 @@
+PUBLIC_READING_CHECKPOINT=/data/home/epocha-r031-20261208/evidence/browser-public/public-prompt.png
+PASS Linux browser: three original questions, archive, 13 render/level combinations, refresh, real redeem/business verification, motion

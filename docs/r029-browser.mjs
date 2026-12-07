@@ -75,22 +75,32 @@ try {
  await call('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
  await shot('hold-verified.png');
  await nav('/play/text-recognition');await until('text entry',()=>evaluate('!!document.querySelector(".epocha-entry")'));
+ assert.equal(await evaluate('document.querySelector("#preview-mode").value'),'standard');
+ assert.ok(await evaluate('document.querySelector("#visual-settings").hidden&&document.querySelector("#render-mode").disabled'));
+ await shot('standard-original.png');
+ await nav('/play/text-recognition?level=easy&render_mode=adaptive');
+ await until('stale query normalized',()=>evaluate('!!document.querySelector(".epocha-entry")'));
+ assert.ok(await evaluate('document.querySelector("#visual-settings").hidden&&!new URL(location.href).searchParams.has("render_mode")'));
+ await evaluate(`document.querySelector('#preview-mode').value='hell';document.querySelector('#preview-mode').dispatchEvent(new Event('change'))`);
+ assert.equal(await evaluate('document.querySelector("#render-mode").value'),'r027');
+ assert.equal(await evaluate('document.querySelector("#visual-settings").hidden'),false);
  const renderModes=await evaluate('Array.from(document.querySelector("#render-mode").options,o=>o.value)');
  assert.ok(renderModes.length>=7);
  assert.equal(await evaluate('document.querySelector("#preview-mode").options.length'),5);
  assert.ok(await evaluate('EpoCHA.mountLetters===EpoCHA.mountTextRecognition&&EpoCHA.mountVeiledLetters===EpoCHA.mountTextRecognition'));
  const matrix=[],seen=new Set();
  for(const mode of renderModes){
-  for(const level of ['classic','easy','standard','enhanced','hell']){
+  for(const level of mode==='r027'?['classic','easy','standard','enhanced','hell']:['hell']){
    const width=level==='enhanced'?667:375,height=level==='enhanced'?320:667;
    await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
-   await evaluate(`(()=>{const m=document.querySelector('#render-mode'),l=document.querySelector('#preview-mode');m.value=${JSON.stringify(mode)};l.value=${JSON.stringify(level)};m.dispatchEvent(new Event('change'));document.querySelector('.epocha-entry').click()})()`);
+   await evaluate(`(()=>{const m=document.querySelector('#render-mode'),l=document.querySelector('#preview-mode');l.value=${JSON.stringify(level)};l.dispatchEvent(new Event('change'));m.value=${JSON.stringify(mode)};m.dispatchEvent(new Event('change'));document.querySelector('.epocha-entry').click()})()`);
+   assert.equal(await evaluate('document.querySelector("#visual-settings").hidden'),level!=='hell');
    await until('ready '+mode+'/'+level,()=>exists('#sample[data-ready]'));
    const before=await pixels();assert.ok(!seen.has(before),'repeated generated canvas');seen.add(before);
    assert.equal(await evaluate(lookup('#motion')+'.disabled'),!['r027','adaptive'].includes(mode));
    assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth'));
    assert.ok(await evaluate(`(()=>{const d=document.querySelector('iframe').contentDocument;return d.documentElement.scrollWidth<=d.documentElement.clientWidth&&['#sample','#answer','#submit','#refresh'].every(s=>{const r=d.querySelector(s).getBoundingClientRect();return r.x>=0&&r.y>=0&&r.right<=d.documentElement.clientWidth+1&&r.bottom<=d.documentElement.clientHeight+1})})()`));
-   if(level==='standard')await shot(mode+'-375.png');
+   if(level==='hell')await shot(mode+'-375.png');
    await evaluate(lookup('#refresh')+'.click()');
    await until('fresh image',async()=>await exists('#sample[data-ready]')&&(await pixels())!==before);
    if(privateLedger){const a=await ledger();await input(a.answer);await until('business accepted',()=>evaluate('document.querySelector("#hold-widget").dataset.verification==="accepted"'))}
@@ -98,13 +108,17 @@ try {
    matrix.push({mode,level,viewport:[width,height],refresh:true,serverResult:privateLedger?'correct+business accepted':'wrong rejected'});
   }
  }
+ await evaluate(`document.querySelector('#preview-mode').value='standard';document.querySelector('#preview-mode').dispatchEvent(new Event('change'))`);
+ assert.ok(await evaluate('document.querySelector("#visual-settings").hidden&&document.querySelector("#render-mode").disabled&&!new URL(location.href).searchParams.has("render_mode")&&!document.querySelector("iframe")'));
+ await evaluate(`document.querySelector('#preview-mode').value='hell';document.querySelector('#preview-mode').dispatchEvent(new Event('change'))`);
+ assert.equal(await evaluate('document.querySelector("#render-mode").value'),'r027','candidate selection must not leak back');
  // Display conditions are separate from the mode/profile matrix.
  const display=[];
  for(const [name,width,height,dpr,scale,reduced] of [['desktop',1280,800,1,1,false],['narrow',320,568,1,1,false],['landscape',667,320,1,1,false],['high-dpr',375,667,3,1,false],['zoom',375,667,1,1.25,false],['reduced',375,667,1,1,true]]){
   await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:dpr,mobile:false});
   await call('Emulation.setPageScaleFactor',{pageScaleFactor:1});
   await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:reduced?'reduce':'no-preference'}]});
-  await nav('/play/text-recognition?render_mode='+(renderModes.includes('adaptive')?'adaptive':'r027')+'&level=standard');
+  await nav('/play/text-recognition?render_mode='+(renderModes.includes('adaptive')?'adaptive':'r027')+'&level=hell');
   await until('display entry',()=>evaluate('!!document.querySelector(".epocha-entry")'));
   await evaluate('document.querySelector(".epocha-entry").focus()');
   await call('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
@@ -152,7 +166,7 @@ try {
   await evaluate('document.querySelector("#consent").click()');await until('blind enabled',()=>evaluate('!document.querySelector("#begin").disabled'));
   await evaluate('document.querySelector("#begin").click()');await until('anonymous image decoded',()=>evaluate('document.querySelector("#trial-image").complete&&document.querySelector("#trial-image").naturalWidth===264'));
   await shot('blind-public.png');
-  await nav('/play/text-recognition?render_mode=adaptive&level=standard');
+  await nav('/play/text-recognition?render_mode=adaptive&level=hell');
   await until('public new entry',()=>evaluate('!!document.querySelector(".epocha-entry")'));
   await evaluate('document.querySelector(".epocha-entry").click()');
   await until('public reading checkpoint',()=>exists('#sample[data-ready]'));

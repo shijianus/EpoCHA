@@ -1,0 +1,14 @@
+=== RUN   TestR029BrowserIntegration
+    visual_browser_test.go:80: PASS Linux browser: three original questions, archive, 13 render/level combinations, refresh, real redeem/business verification, motion
+        
+--- PASS: TestR029BrowserIntegration (37.67s)
+=== RUN   TestR031RejectCandidatesOutsideHellBeforeSideEffects
+--- PASS: TestR031RejectCandidatesOutsideHellBeforeSideEffects (0.02s)
+=== RUN   TestR031CatalogClassifiesModesByLevel
+--- PASS: TestR031CatalogClassifiesModesByLevel (0.00s)
+=== RUN   TestR029CrossOriginSDK
+    visual_sdk_test.go:65: PASS Linux cross-origin SDK: entry real siteverify + wrong secret/replay; hold and candidate real issuance/presentation; forged messages, reset/destroy, exact application Origin
+        
+--- PASS: TestR029CrossOriginSDK (16.09s)
+PASS
+ok  	epocha.foundation	53.787s

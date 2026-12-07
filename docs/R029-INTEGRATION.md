@@ -118,3 +118,6 @@ r029-http.mjs、r029-sdk.mjs、r029-equivalence_test.go.txt；无机密交付证
 已知限制：六候选为静态；五档没有真人标定；不承诺永久无重复或通用抗 OCR；
 非视觉等价通道、真机与辅助技术未完成。没有新增依赖/系统安装/模型调用，没有完成标签。
 后续接续命令及分支/实例关系见 [CONTINUITY](CONTINUITY.md)。
+
+集成代码提交、源码快照/证据归档 SHA-256 以及从 Git 快照在 Linux 重建逐字节相同的运行产物，
+见 [R029-SOURCE-RECEIPT](R029-SOURCE-RECEIPT.md)。

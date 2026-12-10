@@ -1,0 +1,3 @@
+PASS format rc=0
+go: go.mod requires go >= 1.27.3 (running go 1.27.1; GOTOOLCHAIN=local)
+RESULT=FAIL SCRIPT_RC=1 CHECK=vet

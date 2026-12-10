@@ -1,0 +1,238 @@
+package main
+
+import (
+ "bytes"
+ "context"
+ "crypto/rand"
+ "crypto/sha256"
+ "encoding/base64"
+ "encoding/binary"
+ "encoding/json"
+ "errors"
+ "fmt"
+ "image"
+ "image/color"
+ "image/draw"
+ "image/png"
+ graphics "math/rand/v2"
+ "os"
+ "path/filepath"
+ "runtime"
+ "strings"
+ "testing"
+ "time"
+
+ "golang.org/x/image/font"
+ "golang.org/x/image/font/basicfont"
+ "golang.org/x/image/math/fixed"
+)
+
+type r032Input struct {
+ PairID string `json:"pair_id"`
+ Answer string `json:"answer"`
+ Seed uint64 `json:"seed"`
+}
+type r032Record struct {
+ ID string `json:"id"`
+ PairID string `json:"pair_id"`
+ Group string `json:"group"`
+ Mode string `json:"mode"`
+ Renderer string `json:"renderer"`
+ Level string `json:"level"`
+ Status string `json:"status"`
+ Failure string `json:"failure,omitempty"`
+ Image string `json:"image,omitempty"`
+ SHA256 string `json:"sha256,omitempty"`
+ Atlas string `json:"atlas,omitempty"`
+ AtlasSHA256 string `json:"atlas_sha256,omitempty"`
+ Frames []string `json:"frames"`
+ FrameSHA256 []string `json:"frame_sha256"`
+ DurationMS float64 `json:"duration_ms"`
+ RenderMS float64 `json:"render_ms"`
+ EncodeMS float64 `json:"encode_ms"`
+ PNGBytes int `json:"png_bytes"`
+ Attempts int `json:"attempts"`
+ AttemptScope string `json:"attempt_scope"`
+ Reasons map[string]int `json:"reasons"`
+}
+var r032Modes = []string{"r027", "adaptive-negative", "relief", "clear"}
+var r032Versions = []string{"r027", "r030.2", "r032.1", "approved-font-sharp-style0"}
+
+func r032WriteJSON(t *testing.T, path string, value any) {
+ t.Helper()
+ data, err := json.MarshalIndent(value, "", "  ")
+ if err != nil { t.Fatal(err) }
+ f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+ if err != nil { t.Fatal(err) }
+ if _, err = f.Write(append(data, '\n')); err != nil { f.Close(); t.Fatal(err) }
+ if err = f.Close(); err != nil { t.Fatal(err) }
+}
+func r032NewRoot(t *testing.T, root string) {
+ t.Helper()
+ if runtime.GOOS != "linux" { t.Fatal("BLOCKED: Linux only") }
+ if !filepath.IsAbs(root) { t.Fatal("new absolute output directory required") }
+ if err := os.Mkdir(root, 0700); err != nil { t.Fatal(err) }
+ for _, path := range []string{"public", "public/samples", "public/atlases", "public/sheets", "public/audits", "private"} {
+  if err := os.Mkdir(filepath.Join(root, path), 0700); err != nil { t.Fatal(err) }
+ }
+}
+func r032InputSet(t *testing.T, n int) []r032Input {
+ t.Helper()
+ inputs := make([]r032Input, n)
+ for i := range inputs {
+  answer, err := sampleTextAnswer(); if err != nil { t.Fatal(err) }
+  var raw [24]byte; if _, err := rand.Read(raw[:]); err != nil { t.Fatal(err) }
+  inputs[i] = r032Input{PairID: fmt.Sprintf("%x", raw[:16]), Answer: answer, Seed: binary.LittleEndian.Uint64(raw[16:])}
+ }
+ return inputs
+}
+func r032Render(ctx context.Context, answer string, group int, seed uint64) (*image.Paletted, renderReport, error) {
+ report := renderReport{Attempts: 1, Reasons: map[string]int{}}
+ switch group {
+ case 0:
+  rng := graphics.New(graphics.NewPCG(seed, seed^0x320027))
+  atlas := textRecognitionAtlas(answer, "hell", rng.IntN)
+  if atlas == nil { return nil, report, errors.New("r027 render rejected") }
+  return atlas, report, nil
+ case 1: return adaptiveAtlas(ctx, answer, "adaptive-negative", "hell", seed)
+ case 2: return reliefAtlas(ctx, answer, "hell", seed)
+ case 3:
+  pool, err := fogMaskPool(); if err != nil { return nil, report, err }
+  atlas := image.NewPaletted(image.Rect(0, 0, 264, 96), color.Palette{color.White, color.Black})
+  for i, char := range answer {
+   m := pool[strings.IndexRune(fogAlphabet, char)][0]
+   x, y := 12+40*i, 65-int(m.baseline)
+   draw.DrawMask(atlas, image.Rect(x, y, x+m.sharp.Rect.Dx(), y+m.sharp.Rect.Dy()), image.Black, image.Point{}, m.sharp, image.Point{}, draw.Over)
+  }
+  return atlas, report, nil
+ }
+ return nil, report, errors.New("unknown evaluation group")
+}
+func r032Generate(ctx context.Context, input r032Input, group int) (r032Record, *image.Paletted, []byte) {
+ r := r032Record{ID: input.PairID+"-"+string(rune('a'+group)), PairID: input.PairID, Group: string(rune('A'+group)), Mode: r032Modes[group], Renderer: r032Versions[group], Level: "hell", Status: "generation-failed", Frames: []string{}, FrameSHA256: []string{}, Reasons: map[string]int{}}
+ if group == 0 || group == 3 { r.AttemptScope = "one direct API invocation; internal retries not observable" } else { r.AttemptScope = "renderReport layout attempts" }
+ if group == 3 { r.Level = "clean" }
+ start := time.Now()
+ atlas, report, err := r032Render(ctx, input.Answer, group, input.Seed)
+ r.RenderMS = float64(time.Since(start).Microseconds())/1000
+ r.Attempts, r.Reasons = report.Attempts, report.Reasons
+ if r.Reasons == nil { r.Reasons = map[string]int{} }
+ if err != nil || atlas == nil { r.Failure = "render-rejected"; r.DurationMS = float64(time.Since(start).Microseconds())/1000; return r, nil, nil }
+ bounds := image.Rect(0, 0, 264, 96); if group == 0 { bounds = image.Rect(0, 0, 1056, 288) }
+ if atlas.Bounds() != bounds { r.Failure = "atlas-contract"; r.DurationMS = float64(time.Since(start).Microseconds())/1000; return r, nil, nil }
+ encodeStart := time.Now()
+ generated, err := encodeFogLetters(atlas, input.Answer)
+ r.EncodeMS = float64(time.Since(encodeStart).Microseconds())/1000
+ r.DurationMS = float64(time.Since(start).Microseconds())/1000
+ if err != nil { r.Failure = "encode-rejected"; return r, nil, nil }
+ raw, err := base64.StdEncoding.DecodeString(generated.image)
+ if err != nil || len(raw) == 0 || len(raw) > 65536 || generated.answer != input.Answer { r.Failure = "encoded-contract"; return r, nil, nil }
+ r.PNGBytes, r.Status = len(raw), "ok"
+ return r, atlas, raw
+}
+func r032Save(t *testing.T, root, name string, raw []byte) string {
+ t.Helper()
+ f, err := os.OpenFile(filepath.Join(root, "public", name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+ if err != nil { t.Fatal(err) }
+ if _, err = f.Write(raw); err != nil { f.Close(); t.Fatal(err) }
+ if err = f.Close(); err != nil { t.Fatal(err) }
+ return fmt.Sprintf("%x", sha256.Sum256(raw))
+}
+func r032SaveImage(t *testing.T, root, name string, im image.Image) string {
+ t.Helper(); var data bytes.Buffer
+ if err := png.Encode(&data, im); err != nil { t.Fatal(err) }
+ return r032Save(t, root, name, data.Bytes())
+}
+func r032Freeze(t *testing.T) {
+ t.Helper()
+ path := os.Getenv("EPOCHA_R032_MAIN_FREEZE")
+ if !filepath.IsAbs(path) { t.Fatal("BLOCKED: explicit main freeze receipt required") }
+ raw, err := os.ReadFile(path); if err != nil { t.Fatal(err) }
+ var receipt map[string]string
+ if err := json.Unmarshal(raw, &receipt); err != nil { t.Fatal(err) }
+ plan, err := os.ReadFile("docs/r032-evaluation-plan.json"); if err != nil { t.Fatal(err) }
+ if receipt["status"] != "MAIN_FROZEN" || len(receipt["renderer_source_sha256"]) != 64 || receipt["renderer_source_sha256"] != os.Getenv("EPOCHA_R032_SOURCE_SHA256") || receipt["evaluation_plan_sha256"] != fmt.Sprintf("%x", sha256.Sum256(plan)) || len(receipt["evaluation_tools_sha256"]) != 64 || receipt["evaluation_tools_sha256"] != os.Getenv("EPOCHA_R032_TOOLS_SHA256") { t.Fatal("BLOCKED: freeze identity mismatch") }
+ // The receipt, not a freely chosen output path, owns the one holdout attempt.
+ f, err := os.OpenFile(path+".holdout-started", os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+ if err != nil { t.Fatal("holdout already started or receipt directory unavailable", err) }
+ if _, err = f.WriteString(time.Now().UTC().Format(time.RFC3339Nano)+"\n"); err != nil { f.Close(); t.Fatal(err) }
+ if err = f.Close(); err != nil { t.Fatal(err) }
+}
+func TestR032Export(t *testing.T) {
+ if runtime.GOOS != "linux" { t.Fatal("BLOCKED: Linux only") }
+ split := os.Getenv("EPOCHA_R032_SPLIT")
+ count := 24
+ if split == "holdout" { r032Freeze(t); count = 100 } else if split != "development" { t.Fatal("explicit development or gated holdout split required") }
+ root := os.Getenv("EPOCHA_R032_EXPORT"); r032NewRoot(t, root)
+ inputs := r032InputSet(t, count)
+ r032WriteJSON(t, filepath.Join(root, "private/inputs.json"), inputs)
+ records := make([]r032Record, 0, 4*count); truth := []map[string]string{}; failures := 0
+ for _, input := range inputs { for group := 0; group < 4; group++ {
+  record, atlas, raw := r032Generate(t.Context(), input, group)
+  if record.Status != "ok" { failures++ } else {
+   record.Atlas = "atlases/"+record.ID+".png"; record.AtlasSHA256 = r032Save(t, root, record.Atlas, raw)
+   frames := 1; if group == 0 { frames = 12 }
+   for frame := 0; frame < frames; frame++ {
+    crop := image.NewRGBA(image.Rect(0, 0, 264, 96))
+    draw.Draw(crop, crop.Bounds(), atlas, image.Pt(frame%4*264, frame/4*96), draw.Src)
+    name := fmt.Sprintf("samples/%s-%02d.png", record.ID, frame)
+    hash := r032SaveImage(t, root, name, crop)
+    record.Frames = append(record.Frames, name); record.FrameSHA256 = append(record.FrameSHA256, hash)
+    if frame == 0 { record.Image, record.SHA256 = name, hash }
+   }
+  }
+  records = append(records, record); truth = append(truth, map[string]string{"id": record.ID, "answer": input.Answer})
+ }}
+ r032WriteJSON(t, filepath.Join(root, "public/manifest.json"), records)
+ r032WriteJSON(t, filepath.Join(root, "private/ground-truth.json"), truth)
+ r032WriteJSON(t, filepath.Join(root, "public/generation.json"), map[string]any{"protocol": "r032-paired-hell-v1", "split": split, "pairs": count, "records": len(records), "failures": failures, "identity": map[string]string{"renderer_source_sha256": os.Getenv("EPOCHA_R032_SOURCE_SHA256"), "evaluation_plan_sha256": os.Getenv("EPOCHA_R032_PLAN_SHA256"), "evaluation_tools_sha256": os.Getenv("EPOCHA_R032_TOOLS_SHA256")}, "human": "NOT_RUN", "modern_models": "NOT_RUN", "scope": "Direct render APIs; one fixed answer and seed per pair; every failure retained; no fallback or answer resampling."})
+ if split == "development" { r032DevelopmentSheets(t, root, records) }
+ if failures > 0 { t.Errorf("%d generation failures retained in %d scheduled records", failures, len(records)) }
+}
+func r032Label(im draw.Image, x, y int, text string) {
+ d := font.Drawer{Dst: im, Src: image.Black, Face: basicfont.Face7x13, Dot: fixed.P(x, y)}; d.DrawString(text)
+}
+func r032Sheet(rows int) *image.RGBA {
+ im := image.NewRGBA(image.Rect(0, 0, 3*280, rows*120)); draw.Draw(im, im.Bounds(), image.NewUniform(color.RGBA{236, 243, 249, 255}), image.Point{}, draw.Src); return im
+}
+func r032DevelopmentSheets(t *testing.T, root string, records []r032Record) {
+ t.Helper()
+ sheet := r032Sheet(24)
+ for n := 0; n < 24; n++ { for group := 0; group < 3; group++ {
+  r := records[n*4+group]; x, y := group*280+8, n*120+20
+  r032Label(sheet, x, y-5, fmt.Sprintf("%s / development %02d", r.Mode, n+1))
+  if r.Status != "ok" { r032Label(sheet, x, y+40, "GENERATION FAILED"); continue }
+  raw, err := os.ReadFile(filepath.Join(root, "public", r.Image)); if err != nil { t.Fatal(err) }
+  im, err := png.Decode(bytes.NewReader(raw)); if err != nil { t.Fatal(err) }
+  draw.Draw(sheet, image.Rect(x, y, x+264, y+96), im, image.Point{}, draw.Src)
+ }}
+ r032SaveImage(t, root, "sheets/development-24-three-modes.png", sheet)
+ audits := []map[string]any{}
+ auditInputs := []map[string]any{}
+ for _, kind := range []string{"charset-62", "ambiguities"} {
+  probes := []string{"Oo0Il1", "Zz2Ss5", "Bb8Pp9", "Cc0Vv1", "Ss5Vv2"}
+  if kind == "charset-62" { probes = nil; for _, char := range fogAlphabet { probes = append(probes, "Aa0"+string(char)+"Z9") } }
+  auditSheet := r032Sheet(len(probes))
+  seeds := r032InputSet(t, len(probes))
+  for n, answer := range probes { for group := 0; group < 3; group++ {
+   input := seeds[n]; input.Answer = answer
+   if group == 0 { auditInputs = append(auditInputs, map[string]any{"kind": kind, "index": n, "input": input}) }
+   r, atlas, _ := r032Generate(t.Context(), input, group)
+   name := fmt.Sprintf("audits/%s-%02d-%s.png", kind, n, r.Group)
+   entry := map[string]any{"kind": kind, "index": n, "group": r.Group, "status": r.Status, "duration_ms": r.DurationMS, "attempts": r.Attempts, "reasons": r.Reasons}
+   x, y := group*280+8, n*120+20
+   label := fmt.Sprintf("%s / probe %02d", r.Mode, n+1)
+   if kind == "charset-62" { label = fmt.Sprintf("%s / character %c", r.Mode, fogAlphabet[n]); entry["character"] = string(fogAlphabet[n]) }
+   r032Label(auditSheet, x, y-5, label)
+   if r.Status == "ok" {
+    crop := image.NewRGBA(image.Rect(0, 0, 264, 96)); draw.Draw(crop, crop.Bounds(), atlas, image.Point{}, draw.Src)
+    entry["image"], entry["sha256"] = name, r032SaveImage(t, root, name, crop)
+    draw.Draw(auditSheet, image.Rect(x, y, x+264, y+96), crop, image.Point{}, draw.Src)
+   } else { entry["failure"] = r.Failure; r032Label(auditSheet, x, y+40, "GENERATION FAILED") }
+   audits = append(audits, entry)
+  }}
+  r032SaveImage(t, root, "sheets/"+kind+"-three-modes.png", auditSheet)
+ }
+ r032WriteJSON(t, filepath.Join(root, "public/development-audits.json"), audits)
+ r032WriteJSON(t, filepath.Join(root, "private/development-audit-inputs.json"), auditInputs)
+}

@@ -14,8 +14,31 @@
     const visual = document.getElementById("render-mode");
     const profiles = catalog.text_profiles;
     const query = new URLSearchParams(location.search);
+    let currentVisual, advanced;
     if (visual) {
       if (!Array.isArray(profiles) || profiles.length !== 5) throw Error();
+      const settings = document.getElementById("visual-settings");
+      currentVisual = document.createElement("select");
+      currentVisual.id = "current-render-mode";
+      currentVisual.setAttribute("aria-describedby", "visual-note");
+      const label = document.createElement("label");
+      label.htmlFor = currentVisual.id;
+      label.textContent = "视觉模式";
+      const currentRow = document.createElement("div");
+      currentRow.className = "preview-settings";
+      currentRow.append(label, currentVisual);
+      const historicalRow = document.createElement("div");
+      historicalRow.className = "preview-settings";
+      historicalRow.append(...settings.children);
+      const historicalLabel = Array.from(historicalRow.children).find(child => child.tagName === "LABEL");
+      if (historicalLabel) historicalLabel.textContent = "全部视觉模式";
+      advanced = document.createElement("details");
+      advanced.id = "historical-settings";
+      const summary = document.createElement("summary");
+      summary.textContent = "进阶：历史对照";
+      advanced.append(summary, historicalRow);
+      settings.className = "";
+      settings.replaceChildren(currentRow, advanced);
       preview.replaceChildren(...profiles.map(profile => {
         const option = document.createElement("option");
         option.value = profile.id; option.textContent = profile.name; return option;
@@ -58,13 +81,29 @@
           return [optgroup];
         }));
         visual.value = renderMode;
+        const mode = profile.render_modes.find(mode => mode.id === renderMode);
+        currentVisual.replaceChildren(...profile.render_modes.filter(mode => mode.group === "baseline" || mode.group === "candidate").map(mode => {
+          const option = document.createElement("option");
+          option.value = mode.id;
+          option.textContent = mode.name + (mode.group === "candidate" ? "（推荐试用）" : "");
+          return option;
+        }));
+        if (mode.group === "historical") {
+          const option = document.createElement("option");
+          option.value = mode.id;
+          option.textContent = `历史对照：${mode.name}`;
+          option.disabled = true;
+          currentVisual.append(option);
+        }
+        currentVisual.value = renderMode;
         const showVisual = preview.value === "hell" && profile.render_modes.length > 1;
         document.getElementById("visual-settings").hidden = !showVisual;
-        visual.disabled = !showVisual;
+        visual.disabled = currentVisual.disabled = !showVisual;
+        advanced.hidden = !showVisual || !profile.render_modes.some(mode => mode.group === "historical");
+        advanced.open = showVisual && (mode.group === "historical" || currentLevel === preview.value && advanced.open);
         document.getElementById("profile-note").textContent = preview.value === "hell"
           ? "地狱档可选择视觉模式；各候选的识别效果需独立评估。"
           : "当前使用原版题面；地狱难度可另选实验视觉模式。";
-        const mode = profile.render_modes.find(mode => mode.id === renderMode);
         const note = document.getElementById("visual-note");
         note.hidden = !showVisual;
         note.textContent = `${mode.presentation === "animated" ? "动态题面，可暂停阅读。" : "静态实验题面。"} OCR 测量见「样本与评估」；实验结果不代表通用安全性。`;
@@ -83,6 +122,10 @@
       preview.disabled = false;
     }
     visual?.addEventListener("change", show);
+    currentVisual?.addEventListener("change", () => {
+      visual.value = currentVisual.value;
+      show();
+    });
   } catch {
     status.textContent = "Could not load verification. Please try again.";
     retry.hidden = false;

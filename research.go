@@ -21,6 +21,15 @@ func researchHandler(root string) http.Handler {
 			return
 		}
 		name := strings.TrimPrefix(r.URL.Path, "/research/")
+		if name == "r032" {
+			http.Redirect(w, r, "/research/r032/", http.StatusTemporaryRedirect)
+			return
+		}
+		namespace := ""
+		if strings.HasPrefix(name, "r032/") {
+			namespace = "r032/"
+			name = strings.TrimPrefix(name, namespace)
+		}
 		if r.URL.Path == "/research" || name == "" {
 			name = "index.html"
 		}
@@ -29,6 +38,9 @@ func researchHandler(root string) http.Handler {
 		}
 		allowed := map[string]string{"index.html": "text/html; charset=utf-8", "blind.html": "text/html; charset=utf-8", "research.js": "text/javascript; charset=utf-8", "blind.js": "text/javascript; charset=utf-8", "style.css": "text/css; charset=utf-8", "manifest.json": "application/json", "blind-manifest.json": "application/json", "machine-summary.json": "application/json", "ocr-summary.json": "application/json", "generation.json": "application/json"}
 		mime := allowed[name]
+		if namespace != "" && (name == "evaluation-plan.json" || name == "frame-manifest.json") {
+			mime = "application/json"
+		}
 		if researchPNG.MatchString(name) {
 			mime = "image/png"
 		}
@@ -36,7 +48,7 @@ func researchHandler(root string) http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		file := root
+		file := filepath.Join(root, filepath.FromSlash(namespace))
 		for _, part := range strings.Split(name, "/") {
 			file = filepath.Join(file, part)
 			st, err := os.Lstat(file)

@@ -1,0 +1,146 @@
+[
+  {
+    "no": 1,
+    "source": "samples/110dca2e7b3c292fb50a92bea303b23d-c-00.png",
+    "public": "/research/r032/sheets/relief-01.png",
+    "sha256": "40e6b66a361f75ab18c3fc8e0b807988b3599f0e87f908a07b234eab03f180b3"
+  },
+  {
+    "no": 2,
+    "source": "samples/4af3d1ba19ceca641c40134be1a17dc1-c-00.png",
+    "public": "/research/r032/sheets/relief-02.png",
+    "sha256": "5afb28eee18ddcf7c2dc98dd11a71c3c1d6e863f6115ae91b17753dadae1bcd2"
+  },
+  {
+    "no": 3,
+    "source": "samples/4d384e4a65e6729f7a75b4d00af639e6-c-00.png",
+    "public": "/research/r032/sheets/relief-03.png",
+    "sha256": "77cb1e78ab8efb94b043f99b0ab6e7f5a4d2c1aff6ebc7ad2ea9cf6a3357b895"
+  },
+  {
+    "no": 4,
+    "source": "samples/814a01b11771db6de605965d01fe6a9a-c-00.png",
+    "public": "/research/r032/sheets/relief-04.png",
+    "sha256": "ce833a04e8169edf7877a5b2e003b18f4543020cdd3b031696c0045a22820c4a"
+  },
+  {
+    "no": 5,
+    "source": "samples/6e9c37a9f14e874b7e1d8fa7526e08e5-c-00.png",
+    "public": "/research/r032/sheets/relief-05.png",
+    "sha256": "e2bacec571fb8a695098a928787bda6877ae4c9bc5ab47cbf3a09883e2448048"
+  },
+  {
+    "no": 6,
+    "source": "samples/a586163c2780fd46424b14f2762fb610-c-00.png",
+    "public": "/research/r032/sheets/relief-06.png",
+    "sha256": "368135d3bf2d60733df1d6c81d1cc17238cb4793d9ac3ecc9526b9ae6c195e18"
+  },
+  {
+    "no": 7,
+    "source": "samples/374a1bdb70c09e7918a95ddc28cc85d9-c-00.png",
+    "public": "/research/r032/sheets/relief-07.png",
+    "sha256": "a8f07919dc1fdb88c9bc035c6bf8c52515ac2bd16e924d3fa6879f4216b7c7a4"
+  },
+  {
+    "no": 8,
+    "source": "samples/a6a63586d799614eb34c75e78b8078b3-c-00.png",
+    "public": "/research/r032/sheets/relief-08.png",
+    "sha256": "c19ba9142c33e4db695fb817651b723cb19b25c9da556a54dcbacf00c54dd442"
+  },
+  {
+    "no": 9,
+    "source": "samples/0b29a381762ea169455a18e3f73f979b-c-00.png",
+    "public": "/research/r032/sheets/relief-09.png",
+    "sha256": "b95e2d9ebb8b6941712847644254c6c5db6291b5fbbb497732a8c07c00f16a12"
+  },
+  {
+    "no": 10,
+    "source": "samples/3b9babf41dc2a4aa11dd93cd6ddcd848-c-00.png",
+    "public": "/research/r032/sheets/relief-10.png",
+    "sha256": "c260fbdba4ce9ad8ee1e94f6474c21556fa91bd242f9d72ebc7c4420f9cc1dc9"
+  },
+  {
+    "no": 11,
+    "source": "samples/cc3cf880e97a4c2a5733c1b5a69a9b23-c-00.png",
+    "public": "/research/r032/sheets/relief-11.png",
+    "sha256": "b81be3f4f414302542b6642e17c129084c61c812aa12d7d5177ee41bec402986"
+  },
+  {
+    "no": 12,
+    "source": "samples/6e0a6c8da13235b0320b4b508f551b07-c-00.png",
+    "public": "/research/r032/sheets/relief-12.png",
+    "sha256": "4675f7d02974a49fa8b3ff61daa45c2b079e57158453edb726c59e29d49371f6"
+  },
+  {
+    "no": 13,
+    "source": "samples/89267a0273bb677d7b3bf509a0af6974-c-00.png",
+    "public": "/research/r032/sheets/relief-13.png",
+    "sha256": "94ea684f1764dc7007e7384a8ab096c2ed490ff7cbcfcf730c26033a4ce2f966"
+  },
+  {
+    "no": 14,
+    "source": "samples/73c5a82e9a723f876c7484ad5e378ac2-c-00.png",
+    "public": "/research/r032/sheets/relief-14.png",
+    "sha256": "62522d529d3aaea91a8aeba3a070dc082756e69c619881e71a6913c7765bc908"
+  },
+  {
+    "no": 15,
+    "source": "samples/aaf8f8bf0ce6ed603b3ef1ee020e1f21-c-00.png",
+    "public": "/research/r032/sheets/relief-15.png",
+    "sha256": "2dc05243d8b05feb2f7ec872d4bfa455127ba156115789d0cd399c2dfb6d3722"
+  },
+  {
+    "no": 16,
+    "source": "samples/78df5b10732e5f0fcd33101a89a6cb66-c-00.png",
+    "public": "/research/r032/sheets/relief-16.png",
+    "sha256": "ec1ce0f7695a6c9f380295ad7e986da661d65ee0787a396262e2aa3ccbff9fcc"
+  },
+  {
+    "no": 17,
+    "source": "samples/7e079bc29d9ba1601bec849b8e02fe21-c-00.png",
+    "public": "/research/r032/sheets/relief-17.png",
+    "sha256": "599e2dbdc31e830bf124e02124cac32e9cea82c6329b1fc42b36cd2014a96941"
+  },
+  {
+    "no": 18,
+    "source": "samples/6229fc66dcd24a6fa61f80da7ff6f51c-c-00.png",
+    "public": "/research/r032/sheets/relief-18.png",
+    "sha256": "84b0e98c57f5510921299e7892a35d4a5fdc7ea06318f8cf5841fd0d512452ce"
+  },
+  {
+    "no": 19,
+    "source": "samples/8fa2d94794d9ba8a5d1af00a1fe28a13-c-00.png",
+    "public": "/research/r032/sheets/relief-19.png",
+    "sha256": "bbe5f1ace003a5a9ddf852297b8ed5a1c3bd6360663fbefb53502cee273f8911"
+  },
+  {
+    "no": 20,
+    "source": "samples/1edd852d3968aa48a341da3ca01468da-c-00.png",
+    "public": "/research/r032/sheets/relief-20.png",
+    "sha256": "6bef863a3d14e39c3f7db25a9e4241595905c7377c0a85ffa5a532db0220c3d0"
+  },
+  {
+    "no": 21,
+    "source": "samples/abaffcbe60499601b5883270831ccbfb-c-00.png",
+    "public": "/research/r032/sheets/relief-21.png",
+    "sha256": "a9ac509eaa9405fce6d753b6bab3a44bceacbd26535dab23399708db8eafa885"
+  },
+  {
+    "no": 22,
+    "source": "samples/6aab9a89773c9091f101f005e992ea0f-c-00.png",
+    "public": "/research/r032/sheets/relief-22.png",
+    "sha256": "3a8da76eaa795e7b4389032b9c06fdb99e4f4e4f353378518e06aee1abe26858"
+  },
+  {
+    "no": 23,
+    "source": "samples/4c123e0c26908dbabf92f29d39fbd9e6-c-00.png",
+    "public": "/research/r032/sheets/relief-23.png",
+    "sha256": "2f12e722098a32b4877d2db32ae2b4bdfaffed1093ec6e50e4999facdc47670e"
+  },
+  {
+    "no": 24,
+    "source": "samples/01ba7ff1f7ebaacd9b3faa8eb71d7919-c-00.png",
+    "public": "/research/r032/sheets/relief-24.png",
+    "sha256": "347039b11f89fd793ef550c372457786228392aa9121e4f8edbf676ceb580a95"
+  }
+]

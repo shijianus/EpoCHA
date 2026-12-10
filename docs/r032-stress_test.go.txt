@@ -1,0 +1,44 @@
+package main
+
+import (
+ "os"
+ "path/filepath"
+ "sort"
+ "testing"
+)
+
+func TestR032Stability(t *testing.T) {
+ root := os.Getenv("EPOCHA_R032_STABILITY")
+ r032NewRoot(t, root)
+ inputs := r032InputSet(t, 500)
+ r032WriteJSON(t, filepath.Join(root, "private/inputs.json"), inputs)
+ rows := make([]r032Record, 0, 500)
+ durations := make([]float64, 0, 500)
+ failures, attempts, maxBytes := 0, 0, 0
+ reasons := map[string]int{}
+ failureCodes := map[string]int{}
+ characters := map[string]int{}
+ for _, input := range inputs {
+  row, _, _ := r032Generate(t.Context(), input, 2)
+  rows = append(rows, row)
+  durations = append(durations, row.DurationMS)
+  attempts += row.Attempts
+  maxBytes = max(maxBytes, row.PNGBytes)
+  if row.Status != "ok" { failures++; failureCodes[row.Failure]++ }
+  rejected := 0
+  for reason, count := range row.Reasons { reasons[reason] += count; rejected += count }
+  if rejected > 0 { for _, char := range input.Answer { characters[string(char)] += rejected } }
+ }
+ sort.Float64s(durations)
+ r032WriteJSON(t, filepath.Join(root, "public/stability-rows.json"), rows)
+ r032WriteJSON(t, filepath.Join(root, "public/stability-summary.json"), map[string]any{
+  "protocol": "r032-paired-hell-v1", "renderer": "r032.1", "mode": "relief", "level": "hell",
+  "n": 500, "successes": 500-failures, "failures": failures, "attempts": attempts,
+  "generation_p50_ms": durations[249], "generation_p95_ms": durations[474], "generation_max_ms": durations[499],
+  "max_png_bytes": maxBytes, "failure_codes": failureCodes, "attempt_rejections": reasons,
+  "characters_present_on_rejected_attempts": characters,
+  "identity": map[string]string{"renderer_source_sha256": os.Getenv("EPOCHA_R032_SOURCE_SHA256"), "evaluation_plan_sha256": os.Getenv("EPOCHA_R032_PLAN_SHA256"), "evaluation_tools_sha256": os.Getenv("EPOCHA_R032_TOOLS_SHA256")},
+  "scope": "All 500 direct relief renders including failed attempts; no answer resampling, fallback, or human legibility claim.",
+ })
+ if failures > 0 { t.Errorf("%d/500 relief generation failures; all rows retained", failures) }
+}

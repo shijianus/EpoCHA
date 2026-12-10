@@ -1,0 +1,23 @@
+{
+  "attempt_rejections": {},
+  "attempts": 500,
+  "characters_present_on_rejected_attempts": {},
+  "failure_codes": {},
+  "failures": 0,
+  "generation_max_ms": 59.229,
+  "generation_p50_ms": 2.891,
+  "generation_p95_ms": 3.062,
+  "identity": {
+    "evaluation_plan_sha256": "1061a67f77103a947a8ac979533753820f4bc4d4c5bd1fc8c790238a57887b9a",
+    "evaluation_tools_sha256": "0438b422b85edd7d29ee049e1b275b40ac2545007da8996afe6c4a0e2be1b6b6",
+    "renderer_source_sha256": "94acc11050ed3d2161ecaa6df2b22afa83c840de44307fada41726d7599d6091"
+  },
+  "level": "hell",
+  "max_png_bytes": 2513,
+  "mode": "relief",
+  "n": 500,
+  "protocol": "r032-paired-hell-v1",
+  "renderer": "r032.1",
+  "scope": "All 500 direct relief renders including failed attempts; no answer resampling, fallback, or human legibility claim.",
+  "successes": 500
+}

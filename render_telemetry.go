@@ -40,9 +40,12 @@ type renderIdentity struct {
 }
 
 func allVisualModes() []string {
-	return append(append([]string{}, candidateModes...), adaptiveModes...)
+	return append(append(append([]string{}, candidateModes...), adaptiveModes...), "relief")
 }
 func visualVersion(mode string) string {
+	if mode == "relief" {
+		return "r032.1"
+	}
 	if slices.Contains(adaptiveModes, mode) {
 		return adaptiveVersion
 	}

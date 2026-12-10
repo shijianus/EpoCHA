@@ -1,0 +1,79 @@
+{
+  "status": "PASS",
+  "oldBlindImage": "blind-images/68e1b73a-83f2-4f8d-9294-933ea5b2dadb.png",
+  "r032Frame": "samples/b3f453854cf9bf3d8bd1ea00b5e100f8-a-00.png",
+  "records": [
+    {
+      "path": "/research",
+      "status": 200,
+      "bytes": 2595,
+      "sha256": "a4d5427a4c3f96c88865d9790d8eb9f4f4a488295530256d0e6b980adf88eac5"
+    },
+    {
+      "path": "/research/blind",
+      "status": 200,
+      "bytes": 1766,
+      "sha256": "412953ff1b9c16c522abf9ca3987b7d2679178548fc766ef542747c929b38e05"
+    },
+    {
+      "path": "/research/r032/",
+      "status": 200,
+      "bytes": 2755,
+      "sha256": "557dca27f8e3f37681c32ead20ceeff97006c326dc4dfb070163588b1fb35eb3"
+    },
+    {
+      "path": "/research/r032/evaluation-plan.json",
+      "status": 200,
+      "bytes": 4751,
+      "sha256": "df469ce4419b471380da62442437d56469878819ab3d50773eafa392efd20e99"
+    },
+    {
+      "path": "/research/r032/manifest.json",
+      "status": 200,
+      "bytes": 508664,
+      "sha256": "86d8c5986e115ff2eab4316215b54eb8bf766367c9d88d13415f427a0eed1e53"
+    },
+    {
+      "path": "/research/r032/generation.json",
+      "status": 200,
+      "bytes": 608,
+      "sha256": "707bb58b552c083a05b8fde2a5e59fbd07dae357d6c23a97390a45aebe2a3e1b"
+    },
+    {
+      "path": "/research/r032/frame-manifest.json",
+      "status": 200,
+      "bytes": 310503,
+      "sha256": "c60a531b2a35e3517c3e8aa925c246f6ebe88d842d748f2046f3e04b11b59a27"
+    },
+    {
+      "path": "/research/r032/ocr-summary.json",
+      "status": 200,
+      "bytes": 35077,
+      "sha256": "ecf5da46e57668892be161687360a236f152e7310685dd688a02f368820b59e2"
+    },
+    {
+      "path": "/research/blind-manifest.json",
+      "status": 200,
+      "bytes": 26439,
+      "sha256": "fd1262f8acc0bf5120b2539fe39cb3efbcd65acaf1d611c4b052e9590d5d14bd"
+    },
+    {
+      "path": "/research/blind-images/68e1b73a-83f2-4f8d-9294-933ea5b2dadb.png",
+      "status": 200,
+      "bytes": 5110,
+      "sha256": "842ed58b54ce22af386785ed9970c9752938be7b5b5b22d38a4bd9ac119204aa"
+    },
+    {
+      "path": "/research/r032/frame-manifest.json",
+      "status": 200,
+      "bytes": 310503,
+      "sha256": "c60a531b2a35e3517c3e8aa925c246f6ebe88d842d748f2046f3e04b11b59a27"
+    },
+    {
+      "path": "/research/r032/samples/b3f453854cf9bf3d8bd1ea00b5e100f8-a-00.png",
+      "status": 200,
+      "bytes": 3963,
+      "sha256": "7ad9e82d6e983880cbc3ba4d01c4d80eeab0a6536d63279060795ce2a64fbf9c"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R032 · Paired visual study</title>
+<link rel="stylesheet" href="style.css"><script src="research.js" defer></script>
+</head>
+<body>
+<header><nav aria-label="Research"><a href="/research">Earlier research</a><a href="/research/blind">Existing blind study</a></nav><p class="eyebrow">EpoCHA · R032</p><h1>One answer, three visual modes</h1><p>Paired images at the same display size, with a separate clear control. This is an experimental visual study. Human readability, accessibility and modern-model recognition have not been measured here.</p></header>
+<main>
+<p id="status" role="status" aria-live="polite">Loading public dataset…</p>
+<section class="controls" aria-label="Display controls">
+<label>Image width <select id="width"><option value="264">264 px · native</option><option value="220">220 px · display check</option></select></label>
+<label><input id="clear" type="checkbox"> Include clear controls</label>
+<label>Public frame <input id="frame" type="range" min="0" max="11" value="0" step="1"><output id="frame-value" for="frame">1 / 12</output></label>
+<button id="play" type="button" aria-pressed="false">Play 12 frames</button>
+</section>
+<p class="note">A: original R027, 12 public frames. B: adaptive-negative R030.2, static. C: relief R032.1, static. D: sharp clear control, static. Changing frames affects A only. The first frame and the full-frame majority are scored separately; ties use the earliest public frame.</p>
+<section id="sheets" hidden><h2>Separate development checks</h2><p>These contact sheets and character probes are development artifacts. They are excluded from the holdout and its machine-call budget.</p><ul><li><a href="sheets/development-24-three-modes.png">24 paired three-mode comparisons · 264 × 96 each</a></li><li><a href="sheets/charset-62-three-modes.png">All 62 characters · three-mode sheet</a></li><li><a href="sheets/ambiguities-three-modes.png">Ambiguity probes · three-mode sheet</a></li></ul></section>
+<section aria-labelledby="pairs-title"><h2 id="pairs-title">Paired samples</h2><div id="pairs"></div></section>
+<section aria-labelledby="machine-title"><h2 id="machine-title">Fixed machine baselines</h2><p id="machine-status">NOT_RUN · no report loaded.</p><div id="machine"></div><p><a href="ocr-summary.json">Full aggregate report</a> · <a href="generation.json">Generation summary</a></p></section>
+</main>
+<footer>Only public images and aggregate reports are loaded. Private answers, seeds and recognizer inputs containing truth are not part of this page. Limited baseline results do not certify production security.</footer>
+</body>
+</html>

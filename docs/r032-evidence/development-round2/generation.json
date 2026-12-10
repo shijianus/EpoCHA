@@ -1,0 +1,15 @@
+{
+  "failures": 0,
+  "human": "NOT_RUN",
+  "identity": {
+    "evaluation_plan_sha256": "1061a67f77103a947a8ac979533753820f4bc4d4c5bd1fc8c790238a57887b9a",
+    "evaluation_tools_sha256": "0322348ab4de3dc0d11323441a24e2b3de9869d7167506e4e00a3a2878b9cae5",
+    "renderer_source_sha256": "94acc11050ed3d2161ecaa6df2b22afa83c840de44307fada41726d7599d6091"
+  },
+  "modern_models": "NOT_RUN",
+  "pairs": 24,
+  "protocol": "r032-paired-hell-v1",
+  "records": 96,
+  "scope": "Direct render APIs; one fixed answer and seed per pair; every failure retained; no fallback or answer resampling.",
+  "split": "development"
+}

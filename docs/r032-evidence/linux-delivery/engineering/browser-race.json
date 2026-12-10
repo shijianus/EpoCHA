@@ -1,0 +1,1122 @@
+{
+  "status": "PASS",
+  "platform": "linux",
+  "base": "http://127.0.0.1:41721",
+  "currentCandidate": "relief",
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/154.0.8037.57",
+    "revision": "@73c14f6228d7cd537c855007e8f88678969cc0eb",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/154.0.0.0 Safari/537.36",
+    "jsVersion": "15.4.80.11"
+  },
+  "matrix": [
+    {
+      "mode": "r027",
+      "level": "classic",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "correct+business accepted"
+    },
+    {
+      "mode": "r027",
+      "level": "easy",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "correct+business accepted"
+    },
+    {
+      "mode": "r027",
+      "level": "standard",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "correct+business accepted"
+    },
+    {
+      "mode": "r027",
+      "level": "enhanced",
+      "viewport": [
+        667,
+        320
+      ],
+      "refresh": true,
+      "serverResult": "correct+business accepted"
+    },
+    {
+      "mode": "r027",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "correct+business accepted"
+    },
+    {
+      "mode": "negative",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "correct+business accepted"
+    },
+    {
+      "mode": "deconstructed",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "correct+business accepted"
+    },
+    {
+      "mode": "contour",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "correct+business accepted"
+    },
+    {
+      "mode": "fragmented",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "correct+business accepted"
+    },
+    {
+      "mode": "gestalt",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "correct+business accepted"
+    },
+    {
+      "mode": "texture",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "correct+business accepted"
+    },
+    {
+      "mode": "adaptive",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "correct+business accepted"
+    },
+    {
+      "mode": "adaptive-negative",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "correct+business accepted"
+    },
+    {
+      "mode": "relief",
+      "level": "hell",
+      "viewport": [
+        375,
+        667
+      ],
+      "refresh": true,
+      "serverResult": "correct+business accepted"
+    }
+  ],
+  "display": [
+    {
+      "name": "desktop",
+      "mode": "relief",
+      "presentation": "static",
+      "width": 1280,
+      "height": 800,
+      "dpr": 1,
+      "scale": 1,
+      "reduced": false,
+      "modal": true,
+      "staticPixels": true,
+      "keyboardCancel": true,
+      "finalOpacity": 1
+    },
+    {
+      "name": "375",
+      "mode": "relief",
+      "presentation": "static",
+      "width": 375,
+      "height": 667,
+      "dpr": 1,
+      "scale": 1,
+      "reduced": false,
+      "modal": true,
+      "staticPixels": true,
+      "keyboardCancel": true,
+      "finalOpacity": 1
+    },
+    {
+      "name": "narrow",
+      "mode": "relief",
+      "presentation": "static",
+      "width": 320,
+      "height": 568,
+      "dpr": 1,
+      "scale": 1,
+      "reduced": false,
+      "modal": true,
+      "staticPixels": true,
+      "keyboardCancel": true,
+      "finalOpacity": 1
+    },
+    {
+      "name": "landscape",
+      "mode": "relief",
+      "presentation": "static",
+      "width": 667,
+      "height": 320,
+      "dpr": 1,
+      "scale": 1,
+      "reduced": false,
+      "modal": true,
+      "staticPixels": true,
+      "keyboardCancel": true,
+      "finalOpacity": 1
+    },
+    {
+      "name": "high-dpr",
+      "mode": "relief",
+      "presentation": "static",
+      "width": 375,
+      "height": 667,
+      "dpr": 3,
+      "scale": 1,
+      "reduced": false,
+      "modal": true,
+      "staticPixels": true,
+      "keyboardCancel": true,
+      "finalOpacity": 1
+    },
+    {
+      "name": "zoom",
+      "mode": "relief",
+      "presentation": "static",
+      "width": 375,
+      "height": 667,
+      "dpr": 1,
+      "scale": 1.25,
+      "reduced": false,
+      "modal": true,
+      "staticPixels": true,
+      "keyboardCancel": true,
+      "finalOpacity": 1
+    },
+    {
+      "name": "reduced",
+      "mode": "relief",
+      "presentation": "static",
+      "width": 375,
+      "height": 667,
+      "dpr": 1,
+      "scale": 1,
+      "reduced": true,
+      "modal": true,
+      "staticPixels": true,
+      "keyboardCancel": true,
+      "finalOpacity": 1
+    }
+  ],
+  "stability": [
+    {
+      "opacity": null,
+      "animations": [],
+      "ready": "complete"
+    },
+    {
+      "opacity": null,
+      "animations": [],
+      "ready": "complete"
+    },
+    {
+      "opacity": null,
+      "animations": [],
+      "ready": "complete"
+    },
+    {
+      "opacity": null,
+      "animations": [],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [
+        "finished"
+      ],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [],
+      "ready": "complete"
+    },
+    {
+      "opacity": 1,
+      "animations": [],
+      "ready": "complete"
+    }
+  ],
+  "transitions": [
+    [
+      {
+        "time": 139.2999999821186,
+        "opacity": 0,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 145.5,
+        "opacity": 0,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 162.19999998807907,
+        "opacity": 0.17767,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 178.90000000596046,
+        "opacity": 0.340127,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 195.59999999403954,
+        "opacity": 0.489012,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 212.19999998807907,
+        "opacity": 0.623068,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 228.90000000596046,
+        "opacity": 0.742518,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 245.5,
+        "opacity": 0.843715,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 262.19999998807907,
+        "opacity": 0.924134,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 278.7999999821186,
+        "opacity": 0.979306,
+        "animations": [
+          {
+            "state": "running",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 295.59999999403954,
+        "opacity": 1,
+        "animations": [
+          {
+            "state": "finished",
+            "duration": 150
+          }
+        ]
+      },
+      {
+        "time": 312.2999999821186,
+        "opacity": 1,
+        "animations": [
+          {
+            "state": "finished",
+            "duration": 150
+          }
+        ]
+      }
+    ]
+  ],
+  "entry": true,
+  "hold": true,
+  "materials": true,
+  "aliases": true,
+  "motion": true,
+  "historicalMotion": {
+    "mode": "r027",
+    "level": "classic",
+    "pause": true,
+    "resume": true,
+    "reduced": true
+  },
+  "wrongAnswer": true,
+  "networkStatuses": [
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/material",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/hold",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      200
+    ],
+    [
+      "/api/demo/verify",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/catalog",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/challenge",
+      200
+    ],
+    [
+      "/api/redeem",
+      400
+    ],
+    [
+      "/api/challenge",
+      200
+    ]
+  ],
+  "privateFixture": true,
+  "humanTrials": "NOT_RUN",
+  "realMobile": "NOT_RUN"
+}

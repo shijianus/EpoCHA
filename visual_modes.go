@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
+	"image"
 	"image/png"
 	"slices"
 	"time"
@@ -89,8 +90,11 @@ func (e *engine) textRenderModes(ctx context.Context, site string) []textRenderM
 	}
 	for i, mode := range adaptiveModes {
 		if e.visualModeAllowed(ctx, site, mode) == nil {
-			modes = append(modes, textRenderMode{mode, []string{"冷蓝流形 · 动画", "曲面正负空间 · 静态"}[i], visualPresentation(mode), "experimental-visual", "candidate", []string{"hell"}})
+			modes = append(modes, textRenderMode{mode, []string{"冷蓝流形 · 动画", "曲面正负空间 · 静态"}[i], visualPresentation(mode), "experimental-visual", "historical", []string{"hell"}})
 		}
+	}
+	if e.visualModeAllowed(ctx, site, "relief") == nil {
+		modes = append(modes, textRenderMode{"relief", "曲面留白 · 静态实验", "static", "experimental-visual", "candidate", []string{"hell"}})
 	}
 	return modes
 }
@@ -102,7 +106,7 @@ func generateVisualQuestionContext(ctx context.Context, kind, level, mode string
 	if !validRenderSelection(kind, level, mode) {
 		return generated{}, errRejected
 	}
-	if slices.Contains(adaptiveModes, mode) {
+	if mode == "relief" || slices.Contains(adaptiveModes, mode) {
 		if canonicalQuestionType(kind) != textRecognitionType.ID {
 			return generated{}, errRejected
 		}
@@ -116,7 +120,13 @@ func generateVisualQuestionContext(ctx context.Context, kind, level, mode string
 		if _, err = rand.Read(seed[:]); err != nil {
 			return generated{}, err
 		}
-		atlas, report, err := adaptiveAtlas(ctx, answer, mode, level, binary.LittleEndian.Uint64(seed[:]))
+		var atlas *image.Paletted
+		var report renderReport
+		if mode == "relief" {
+			atlas, report, err = reliefAtlas(ctx, answer, level, binary.LittleEndian.Uint64(seed[:]))
+		} else {
+			atlas, report, err = adaptiveAtlas(ctx, answer, mode, level, binary.LittleEndian.Uint64(seed[:]))
+		}
 		if err != nil {
 			return generated{renderReport: report}, err
 		}

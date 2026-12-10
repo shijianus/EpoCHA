@@ -1,5 +1,16 @@
 # EpoCHA 开发接续
 
+## R032 · 2026-12-10 · 当前接续点
+
+从 **`codex/r032-text-finalization`** 接续，父基线是 R031 `2149595948d876ecf39aed586007055f4b2aab51`。不要从 main 或旧 WIP 重建。指定 Linux 的 [8513 实时试玩](https://8513-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition?level=hell&render_mode=relief) 独立于 8508–8512；部署根 `/data/home/epocha-r032-20261209`。源码与运行产物身份见[复现收据](r032-evidence/linux-delivery/engineering/reproduction.sha256)。
+
+- 第三题已停止视觉迭代。唯一新候选 `relief/r032.1` 只供地狱档显式选择；五档缺省仍为 R027，默认档是 standard。未缩小 62 字符集，未放宽大小写、站点、Origin 或一次性消费。
+- Linux 完整工程脚本退出 0；500 题生成无失败。一次 100 对留出评估已结束，不重抽。新旧曲面在三种识别配置下均为 0/100 整题命中，没有证据说明新版比旧版更抗 OCR。详见[本轮交付](R032-DELIVERY.md)。
+- 隔离 Linux Chromium 有正确作答、兑换及业务核验收据。8513 公网 HTTP 矩阵通过；两次公网 Chromium 都完成换题、错答与视口检查，最后均在等待读图输入时超时（rc=1）。不能把隔离成功写成公网正确作答已通过。用户主观确认、统计性真人、现代模型、真机和辅助技术均不得据此判定通过。
+- 下一步只补验该公网正确作答闭环，并由用户试玩确认视觉。确认后接续 `questions.go` 中的第四题 **图形计数（count）**：从现有历史素材、服务端签发与判分开始，不提前加入公开题型目录。本轮未开放 count，也不启动另一轮二维扰字研究。
+
+以下为 **R031 历史记录**，其中的“当前”、分支名及切换命令只适用于当时的版本。
+
 2026-12-08 R031 接续：用户已纠正分类，视觉候选只可在 `hell` 选择，前四档固定原版。
 以 DECISIONS R031 和 API-INTEGRATION 的 R031 章节为准，不能照历史 R030 五档候选矩阵重新开放。
 本轮在现有 R030 工作区接续，上一轮已暂存成果保存为 `2b802d3`，新分支 `codex/r031-hell-visual`。

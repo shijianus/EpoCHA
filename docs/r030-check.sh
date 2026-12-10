@@ -13,7 +13,8 @@ run vet go vet ./...
 run linux-policy node --test linux-policy.test.mjs
 run shell bash -c 'for f in *.sh docs/*.sh experiments/visual-language/*.sh experiments/visual-language/ocr/*.sh;do bash -n "$f" || exit;done'
 run javascript bash -c 'for f in web/*.js docs/*.mjs;do node --check "$f" || exit;done'
-run scoring node --test docs/r030-score.test.mjs
+run scoring node --test docs/r030-score.test.mjs docs/r032-score.test.mjs
+run visual-ui node --test r032-ui-contract.test.mjs
 run unit env EPOCHA_R029_BROWSER_OUT="$r/browser-unit" go test -count=1 ./...
 run race env EPOCHA_R029_BROWSER_OUT="$r/browser-race" CGO_ENABLED=1 go test -race -count=1 ./...
 run build env CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$r/epocha-foundation" .

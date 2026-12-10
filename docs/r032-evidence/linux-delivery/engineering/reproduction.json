@@ -1,0 +1,33 @@
+{
+  "materialized_files": [
+    {
+      "path": "web/hold-page.js",
+      "git_sha256": "44c7a5e79fcef8a158459cb16252e7245e3e95b06eb8512b6acd5d6762909ba2",
+      "tested_sha256": "5aef1566c3db2d51173aaccca1271aecce5b5a1a448675897e792bad0be8d03c",
+      "conversion": "LF -> CRLF; no content change"
+    },
+    {
+      "path": "docs/r029-browser.mjs",
+      "git_sha256": "57c770598db1b1fa4254ec39e63214acae598eadd2c15c7923b50ea048f52fe2",
+      "tested_sha256": "bfd06c2157543a903213acab698a4e65cecfa25609cd854b42a6b04be64e5533",
+      "conversion": "LF -> CRLF; no content change"
+    }
+  ],
+  "compared_files": 126,
+  "scope": [
+    "*.go",
+    "*.sh",
+    "*.mjs",
+    "go.mod",
+    "go.sum",
+    "testdata/**/*",
+    "web/**/*",
+    "experiments/visual-language/recognize/*",
+    "docs/r029-browser.mjs",
+    "docs/r030-check.sh",
+    "docs/r032*.mjs",
+    "docs/r032*go.txt"
+  ],
+  "vendor": "same read-only-use target as the full-final gate",
+  "go_version": "go1.27.3"
+}

@@ -27,16 +27,16 @@ try{
  const verify=async secret=>(await fetch(api+'/siteverify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret,response})})).json();
  assert.equal((await verify('wrong-secret')).success,false);assert.equal((await verify('test-secret')).success,true);assert.equal((await verify('test-secret')).success,false);
  await evaluate('widget.reset()');assert.equal(await evaluate('widget.getResponse()'),'');
- assert.ok(await evaluate(`(()=>{const before=document.querySelectorAll('.epocha-embed').length;for(const level of ['classic','easy','standard','enhanced'])for(const method of ['mountTextRecognition','mountLetters','mountVeiledLetters']){let rejected=false;try{EpoCHA[method]('#slot',{siteKey:'test',level,renderMode:'negative'})}catch(e){rejected=e instanceof TypeError}if(!rejected)return false}return document.querySelectorAll('.epocha-embed').length===before})()`),'invalid candidate/level rejected without DOM');
- for(const kind of ['hold','text-recognition']){
+ assert.ok(await evaluate(`(()=>{const before=document.querySelectorAll('.epocha-embed').length;for(const level of ['classic','easy','standard','enhanced'])for(const renderMode of ['negative','relief'])for(const method of ['mountTextRecognition','mountLetters','mountVeiledLetters']){let rejected=false;try{EpoCHA[method]('#slot',{siteKey:'test',level,renderMode})}catch(e){rejected=e instanceof TypeError}if(!rejected)return false}return document.querySelectorAll('.epocha-embed').length===before})()`),'invalid candidate/level rejected without DOM');
+ for(const [kind,mode] of [['hold',''],['text-recognition','negative'],['text-recognition','relief']]){
   const start=statuses.length;
-  await evaluate(`widget.destroy();window.widget=EpoCHA.mount${kind==='hold'?'Hold':'TextRecognition'}('#slot',{siteKey:'test',level:'${kind==='hold'?'easy':'hell'}',${kind==='hold'?'':"renderMode:'negative'"}});widget.open()`);
+  await evaluate(`widget.destroy();window.widget=EpoCHA.mount${kind==='hold'?'Hold':'TextRecognition'}('#slot',{siteKey:'test',level:'${kind==='hold'?'easy':'hell'}',${kind==='hold'?'':`renderMode:${JSON.stringify(mode)}`}});widget.open()`);
   await until('real cross-origin challenge',()=>statuses.length>start);
   assert.equal(statuses.at(-1),200);
   await until('prepared dialog',()=>evaluate('!!document.querySelector("dialog[open]")'));
   assert.equal(await evaluate('document.querySelector("iframe").contentDocument'),null);
   const frameURL=await evaluate('document.querySelector("iframe").src');assert.equal(new URL(frameURL).searchParams.get('origin'),app);
-  if(kind==='text-recognition')assert.equal(new URL(frameURL).searchParams.get('render_mode'),'negative');
+  if(kind==='text-recognition')assert.equal(new URL(frameURL).searchParams.get('render_mode'),mode);
   await evaluate(`window.postMessage({channel:new URL(document.querySelector('iframe').src).searchParams.get('channel'),action:'success',response:'forged',expires:Math.floor(Date.now()/1000)+120,deadlineAt:Date.now()+5000},location.origin)`);
   await delay(100);assert.equal(await evaluate('widget.getResponse()'),'');
   await evaluate('widget.reset()');assert.equal(await evaluate('document.querySelectorAll("iframe").length'),0);

@@ -34,10 +34,10 @@ func TestR029CrossOriginSDK(t *testing.T) {
 		fmt.Fprintf(w, `<!doctype html><html><head><script src="%s/widget.js" defer></script><script src="%s/hold.js" defer></script><script src="/init.js" defer></script></head><body><div id="slot"></div></body></html>`, service.URL, service.URL)
 	}))
 	defer application.Close()
-	if err := e.configureVisualModes(candidateModes); err != nil {
+	if err := e.configureVisualModes(allVisualModes()); err != nil {
 		t.Fatal(err)
 	}
-	site := siteConfig{ID: "test", Digest: base64.RawURLEncoding.EncodeToString(e.digest("secret", "test-secret")), Origins: []string{application.URL}, VisualModes: []string{"negative"}}
+	site := siteConfig{ID: "test", Digest: base64.RawURLEncoding.EncodeToString(e.digest("secret", "test-secret")), Origins: []string{application.URL}, VisualModes: []string{"negative", "relief"}}
 	if err := e.syncSites([]siteConfig{site}); err != nil {
 		t.Fatal(err)
 	}

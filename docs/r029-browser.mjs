@@ -65,6 +65,7 @@ try {
  await nav('/play/hold');await until('hold entry',()=>evaluate('!!document.querySelector(".epocha-entry")'));
  await evaluate('document.querySelector(".epocha-entry").click()');
  await until('hold ready',()=>exists('#hold-button:enabled'));
+ await stable(true);
  await evaluate(lookup('#hold-button')+'.focus()');
  await call('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
  await delay(500);
@@ -85,6 +86,8 @@ try {
   assert.equal(await evaluate('document.querySelector("#render-mode").value'),mode);
  };
  await nav('/play/text-recognition');await until('text entry',()=>evaluate('!!document.querySelector(".epocha-entry")'));
+ assert.ok(await evaluate('!!document.querySelector(\'a[href="/research/r032/"]\')'), 'current samples and evaluation must be reachable');
+ assert.ok(await evaluate('!!document.querySelector(\'a[href="/research"]\')&&!!document.querySelector(\'a[href="/research/blind"]\')'), 'historical research and anonymous study remain reachable');
  assert.equal(await evaluate('document.querySelector("#preview-mode").value'),'standard');
  assert.ok(await evaluate('document.querySelector("#visual-settings").hidden&&document.querySelector("#render-mode").disabled'));
  await shot('standard-original.png');

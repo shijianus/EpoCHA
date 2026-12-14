@@ -174,6 +174,29 @@ test('R033 default remains standard, and hold never receives text rendering opti
   for (const key of ['renderMode', 'renderModes']) assert.equal(Object.hasOwn(hold.mounts[0], key), false);
 });
 
+test('R033 only the same-origin trial parent can use gateway credentials', async () => {
+  const origin = 'https://test.example';
+  const trial = {origin, pathname:'/play/text-recognition'};
+  for (const [parent, declared, expected] of [
+    [{location:trial}, origin, 'same-origin'],
+    [{location:{...trial, pathname:'/app'}}, origin, 'omit'],
+    [{location:trial}, 'https://other.example', 'omit'],
+    [{get location() { throw new Error('cross origin'); }}, origin, 'omit']
+  ]) {
+    const document = new Element('document');
+    document.getElementById = () => Object.assign(new Element('div'), {getContext:() => ({clearRect() {}})});
+    const calls = [];
+    await runInNewContext(frameSource, {
+      document, window:new Element('window'), parent:{postMessage() {}, get location() { return parent.location; }},
+      location:{origin, search:`?origin=${declared}&channel=frame&site=test&level=hell`},
+      AbortController, URL, URLSearchParams, matchMedia:() => new Element('media'), requestAnimationFrame:fn => fn(),
+      clearTimeout() {}, clearInterval() {},
+      fetch:async (path, options) => { calls.push([path, options.credentials]); return {ok:false, status:401}; }
+    });
+    assert.deepEqual(calls, [['/api/challenge', expected]]);
+  }
+});
+
 test('R033 frame rejects inconsistent challenge metadata, advances on retries and clears animation on static reload', async () => {
   const nodes = new Map();
   const get = id => {

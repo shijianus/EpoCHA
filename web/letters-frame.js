@@ -71,8 +71,18 @@
     feedback.textContent = message;
     present();
   }
+  // Private preview gateways require their own cookie. The query parameter
+  // alone cannot establish the embedding page's identity.
+  let credentials = "omit";
+  if (origin === location.origin) {
+    try {
+      if (parent.location.origin === origin && parent.location.pathname === "/play/text-recognition") {
+        credentials = "same-origin";
+      }
+    } catch { /* Cross-origin parents cannot be inspected. */ }
+  }
   async function api(path, body, signal) {
-    const reply = await fetch(path, {method:"POST", credentials:"omit", signal,
+    const reply = await fetch(path, {method:"POST", credentials, signal,
       headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
     if (!reply.ok) throw Error(String(reply.status));
     return reply.json();

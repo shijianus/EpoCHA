@@ -17,6 +17,8 @@
 
 试玩链接可重复 `render_mode`，例如 `?level=hell&render_mode=adaptive-negative&render_mode=relief`。SDK 支持 `renderModes:["adaptive-negative","relief"]`，与单值 `renderMode` 二选一。组件按选择顺序在领题、换题与答错重试时轮换，每次 HTTP 请求仍只携带单个模式 ID。
 
+受限 HTTPS 试玩入口会在网关校验会话。仅在实际父页面为同源 `/play/text-recognition` 且声明的来源相同时，二维扰字框架使用 Fetch 的 `same-origin`。普通 SDK 接入与跨站嵌入继续使用 `omit`。平台访问链接不得写入仓库、日志或题目参数。
+
 `GET /api/catalog` 的 `text_profiles` 是 UI 的分类来源。每项有 `id/name/default_render_mode/render_modes`；
 模式含 `id/name/presentation/assurance/group/levels`，`group` 为 `baseline/candidate/historical`。
 先按档位取 `render_modes`，无需把五档与所有候选做笛卡尔积。旧 `text_levels/text_render_modes` 保留，

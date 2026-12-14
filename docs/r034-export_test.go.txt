@@ -1,0 +1,88 @@
+package main
+
+import (
+	"bytes"
+	"encoding/base64"
+	"fmt"
+	"image"
+	"image/draw"
+	"image/png"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+)
+
+func TestR034Export(t *testing.T) {
+	root := os.Getenv("EPOCHA_R034_EXPORT")
+	r032NewRoot(t, root)
+	version := visualVersion("adaptive")
+	if version != "r034.1" {
+		t.Fatal("unexpected adaptive renderer")
+	}
+	var rows, truth []map[string]string
+	ctx := t.Context()
+	for i, input := range r032InputSet(t, 100) {
+		answer, seed := input.Answer, input.Seed
+		atlas, _, err := adaptiveAtlas(ctx, answer, "adaptive", "hell", seed)
+		if err != nil || atlas == nil || atlas.Bounds() != image.Rect(0, 0, 4*264, 3*96) {
+			t.Fatalf("pair %d: atlas contract failed", i)
+		}
+		encoded, err := encodeFogLetters(atlas, answer)
+		if err != nil || encoded.answer != answer {
+			t.Fatalf("pair %d: encoding failed", i)
+		}
+		raw, err := base64.StdEncoding.DecodeString(encoded.image)
+		if err != nil || len(raw) == 0 || len(raw) > 64<<10 {
+			t.Fatalf("pair %d: encoded size or base64 failed", i)
+		}
+		decoded, err := png.Decode(bytes.NewReader(raw))
+		if err != nil || decoded.Bounds() != atlas.Bounds() {
+			t.Fatalf("pair %d: PNG contract failed", i)
+		}
+		clear, _, control := r032Generate(ctx, input, 3)
+		if clear.Status != "ok" {
+			t.Fatalf("pair %d: clear control failed", i)
+		}
+
+		save := func(suffix, mode, level, renderer string, im image.Image) {
+			id := input.PairID + "-" + suffix
+			name := "samples/" + id + ".png"
+			var hash string
+			if im == nil {
+				hash = r032Save(t, root, name, control)
+			} else {
+				hash = r032SaveImage(t, root, name, im)
+			}
+			rows = append(rows, map[string]string{
+				"id": id, "pair_id": input.PairID, "mode": mode, "level": level,
+				"renderer": renderer, "image": name, "sha256": hash, "status": "ok",
+			})
+			truth = append(truth, map[string]string{"id": id, "answer": answer})
+		}
+		// Only decoded PNG pixels participate. Palette indices are not color channels.
+		bounds := image.Rect(0, 0, 264, 96)
+		var frames [12]*image.NRGBA
+		for f := range frames {
+			frames[f] = image.NewNRGBA(bounds)
+			draw.Draw(frames[f], bounds, decoded, image.Pt(f%4*264, f/4*96), draw.Src)
+			// score.mjs groups by mode/level. Keep a separate 12-image bucket per pair.
+			save(fmt.Sprintf("frame-%02d", f), "frames", "hell/"+input.PairID, version, frames[f])
+		}
+		minimum, median := image.NewNRGBA(bounds), image.NewNRGBA(bounds)
+		for p := range minimum.Pix {
+			var values [12]byte
+			for f, frame := range frames {
+				values[f] = frame.Pix[p]
+			}
+			slices.Sort(values[:])
+			minimum.Pix[p] = values[0]
+			median.Pix[p] = byte((int(values[5]) + int(values[6])) / 2)
+		}
+		save("minimum", "minimum", "hell", version, minimum)
+		save("median", "median", "hell", version, median)
+		save("clear", "clear", "clean", clear.Renderer, nil)
+	}
+	r032WriteJSON(t, filepath.Join(root, "private/ground-truth.json"), truth)
+	r032WriteJSON(t, filepath.Join(root, "public/manifest.json"), rows)
+}

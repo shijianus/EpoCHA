@@ -210,7 +210,7 @@ func TestR030LiveVersionAndLifecycle(t *testing.T) {
 			if err != nil {
 				t.Fatal(mode, level, err)
 			}
-			wantVersion := map[string]string{"adaptive": "r030.2", "adaptive-negative": "r033.1"}[mode]
+			wantVersion := map[string]string{"adaptive": "r034.1", "adaptive-negative": "r033.1"}[mode]
 			if q.RendererVersion != wantVersion || q.RenderMode != mode {
 				t.Fatal("missing renderer identity")
 			}

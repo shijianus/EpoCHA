@@ -203,14 +203,18 @@ test('R033 frame rejects inconsistent challenge metadata, advances on retries an
     if (!nodes.has(id)) nodes.set(id, new Element('div', id));
     return nodes.get(id);
   };
-  Object.assign(get('sample'), {width:264, height:96, getContext:() => ({clearRect() {}, drawImage() {}})});
-  const requests = [], clocks = new Set();
+  const draws = [], frames = new Map(), clocks = new Set(), media = new Element('media');
+  const context = {clearRect() {}, fillRect() {}, save() {}, restore() {},
+    drawImage(image, x, y) { draws.push(Math.floor(x/264) + 4*Math.floor(y/96)); }};
+  Object.assign(get('sample'), {width:264, height:96, getContext:() => context});
+  const requests = [];
   const replies = [{render_mode:'adaptive'}, {presentation:'static'}, {level:'easy'}, {render_mode:undefined}, {}, {}, {}];
   const document = new Element('document');
   document.getElementById = get;
   await runInNewContext(frameSource, {
     document, window:new Element('window'), parent:{postMessage() {}}, location:{search:'?origin=https://test.example&channel=frame&site=test&level=hell&render_mode=adaptive-negative&render_mode=adaptive'},
-    AbortController, URL, URLSearchParams, matchMedia:() => new Element('media'), requestAnimationFrame:fn => fn(),
+    AbortController, URL, URLSearchParams, matchMedia:() => media,
+    requestAnimationFrame(fn) { frames.set(fn, fn); return fn; }, cancelAnimationFrame(fn) { frames.delete(fn); },
     setTimeout() {}, clearTimeout() {}, setInterval(fn) { clocks.add(fn); return fn; }, clearInterval(fn) { clocks.delete(fn); },
     Image:class { async decode() { const animated = this.src.endsWith('animated'); this.naturalWidth = animated ? 1056 : 264; this.naturalHeight = animated ? 288 : 96; } },
     solveQuestionProof:async () => 'proof',
@@ -237,7 +241,47 @@ test('R033 frame rejects inconsistent challenge metadata, advances on retries an
       assert.equal(get('sample').dataset.ready, 'true');
       assert.equal(get('sample').dataset.renderMode, requests[i].render_mode);
       assert.equal(get('motion').disabled, i % 2 === 0);
-      assert.equal(clocks.size, i % 2);
+      assert.equal(clocks.size, 0);
+      if (i === 5) {
+        let time = 0;
+        const tick = () => {
+          const callbacks = [...frames.values()]; frames.clear(); draws.length = 0;
+          for (const fn of callbacks) fn(time);
+          assert.equal(frames.size, 1, 'single active animation');
+          assert.ok(draws.length > 0);
+          time += 25;
+        };
+        const cycle = ms => {
+          tick();
+          for (let t = 0; t < ms; t += 25) {
+            const step = Math.floor(t * 12 / ms);
+            const lit = new Set();
+            for (const index of draws) {
+              assert.ok(index === step || index === (step + 1) % 12);
+              lit.add(index >> 1);
+              if (index % 2 && index < 11) lit.add((index >> 1) + 1);
+            }
+            assert.ok(lit.size <= 2, 'no three-character transition');
+            if (t % (ms / 12) === 0) assert.ok(draws.includes(step));
+            tick();
+          }
+          assert.ok(draws.includes(0), 'cycle closes');
+        };
+        assert.match(get('motion').textContent, /放慢.*0\.5/);
+        cycle(1800);
+        get('motion').dispatch('click');
+        assert.match(get('motion').textContent, /恢复.*1/);
+        cycle(3600);
+        document.hidden = true; document.dispatch('visibilitychange');
+        assert.equal(frames.size, 0);
+        document.hidden = false; document.dispatch('visibilitychange');
+        assert.equal(frames.size, 1);
+        media.matches = true; media.dispatch('change');
+        assert.match(get('motion').textContent, /恢复.*1/);
+        assert.equal(requests.length, i + 1);
+      } else {
+        assert.equal(frames.size, 0);
+      }
       if (i > 4) assert.equal(requests[i].replace_challenge, 'fixture-' + i);
     }
   }

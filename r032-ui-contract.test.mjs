@@ -230,6 +230,11 @@ test('R033 frame rejects inconsistent challenge metadata, advances on retries an
   for (let i = 0; i < 7; i++) {
     if (i) get('refresh').dispatch('click');
     await setImmediate();
+    if (i === 0) {
+      // The one-shot parent presentation notification is independent of playback.
+      const callbacks = [...frames.values()]; frames.clear();
+      for (const fn of callbacks) fn(0);
+    }
     assert.equal(requests.length, i + 1);
     assert.equal(requests[i].render_mode, i % 2 ? 'adaptive' : 'adaptive-negative');
     assert.equal(Object.hasOwn(requests[i], 'render_modes'), false);

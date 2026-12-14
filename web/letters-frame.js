@@ -23,6 +23,9 @@
 
   let controller, question, atlas, frame = 0, clock, expiry, proof = "";
   let paused = preference.matches, busy = false, presented = false;
+  let slow = preference.matches, elapsed = 0, lastTick, animation;
+  const scanPeriod = 1800;
+  const scanning = () => question?.render_mode === "adaptive";
   function post(action, data = {}) { parent.postMessage({channel, action, ...data}, origin); }
   function present() {
     if (presented) return;
@@ -34,12 +37,56 @@
     ctx.drawImage(atlas, current % 4 * canvas.width, Math.floor(current / 4) * canvas.height,
       canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
   }
-  function playback() {
+  function paintScan() {
+    const {width, height} = canvas;
+    const position = elapsed * 12 / scanPeriod;
+    const index = Math.floor(position), part = position - index;
+    const phase = 2 * Math.PI * elapsed / scanPeriod;
+    const layer = n => {
+      const x = n % 4 * width, y = Math.floor(n / 4) * height;
+      // Sample only inside this slice. A moving row must not pull in neighboring tiles.
+      for (let row = 0; row < height; row += 3) {
+        const dx = preference.matches ? 0 : 1.15 * Math.sin(row / 17 + 2 * phase);
+        ctx.drawImage(atlas, x + 2 + dx, y + row, width - 4, 3, 0, row, width, 3);
+      }
+    };
+    ctx.save();
+    layer(index);
+    if (part) {
+      ctx.globalAlpha = part * part * (3 - 2 * part);
+      layer((index + 1) % 12);
+    }
+    if (!preference.matches) {
+      ctx.fillStyle = "#0f3450";
+      ctx.globalAlpha = .10;
+      for (let i = 0; i < 160; i++) {
+        ctx.fillRect(Math.floor(Math.random() * width), Math.floor(Math.random() * height), 1, 1);
+      }
+    }
+    ctx.restore();
+  }
+  function tick(now) {
+    if (lastTick !== undefined) elapsed = (elapsed + (now - lastTick) * (slow ? .5 : 1)) % scanPeriod;
+    lastTick = now;
+    paintScan();
+    animation = requestAnimationFrame(tick);
+  }
+  function stopPlayback() {
     clearInterval(clock);
+    if (animation !== undefined) cancelAnimationFrame(animation);
+    animation = lastTick = undefined;
+  }
+  function playback() {
+    stopPlayback();
     if (!atlas) return;
     motion.disabled = question.presentation === "static";
     if (motion.disabled) {
       motion.textContent = "静态实验模式";
+      return;
+    }
+    if (scanning()) {
+      motion.textContent = slow ? "恢复速度（1×）" : "放慢速度（0.5×）";
+      if (!document.hidden) animation = requestAnimationFrame(tick);
       return;
     }
     motion.textContent = paused ? "播放动画" : "暂停动画";
@@ -54,9 +101,10 @@
   function clear() {
     controller?.abort();
     clearTimeout(expiry);
-    clearInterval(clock);
+    stopPlayback();
     question = atlas = null;
-    frame = 0;
+    elapsed = frame = 0;
+    motion.textContent = "动画速度";
     proof = "";
     busy = false;
     input.value = "";
@@ -113,10 +161,10 @@
       if (image.naturalWidth !== (still ? 1 : 4) * canvas.width || image.naturalHeight !== (still ? 1 : 3) * canvas.height) throw Error();
       atlas = image;
       question = q;
-      instruction.textContent = "从左到右输入六位字符，区分大小写。";
+      instruction.textContent = scanning() ? "随光带依次输入六位，区分大小写。" : "从左到右输入六位字符，区分大小写。";
       input.autocapitalize = "none";
-      canvas.setAttribute("aria-label", "六位大小写字母与数字");
-      paint();
+      canvas.setAttribute("aria-label", scanning() ? "从左到右循环显影的六位大小写字母与数字，可放慢速度" : "六位大小写字母与数字");
+      if (scanning()) paintScan(); else paint();
       canvas.dataset.renderMode = q.render_mode;
       canvas.dataset.ready = "true";
       playback();
@@ -142,7 +190,7 @@
       const r = await api("/api/redeem", {challenge:question.challenge, origin, proof, answer:input.value}, signal);
       if (signal.aborted) return;
       clearTimeout(expiry);
-      clearInterval(clock);
+      stopPlayback();
       atlas = null;
       motion.disabled = true;
       post("success", {response:r.response, expires:r.expires, assurance:r.assurance, deadlineAt:Date.now() + 6000});
@@ -158,10 +206,13 @@
   });
   input.addEventListener("input", () => { input.setAttribute("aria-invalid", "false"); enabled(); });
   refresh.addEventListener("click", () => load("", question?.expires * 1000 > Date.now() ? question.challenge : ""));
-  motion.addEventListener("click", () => { paused = !paused; playback(); });
+  motion.addEventListener("click", () => {
+    if (scanning()) slow = !slow; else paused = !paused;
+    playback();
+  });
   preference.addEventListener("change", () => {
-    paused = preference.matches;
-    if (paused && atlas) { frame = 0; paint(); }
+    slow = paused = preference.matches;
+    if (paused && atlas && !scanning()) { frame = 0; paint(); }
     playback();
   });
   document.addEventListener("visibilitychange", playback);

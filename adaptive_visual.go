@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-const adaptiveVersion = "r030.2"
+const adaptiveVersion = "r034.1"
 
 var adaptiveModes = []string{"adaptive", "adaptive-negative"}
 
@@ -35,6 +35,7 @@ type adaptiveScene struct {
 	glyphs  [6]adaptiveGlyph
 	profile adaptiveProfile
 	mode    string
+	scan    bool
 	phase   float64
 }
 type adaptiveLayer struct {
@@ -61,7 +62,7 @@ var adaptivePalette = color.Palette{
 }
 
 func planAdaptive(answer, mode, level string, seed uint64) (adaptiveScene, error) {
-	s := adaptiveScene{mode: mode}
+	s := adaptiveScene{mode: mode, scan: mode == "adaptive" && level == "hell"}
 	p, ok := adaptiveProfiles[level]
 	if !ok || !validTextAnswer(answer) || (mode != "adaptive" && mode != "adaptive-negative") {
 		return s, errRejected
@@ -164,7 +165,15 @@ func renderAdaptiveFrame(s adaptiveScene, phase float64) adaptiveFrame {
 		cx := g.x
 		baseline := g.baseline
 		tilt := g.tilt
-		if s.mode == "adaptive" {
+		warpPhase := g.phase + phase*.35
+		if s.scan {
+			// Integer harmonics keep the wrap continuous. Each glyph has its own phase.
+			t := phase + g.phase
+			cx += .65 * s.profile.motion * math.Cos(2*t)
+			baseline += 3.8*math.Sin(t) + .75*math.Sin(2*t+s.phase)
+			tilt += .018 * math.Sin(t)
+			warpPhase = g.phase + phase + .4*math.Sin(2*t)
+		} else if s.mode == "adaptive" {
 			cx += s.profile.motion * .65 * math.Sin(phase+g.phase)
 			baseline += s.profile.motion * math.Sin(phase+g.phase)
 			tilt += .018 * math.Sin(phase+g.phase)
@@ -180,7 +189,7 @@ func renderAdaptiveFrame(s adaptiveScene, phase float64) adaptiveFrame {
 				}
 				yy := (float64(y)-dy-baseline)/g.sy + g.mask.baseline
 				xx := (float64(x)-dx-cx)/g.sx + float64(g.bounds.Min.X+g.bounds.Max.X)/2 + (float64(y)-dy-baseline)*tilt
-				xx += s.profile.warp * math.Sin((yy-g.mask.baseline)/13+g.phase+phase*.35)
+				xx += s.profile.warp * math.Sin((yy-g.mask.baseline)/13+warpPhase)
 				alpha := sampleFogAlpha(g.mask.sharp, xx, yy)
 				if alpha < .04 {
 					continue
@@ -335,13 +344,17 @@ func adaptiveAtlas(ctx context.Context, answer, mode, level string, seed uint64)
 			if err := ctx.Err(); err != nil {
 				return nil, report, err
 			}
-			f := renderAdaptiveFrame(s, float64(frame)*2*math.Pi/12)
+			phase := float64(frame) * 2 * math.Pi / 12
+			f := renderAdaptiveFrame(s, phase)
 			reason = validateAdaptive(f)
 			if reason == "" && mode == "adaptive-negative" {
 				reason = validateSurface(f)
 			}
 			if reason != "" {
 				break
+			}
+			if s.scan {
+				coldScanSlice(f, frame, phase, s.phase)
 			}
 			ox, oy := frame%4*264, frame/4*96
 			for y := 0; y < 96; y++ {

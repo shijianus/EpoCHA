@@ -1,0 +1,36 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// Reuse the approved sharp-font control and the production encoding path.
+// The private pairing file never enters the mounted samples directory.
+func TestR033Export(t *testing.T) {
+	root := os.Getenv("EPOCHA_R033_EXPORT")
+	r032NewRoot(t, root)
+	inputs := r032InputSet(t, 500)
+	var rows []r032Record
+	var truth []map[string]string
+	for _, input := range inputs {
+		for _, group := range []int{1, 2, 3} {
+			row, _, raw := r032Generate(t.Context(), input, group)
+			if row.Status != "ok" {
+				t.Fatalf("generation failed for %s: %s", row.Mode, row.Failure)
+			}
+			if group != 3 {
+				row.Renderer = visualVersion(row.Mode)
+			}
+			row.Image = "samples/" + row.ID + ".png"
+			row.SHA256 = r032Save(t, root, row.Image, raw)
+			row.Frames = []string{row.Image}
+			row.FrameSHA256 = []string{row.SHA256}
+			rows = append(rows, row)
+			truth = append(truth, map[string]string{"id": row.ID, "answer": input.Answer})
+		}
+	}
+	r032WriteJSON(t, filepath.Join(root, "private/ground-truth.json"), truth)
+	r032WriteJSON(t, filepath.Join(root, "public/manifest.json"), rows)
+}

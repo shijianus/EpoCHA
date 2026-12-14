@@ -207,10 +207,10 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	if kind != "entry" && kind != "hold" && kind != textRecognitionType.ID {
 		return q, errRejected
 	}
+	if !validOrigin(origin) || len(site) > 80 {
+		return q, errRejected
+	}
 	if renderMode == "" && kind == textRecognitionType.ID && level == "hell" {
-		if len(site) > 80 || !validOrigin(origin) {
-			return q, errRejected
-		}
 		available := e.textRenderModes(ctx, site)
 		if len(available) == 0 {
 			return q, errRejected
@@ -220,9 +220,6 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 		renderMode = "r027"
 	}
 	if !validRenderSelection(kind, level, renderMode) {
-		return q, errRejected
-	}
-	if !validOrigin(origin) || len(site) > 80 {
 		return q, errRejected
 	}
 	bits, validLevel := challengeWork[level]

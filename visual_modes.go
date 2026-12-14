@@ -37,14 +37,14 @@ func validRenderSelection(kind, level, mode string) bool {
 	return mode == "" || mode == "r027"
 }
 
-func (e *engine) textProfiles(ctx context.Context, site string) []textProfile {
+func textProfiles(hellModes []textRenderMode) []textProfile {
 	names := []string{"原版容易", "普通", "增强", "高难度", "地狱"}
 	original := textRenderMode{"r027", "原版 · 动画", "animated", "experimental-visual", "baseline", slices.Clone(candidateLevels[:4])}
 	profiles := make([]textProfile, 0, len(candidateLevels))
 	for i, level := range candidateLevels {
 		modes := []textRenderMode{original}
 		if level == "hell" {
-			modes = e.textRenderModes(ctx, site)
+			modes = hellModes
 		}
 		profile := textProfile{ID: level, Name: names[i], RenderModes: modes}
 		if len(modes) != 0 {

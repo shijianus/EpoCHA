@@ -11,42 +11,8 @@
     const mounts = {"text-recognition": EpoCHA.mountTextRecognition, hold: EpoCHA.mountHold};
     const mount = mounts[document.body.dataset.question] || EpoCHA.mountHold;
     const preview = document.getElementById("preview-mode");
-    const visual = document.getElementById("render-mode");
-    const profiles = catalog.text_profiles;
-    const query = new URLSearchParams(location.search);
-    let currentVisual, advanced;
-    if (visual) {
-      if (!Array.isArray(profiles) || profiles.length !== 5) throw Error();
-      const settings = document.getElementById("visual-settings");
-      currentVisual = document.createElement("select");
-      currentVisual.id = "current-render-mode";
-      currentVisual.setAttribute("aria-describedby", "visual-note");
-      const label = document.createElement("label");
-      label.htmlFor = currentVisual.id;
-      label.textContent = "视觉模式";
-      const currentRow = document.createElement("div");
-      currentRow.className = "preview-settings";
-      currentRow.append(label, currentVisual);
-      const historicalRow = document.createElement("div");
-      historicalRow.className = "preview-settings";
-      historicalRow.append(...settings.children);
-      const historicalLabel = Array.from(historicalRow.children).find(child => child.tagName === "LABEL");
-      if (historicalLabel) historicalLabel.textContent = "全部视觉模式";
-      advanced = document.createElement("details");
-      advanced.id = "historical-settings";
-      const summary = document.createElement("summary");
-      summary.textContent = "进阶：历史对照";
-      advanced.append(summary, historicalRow);
-      settings.className = "";
-      settings.replaceChildren(currentRow, advanced);
-      preview.replaceChildren(...profiles.map(profile => {
-        const option = document.createElement("option");
-        option.value = profile.id; option.textContent = profile.name; return option;
-      }));
-      preview.value = "standard";
-    }
-    const requestedLevel = query.get("level");
-    if (preview && Array.from(preview.options).some(option => option.value === requestedLevel)) preview.value = requestedLevel;
+    const settings = document.getElementById("visual-settings");
+    const selected = new Set();
     const options = {
       siteKey: catalog.demo_site,
       async confirm(response, info, signal) {
@@ -58,74 +24,95 @@
       onSuccess() { slot.dataset.verification = "accepted"; },
       onError(code) { if (code === "confirmation-failed") slot.dataset.verification = "failed"; }
     };
-    let widget, currentLevel;
+    let widget;
     function show() {
       widget?.destroy();
       delete slot.dataset.verification;
       status.textContent = "";
-      let renderMode;
-      if (visual) {
-        const profile = profiles.find(profile => profile.id === preview.value);
-        const previousMode = currentLevel === preview.value ? visual.value : currentLevel === undefined ? query.get("render_mode") : null;
-        renderMode = profile.render_modes.some(mode => mode.id === previousMode) ? previousMode : profile.default_render_mode;
-        const groups = {baseline:"原版", candidate:"当前实验候选", historical:"历史对照"};
-        visual.replaceChildren(...Object.entries(groups).flatMap(([group, label]) => {
-          const modes = profile.render_modes.filter(mode => mode.group === group);
-          if (!modes.length) return [];
-          const optgroup = document.createElement("optgroup");
-          optgroup.label = label;
-          for (const mode of modes) {
-            const option = document.createElement("option");
-            option.value = mode.id; option.textContent = mode.name; optgroup.append(option);
-          }
-          return [optgroup];
-        }));
-        visual.value = renderMode;
-        const mode = profile.render_modes.find(mode => mode.id === renderMode);
-        currentVisual.replaceChildren(...profile.render_modes.filter(mode => mode.group === "baseline" || mode.group === "candidate").map(mode => {
-          const option = document.createElement("option");
-          option.value = mode.id;
-          option.textContent = mode.name + (mode.group === "candidate" ? "（推荐试用）" : "");
-          return option;
-        }));
-        if (mode.group === "historical") {
-          const option = document.createElement("option");
-          option.value = mode.id;
-          option.textContent = `历史对照：${mode.name}`;
-          option.disabled = true;
-          currentVisual.append(option);
-        }
-        currentVisual.value = renderMode;
-        const showVisual = preview.value === "hell" && profile.render_modes.length > 1;
-        document.getElementById("visual-settings").hidden = !showVisual;
-        visual.disabled = currentVisual.disabled = !showVisual;
-        advanced.hidden = !showVisual || !profile.render_modes.some(mode => mode.group === "historical");
-        advanced.open = showVisual && (mode.group === "historical" || currentLevel === preview.value && advanced.open);
-        document.getElementById("profile-note").textContent = preview.value === "hell"
-          ? "地狱档可选择视觉模式；各候选的识别效果需独立评估。"
-          : "当前使用原版题面；地狱难度可另选实验视觉模式。";
-        const note = document.getElementById("visual-note");
-        note.hidden = !showVisual;
-        note.textContent = `${mode.presentation === "animated" ? "动态题面，可暂停阅读。" : "静态实验题面。"} OCR 测量见「样本与评估」；实验结果不代表通用安全性。`;
+      if (settings) {
         const url = new URL(location.href);
-        if (showVisual) url.searchParams.set("render_mode", renderMode);
-        else url.searchParams.delete("render_mode");
         url.searchParams.set("level", preview.value);
+        url.searchParams.delete("render_mode");
+        for (const id of selected) url.searchParams.append("render_mode", id);
         history.replaceState(null, "", url);
-        currentLevel = preview.value;
+        document.getElementById("visual-note").textContent = selected.size > 1
+          ? `已选 ${selected.size} 项。换题或答错后，按勾选顺序轮换。`
+          : "至少选择一项。多选时，换题或答错后按勾选顺序轮换。";
       }
-      widget = mount(slot, {...options, level:preview?.value || "easy", ...(visual && preview.value === "hell" ? {renderMode} : {})});
+      widget = mount(slot, {...options, level:preview?.value || "easy", ...(selected.size ? {renderModes:[...selected]} : {})});
     }
-    show();
-    if (preview) {
-      preview.addEventListener("change", show);
-      preview.disabled = false;
-    }
-    visual?.addEventListener("change", show);
-    currentVisual?.addEventListener("change", () => {
-      visual.value = currentVisual.value;
+    if (!settings) {
       show();
-    });
+      return;
+    }
+
+    const profiles = catalog.text_profiles;
+    if (!Array.isArray(profiles) || profiles.length !== 5) throw Error();
+    const hell = profiles.find(profile => profile.id === "hell");
+    const modes = new Map();
+    for (const mode of hell.render_modes || []) {
+      if (mode.id && mode.id !== "r027") modes.set(mode.id, mode);
+    }
+    const defaultMode = [hell.default_render_mode, "adaptive-negative", "relief", ...modes.keys()].find(id => modes.has(id));
+    preview.replaceChildren(...profiles.map(profile => {
+      const option = document.createElement("option");
+      option.value = profile.id;
+      option.disabled = profile.id === "hell" && !defaultMode;
+      option.textContent = profile.name + (option.disabled ? "（暂无可用模式）" : "");
+      return option;
+    }));
+    const current = document.getElementById("current-render-modes");
+    const historical = document.getElementById("historical-render-modes");
+    const advanced = document.getElementById("historical-settings");
+    const boxes = [];
+    for (const mode of modes.values()) {
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.name = "render_mode";
+      box.value = mode.id;
+      box.addEventListener("change", () => {
+        if (box.disabled) return;
+        if (box.checked) selected.add(mode.id);
+        else if (selected.size === 1) {
+          box.checked = true;
+          document.getElementById("visual-note").textContent = "请至少保留一项。要更换模式，请先勾选另一项。";
+          return;
+        } else selected.delete(mode.id);
+        show();
+      });
+      const label = document.createElement("label");
+      const name = document.createElement("span");
+      name.textContent = mode.name;
+      label.append(box, name);
+      (mode.group === "candidate" ? current : historical).append(label);
+      boxes.push(box);
+    }
+    advanced.hidden = !historical.children.length;
+    function changeLevel(requested = []) {
+      if (preview.value === "hell" && !defaultMode) preview.value = "standard";
+      const active = preview.value === "hell";
+      selected.clear();
+      if (active) {
+        for (const id of requested) if (modes.has(id)) selected.add(id);
+        if (!selected.size) selected.add(defaultMode);
+      }
+      settings.hidden = settings.disabled = !active;
+      for (const box of boxes) {
+        box.disabled = !active;
+        box.checked = selected.has(box.value);
+      }
+      advanced.open = [...selected].some(id => modes.get(id).group !== "candidate");
+      document.getElementById("profile-note").textContent = active
+        ? "地狱档为实验题面。各模式的可读性和识别效果需独立评估。"
+        : defaultMode ? "当前使用原版题面；地狱难度可另选实验视觉模式。" : "当前使用原版题面。地狱档暂无可用模式。";
+      show();
+    }
+    const query = new URLSearchParams(location.search);
+    const level = query.get("level");
+    preview.value = profiles.some(profile => profile.id === level) ? level : "standard";
+    changeLevel(query.getAll("render_mode"));
+    preview.addEventListener("change", () => changeLevel());
+    preview.disabled = false;
   } catch {
     status.textContent = "Could not load verification. Please try again.";
     retry.hidden = false;

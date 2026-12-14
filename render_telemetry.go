@@ -46,7 +46,10 @@ func visualVersion(mode string) string {
 	if mode == "relief" {
 		return "r032.1"
 	}
-	if slices.Contains(adaptiveModes, mode) {
+	if mode == "adaptive-negative" {
+		return "r033.1"
+	}
+	if mode == "adaptive" {
 		return adaptiveVersion
 	}
 	if mode == "r027" {

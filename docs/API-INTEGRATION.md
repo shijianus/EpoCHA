@@ -1,6 +1,6 @@
 # API 接入
 
-## R031 当前分类：难度 → 地狱档视觉模式
+## R033 当前分类 · 难度与地狱档视觉多选
 
 二维扰字使用 `type:"text-recognition"`，`mode:"visual"` 表示答题通道，所有难度均保留。
 `level` 选择难度，只有 `hell` 才能另外选择实验 `render_mode`；它不是新的题型或风险等级。
@@ -11,7 +11,11 @@
 | easy | 普通 | 省略或 r027（原版） |
 | standard | 增强 | 省略或 r027（原版） |
 | enhanced | 高难度 | 省略或 r027（原版） |
-| hell | 地狱 | 默认 r027；可显式选择获授权候选 |
+| hell | 地狱 | 缺省按授权顺序选择，禁止 `r027` |
+
+`text_render_modes` 只包含地狱档全局和站点共同授权的候选，依次优先 `adaptive-negative`、`relief`，其后为历史模式。未授权任何候选时，该档 `render_modes` 为空数组，默认值为空字符串，页面禁用此档，服务端拒绝签发。
+
+试玩链接可重复 `render_mode`，例如 `?level=hell&render_mode=adaptive-negative&render_mode=relief`。SDK 支持 `renderModes:["adaptive-negative","relief"]`，与单值 `renderMode` 二选一。组件按选择顺序在领题、换题与答错重试时轮换，每次 HTTP 请求仍只携带单个模式 ID。
 
 `GET /api/catalog` 的 `text_profiles` 是 UI 的分类来源。每项有 `id/name/default_render_mode/render_modes`；
 模式含 `id/name/presentation/assurance/group/levels`，`group` 为 `baseline/candidate/historical`。
@@ -36,8 +40,8 @@ SDK 对应 `EpoCHA.mountTextRecognition(container, {siteKey, level:"standard"})`
 `{"error":"request-rejected"}`，不生成、不扣渲染预算、不消费 `replace_challenge`。
 切换难度后重新挂载组件并清空已有凭证；页面自动清理 URL 的残留模式。旧已签发短期挑战沿原规则到期。
 
-五档与候选 ID 保留。原版渲染和新候选像素算法本轮均未修改；既有 OCR 数字仅属于原测量集，
-本轮不据此宣称通用抗识别提升。以下 R019–R030 章节保留历史背景，跨五档候选用法由本节取代。
+`adaptive-negative` 使用 `r033.1` 静态曲面与错位采样。既有 OCR 数字仅属于原测量集。
+以下 R019–R030 章节保留历史背景，当前用法以本节为准。
 
 ## R029 · 第三题内部视觉模式
 

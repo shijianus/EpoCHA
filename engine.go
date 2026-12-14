@@ -207,7 +207,16 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	if kind != "entry" && kind != "hold" && kind != textRecognitionType.ID {
 		return q, errRejected
 	}
-	if renderMode == "" {
+	if renderMode == "" && kind == textRecognitionType.ID && level == "hell" {
+		if len(site) > 80 || !validOrigin(origin) {
+			return q, errRejected
+		}
+		available := e.textRenderModes(ctx, site)
+		if len(available) == 0 {
+			return q, errRejected
+		}
+		renderMode = available[0].ID
+	} else if renderMode == "" {
 		renderMode = "r027"
 	}
 	if !validRenderSelection(kind, level, renderMode) {

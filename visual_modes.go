@@ -31,19 +31,24 @@ type textProfile struct {
 }
 
 func validRenderSelection(kind, level, mode string) bool {
-	return mode == "" || mode == "r027" || canonicalQuestionType(kind) == textRecognitionType.ID && level == "hell"
+	if canonicalQuestionType(kind) == textRecognitionType.ID && level == "hell" {
+		return slices.Contains(allVisualModes(), mode)
+	}
+	return mode == "" || mode == "r027"
 }
 
 func (e *engine) textProfiles(ctx context.Context, site string) []textProfile {
-	modes := e.textRenderModes(ctx, site)
 	names := []string{"原版容易", "普通", "增强", "高难度", "地狱"}
+	original := textRenderMode{"r027", "原版 · 动画", "animated", "experimental-visual", "baseline", slices.Clone(candidateLevels[:4])}
 	profiles := make([]textProfile, 0, len(candidateLevels))
 	for i, level := range candidateLevels {
-		profile := textProfile{ID: level, Name: names[i], DefaultRenderMode: "r027", RenderModes: []textRenderMode{}}
-		for _, mode := range modes {
-			if slices.Contains(mode.Levels, level) {
-				profile.RenderModes = append(profile.RenderModes, mode)
-			}
+		modes := []textRenderMode{original}
+		if level == "hell" {
+			modes = e.textRenderModes(ctx, site)
+		}
+		profile := textProfile{ID: level, Name: names[i], RenderModes: modes}
+		if len(modes) != 0 {
+			profile.DefaultRenderMode = modes[0].ID
 		}
 		profiles = append(profiles, profile)
 	}
@@ -81,21 +86,19 @@ func (e *engine) visualModeAllowed(ctx context.Context, site, mode string) error
 }
 
 func (e *engine) textRenderModes(ctx context.Context, site string) []textRenderMode {
-	modes := []textRenderMode{{"r027", "原版 · 动画", "animated", "experimental-visual", "baseline", append([]string{}, candidateLevels...)}}
+	modes := []textRenderMode{}
+	add := func(id, name, group string) {
+		if e.visualModeAllowed(ctx, site, id) == nil {
+			modes = append(modes, textRenderMode{id, name, visualPresentation(id), "experimental-visual", group, []string{"hell"}})
+		}
+	}
+	add("adaptive-negative", "曲面正负空间 · 静态", "candidate")
+	add("relief", "曲面留白 · 静态实验", "candidate")
 	names := []string{"Negative Space · 正负空间", "Deconstructed · 解构字形", "Contour · 轮廓字形", "Fragmented · 分段字形", "Gestalt · 视觉补全", "Texture · 纹理字形"}
 	for i, mode := range candidateModes {
-		if e.visualModeAllowed(ctx, site, mode) == nil {
-			modes = append(modes, textRenderMode{mode, names[i] + " · 静态实验", "static", "experimental-visual", "historical", []string{"hell"}})
-		}
+		add(mode, names[i]+" · 静态实验", "historical")
 	}
-	for i, mode := range adaptiveModes {
-		if e.visualModeAllowed(ctx, site, mode) == nil {
-			modes = append(modes, textRenderMode{mode, []string{"冷蓝流形 · 动画", "曲面正负空间 · 静态"}[i], visualPresentation(mode), "experimental-visual", "historical", []string{"hell"}})
-		}
-	}
-	if e.visualModeAllowed(ctx, site, "relief") == nil {
-		modes = append(modes, textRenderMode{"relief", "曲面留白 · 静态实验", "static", "experimental-visual", "candidate", []string{"hell"}})
-	}
+	add("adaptive", "冷蓝流形 · 动画", "historical")
 	return modes
 }
 

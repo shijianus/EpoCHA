@@ -212,6 +212,7 @@ test('R033 frame rejects inconsistent challenge metadata, advances on retries an
       assert.match(get('feedback').textContent, /加载失败/);
     } else {
       assert.equal(get('sample').dataset.ready, 'true');
+      assert.equal(get('sample').dataset.renderMode, requests[i].render_mode);
       assert.equal(get('motion').disabled, i % 2 === 0);
       assert.equal(clocks.size, i % 2);
       if (i > 4) assert.equal(requests[i].replace_challenge, 'fixture-' + i);

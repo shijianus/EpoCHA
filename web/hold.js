@@ -116,7 +116,9 @@
       const url = new URL(base + framePath);
       url.search = new URLSearchParams({site:options.siteKey, origin:location.origin, channel,
         level:options.level || "easy", account:String(options.accountLabel || "").slice(0, 80)});
-      if (framePath === "/text-recognition-frame" && options.renderMode) url.searchParams.set("render_mode", options.renderMode);
+      if (textDialog) {
+        for (const mode of options.renderModes) url.searchParams.append("render_mode", mode);
+      }
       frame.src = url.href;
       dialog.append(frame);
       state("loading", "Preparing verification…");
@@ -198,12 +200,20 @@
 
   const api = window.EpoCHA || (window.EpoCHA = {});
   api.mountHold = (container, options = {}) => mountQuestion(container, options, "/hold-frame");
+  const hellModes = new Set(["adaptive-negative", "relief", "adaptive", "negative", "deconstructed", "contour", "fragmented", "gestalt", "texture"]);
   api.mountTextRecognition = (container, options = {}) => {
+    const {renderMode, renderModes} = options;
     const level = options.level || "easy";
-    if (options.renderMode && options.renderMode !== "r027" && level !== "hell") {
-      throw new TypeError("EpoCHA renderMode is only available at level hell");
+    if (renderModes !== undefined && (renderMode !== undefined || !Array.isArray(renderModes) || !renderModes.length || renderModes.length > hellModes.size)) {
+      throw new TypeError("EpoCHA requires either renderMode or a non-empty renderModes array");
     }
-    return mountQuestion(container, options, "/text-recognition-frame");
+    const modes = renderModes ?? (renderMode === undefined ? [] : [renderMode]);
+    for (const mode of modes) {
+      if (level === "hell" ? !hellModes.has(mode) : mode !== "r027") {
+        throw new TypeError("EpoCHA render mode is unavailable at this level");
+      }
+    }
+    return mountQuestion(container, {...options, level, renderModes:[...new Set(modes)]}, "/text-recognition-frame");
   };
   api.mountLetters = api.mountVeiledLetters = api.mountTextRecognition;
   const mount = api.mount;

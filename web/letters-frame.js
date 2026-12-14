@@ -7,6 +7,14 @@
   const canvas = byID("sample"), ctx = canvas.getContext("2d");
   const instruction = byID("instruction");
   const kind = "text-recognition";
+  const level = params.get("level") || "easy";
+  const modes = [...new Set(params.getAll("render_mode"))];
+  if (level !== "hell" && !modes.length) modes.push("r027");
+  function validMode(mode) {
+    if (level !== "hell") return mode === "r027";
+    return ["adaptive-negative", "relief", "adaptive", "negative", "deconstructed", "contour", "fragmented", "gestalt", "texture"].includes(mode);
+  }
+  let nextMode = 0;
   const motion = byID("motion"), preference = matchMedia("(prefers-reduced-motion: reduce)");
   const feedback = byID("feedback");
   const account = byID("account");
@@ -28,13 +36,14 @@
   }
   function playback() {
     clearInterval(clock);
-    if (question?.presentation === "static") {
+    if (!atlas) return;
+    motion.disabled = question.presentation === "static";
+    if (motion.disabled) {
       motion.textContent = "静态实验模式";
-      motion.disabled = true;
       return;
     }
     motion.textContent = paused ? "播放动画" : "暂停动画";
-    if (atlas && !paused && !document.hidden) {
+    if (!paused && !document.hidden) {
       clock = setInterval(() => { frame = (frame + 1) % 12; paint(); }, 180);
     }
   }
@@ -54,6 +63,7 @@
     input.disabled = motion.disabled = submit.disabled = true;
     refresh.disabled = false;
     delete canvas.dataset.ready;
+    delete canvas.dataset.renderMode;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
   }
   function unavailable(message) {
@@ -74,19 +84,22 @@
     refresh.disabled = true;
     feedback.textContent = message || "正在准备题面…";
     try {
+      const requested = modes[nextMode];
+      if (modes.length) nextMode = (nextMode + 1) % modes.length;
+      // Without a selection the site's authorization, not the demo catalog, decides the hell default.
       const q = await api("/api/challenge", {type:kind, mode:"visual", site_key:params.get("site"),
-        origin, level:params.get("level") || "easy", render_mode:params.get("render_mode") || "r027",
-        ...(replace ? {replace_challenge:replace} : {})}, signal);
+        origin, level, render_mode:requested, ...(replace ? {replace_challenge:replace} : {})}, signal);
       if (signal.aborted) return;
-      if (q.type !== kind || q.case_sensitive !== true || q.mime !== "image/png" || typeof q.image !== "string" ||
+      if (q.type !== kind || q.mode !== "visual" || q.level !== level || q.case_sensitive !== true ||
+          typeof q.challenge !== "string" || !q.challenge || q.mime !== "image/png" || typeof q.image !== "string" ||
           q.image.length > 87384 || !Number.isSafeInteger(q.expires) || q.expires * 1000 <= Date.now()) throw Error();
+      if (!validMode(q.render_mode) || (requested !== undefined && q.render_mode !== requested)) throw Error();
+      const still = q.render_mode !== "r027" && q.render_mode !== "adaptive";
+      if (q.presentation !== (still ? "static" : "animated")) throw Error();
       const image = new Image();
       image.src = "data:image/png;base64," + q.image;
       await image.decode();
       if (signal.aborted) return;
-      const still = q.presentation === "static";
-      if (q.presentation && !["static", "animated"].includes(q.presentation)) throw Error();
-      if (q.render_mode && q.render_mode !== (params.get("render_mode") || "r027")) throw Error();
       if (image.naturalWidth !== (still ? 1 : 4) * canvas.width || image.naturalHeight !== (still ? 1 : 3) * canvas.height) throw Error();
       atlas = image;
       question = q;
@@ -94,11 +107,11 @@
       input.autocapitalize = "none";
       canvas.setAttribute("aria-label", "六位大小写字母与数字");
       paint();
+      canvas.dataset.renderMode = q.render_mode;
       canvas.dataset.ready = "true";
       playback();
-      input.focus({preventScroll:true});
       input.disabled = refresh.disabled = false;
-      motion.disabled = still;
+      input.focus({preventScroll:true});
       feedback.textContent = message;
       expiry = setTimeout(() => unavailable("题目已过期，请换一题。"), q.expires * 1000 - Date.now());
       present();
@@ -146,7 +159,7 @@
   let valid = false;
   try { valid = parent !== window && !!channel && channel.length < 100 && new URL(origin).origin === origin &&
     ["http:", "https:"].includes(new URL(origin).protocol); } catch {}
-  if (!valid) { refresh.disabled = true; feedback.textContent = "请从验证入口打开题目。"; return; }
+  if (!valid || !modes.every(validMode)) { refresh.disabled = true; feedback.textContent = "请从验证入口打开题目。"; return; }
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") { event.preventDefault(); clear(); post("cancel"); }
   });

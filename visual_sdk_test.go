@@ -37,7 +37,7 @@ func TestR029CrossOriginSDK(t *testing.T) {
 	if err := e.configureVisualModes(allVisualModes()); err != nil {
 		t.Fatal(err)
 	}
-	site := siteConfig{ID: "test", Digest: base64.RawURLEncoding.EncodeToString(e.digest("secret", "test-secret")), Origins: []string{application.URL}, VisualModes: []string{"negative", "relief"}}
+	site := siteConfig{ID: "test", Digest: base64.RawURLEncoding.EncodeToString(e.digest("secret", "test-secret")), Origins: []string{application.URL}, VisualModes: []string{"negative", "relief", "adaptive-negative", "adaptive"}}
 	if err := e.syncSites([]siteConfig{site}); err != nil {
 		t.Fatal(err)
 	}

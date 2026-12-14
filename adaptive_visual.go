@@ -136,7 +136,14 @@ func planAdaptive(answer, mode, level string, seed uint64) (adaptiveScene, error
 
 func renderAdaptiveFrame(s adaptiveScene, phase float64) adaptiveFrame {
 	f := adaptiveFrame{image: image.NewPaletted(image.Rect(0, 0, 264, 96), adaptivePalette), background: make([]uint8, candidatePixels)}
-	for y := 0; y < 96; y++ {
+	negative := s.mode == "adaptive-negative"
+	if negative {
+		for x := 0; x < 264; x++ {
+			surfaceColumn(&f, x, s.phase)
+		}
+		copy(f.image.Pix, f.background)
+	}
+	for y := 0; !negative && y < 96; y++ {
 		for x := 0; x < 264; x++ {
 			p := y*264 + x
 			t := float64(x)
@@ -147,12 +154,6 @@ func renderAdaptiveFrame(s adaptiveScene, phase float64) adaptiveFrame {
 			}
 			if math.Abs(float64(y)-ribbon-2*math.Sin(phase+t/65)) < .8 {
 				bg = 3
-			}
-			if s.mode == "adaptive-negative" && y > 10 && y < 86 && x > 7 && x < 257 {
-				field := math.Sin(t/64+s.phase) + .46*math.Sin(float64(y)/28+t/110)
-				if field > .10 {
-					bg = 11
-				}
 			}
 			f.background[p] = bg
 			f.image.Pix[p] = bg
@@ -172,14 +173,18 @@ func renderAdaptiveFrame(s adaptiveScene, phase float64) adaptiveFrame {
 		found := false
 		for y := 8; y < 89; y++ {
 			for x := left; x < right; x++ {
-				yy := (float64(y)-baseline)/g.sy + g.mask.baseline
-				xx := (float64(x)-cx)/g.sx + float64(g.bounds.Min.X+g.bounds.Max.X)/2 + (float64(y)-baseline)*tilt
+				p := y*264 + x
+				dx, dy := 0., 0.
+				if negative {
+					dx, dy = surfaceOffset(g, float64(y), f.background[p] >= 8)
+				}
+				yy := (float64(y)-dy-baseline)/g.sy + g.mask.baseline
+				xx := (float64(x)-dx-cx)/g.sx + float64(g.bounds.Min.X+g.bounds.Max.X)/2 + (float64(y)-dy-baseline)*tilt
 				xx += s.profile.warp * math.Sin((yy-g.mask.baseline)/13+g.phase+phase*.35)
 				alpha := sampleFogAlpha(g.mask.sharp, xx, yy)
 				if alpha < .04 {
 					continue
 				}
-				p := y*264 + x
 				layer.ink[p] = uint8(math.Round(alpha * 255))
 				nx := (xx - float64(g.bounds.Min.X)) / float64(g.bounds.Dx())
 				ny := (yy - float64(g.bounds.Min.Y)) / float64(g.bounds.Dy())
@@ -193,8 +198,19 @@ func renderAdaptiveFrame(s adaptiveScene, phase float64) adaptiveFrame {
 					}
 				}
 				ink := uint8(11)
-				if s.mode == "adaptive-negative" && f.background[p] == 11 {
-					ink = 0
+				if negative {
+					bg := f.background[p]
+					if bg >= 8 {
+						ink = 15
+						if bg >= 10 {
+							ink = uint8((x/12 + y/7 + i) % 3)
+						}
+					} else if bg >= 3 {
+						ink = 12
+					} else {
+						ink = 9 + uint8((x/11+y/8+i)%4)
+					}
+					alpha = min(1., alpha*1.12)
 				}
 				if s.mode == "adaptive" && math.Abs(float64(y)-(47+17*math.Sin(float64(x)/80+s.phase)+2*math.Sin(phase+float64(x)/65))) < 1.0 {
 					ink = 9
@@ -321,6 +337,9 @@ func adaptiveAtlas(ctx context.Context, answer, mode, level string, seed uint64)
 			}
 			f := renderAdaptiveFrame(s, float64(frame)*2*math.Pi/12)
 			reason = validateAdaptive(f)
+			if reason == "" && mode == "adaptive-negative" {
+				reason = validateSurface(f)
+			}
 			if reason != "" {
 				break
 			}

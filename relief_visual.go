@@ -11,8 +11,8 @@ import (
 const reliefVersion = "r032.1"
 
 func renderReliefFrame(scene adaptiveScene) adaptiveFrame {
-	// Reuse the measured glyphs and protected-feature masks, without changing the
-	// historical compositor or turning its evidence into measurements of this one.
+	// Relief needs the shared glyph layout before the negative-space refraction.
+	scene.mode = "relief"
 	frame := renderAdaptiveFrame(scene, 0)
 	for y := 0; y < 96; y++ {
 		for x := 0; x < 264; x++ {

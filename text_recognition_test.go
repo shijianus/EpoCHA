@@ -215,7 +215,9 @@ func TestTextRecognitionAliasPoliciesAndReplacement(t *testing.T) {
 	e := testEngine(t)
 	ctx := context.Background()
 	const origin = "https://test.example"
-	config := siteConfig{ID: "test", Digest: base64.RawURLEncoding.EncodeToString(e.digest("secret", "test-secret")), Origins: []string{origin}, Types: []string{"letters", "letters-veil"}, Levels: []string{"classic"}}
+	config := enableVisualTestSite(t, e, []string{"negative"})
+	config.Types = []string{"letters", "letters-veil"}
+	config.Levels = []string{"classic"}
 	if err := e.syncSites([]siteConfig{config}); err != nil {
 		t.Fatal(err)
 	}

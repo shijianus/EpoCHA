@@ -37,44 +37,32 @@ func TestR032CatalogReliefIdentityAndPolicy(t *testing.T) {
 	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &catalog) != nil || len(catalog.Profiles) != 5 {
 		t.Fatal("classified catalog missing")
 	}
-	foundRelief := false
+	wantModes := []string{"adaptive-negative", "relief", "negative", "deconstructed", "contour", "fragmented", "gestalt", "texture", "adaptive"}
 	for i, profile := range catalog.Profiles {
-		if profile.ID != candidateLevels[i] || profile.DefaultRenderMode != "r027" || len(profile.RenderModes) == 0 || profile.RenderModes[0].ID != "r027" || profile.RenderModes[0].Group != "baseline" {
-			t.Fatalf("profile identity/default changed: %+v", profile)
+		if profile.ID != candidateLevels[i] || profile.Name == "" {
+			t.Fatalf("profile identity changed: %+v", profile)
 		}
 		if profile.ID != "hell" {
-			if len(profile.RenderModes) != 1 {
-				t.Fatalf("experimental mode leaked into %s", profile.ID)
+			if profile.DefaultRenderMode != "r027" || len(profile.RenderModes) != 1 || profile.RenderModes[0].ID != "r027" || profile.RenderModes[0].Group != "baseline" || !slices.Equal(profile.RenderModes[0].Levels, candidateLevels[:4]) {
+				t.Fatalf("original scope/default changed: %+v", profile)
 			}
 			continue
 		}
-		if !reflect.DeepEqual(profile.RenderModes, catalog.Modes) {
-			t.Error("legacy mode catalog and hell profile disagree")
+		if profile.DefaultRenderMode != wantModes[0] || len(profile.RenderModes) != len(wantModes) || !reflect.DeepEqual(profile.RenderModes, catalog.Modes) {
+			t.Fatalf("hell default/modes disagree with catalog: %+v", profile)
 		}
-		seen := map[string]bool{}
-		for _, mode := range profile.RenderModes {
-			if seen[mode.ID] {
-				t.Errorf("duplicate mode %s", mode.ID)
+		for j, mode := range profile.RenderModes {
+			group := "historical"
+			if j < 2 {
+				group = "candidate"
 			}
-			seen[mode.ID] = true
-			if mode.ID == "r027" {
-				continue
+			if mode.ID != wantModes[j] || mode.Group != group || !slices.Equal(mode.Levels, []string{"hell"}) || mode.Assurance != "experimental-visual" || mode.Presentation != visualPresentation(mode.ID) {
+				t.Errorf("hell mode %d: %+v", j, mode)
 			}
-			if !slices.Equal(mode.Levels, []string{"hell"}) || mode.Assurance != "experimental-visual" {
-				t.Errorf("experimental scope/assurance changed: %+v", mode)
-			}
-			if mode.ID == "relief" {
-				foundRelief = true
-				if mode.Group != "candidate" || mode.Presentation != "static" || !strings.Contains(mode.Name, "曲面留白") {
-					t.Errorf("relief catalog identity: %+v", mode)
-				}
-			} else if mode.Group != "historical" {
-				t.Errorf("relief must be the sole current candidate; %s is %s", mode.ID, mode.Group)
+			if mode.ID == "relief" && !strings.Contains(mode.Name, "曲面留白") || mode.ID == "adaptive-negative" && !strings.Contains(mode.Name, "曲面正负空间") {
+				t.Errorf("candidate identity: %+v", mode)
 			}
 		}
-	}
-	if !foundRelief {
-		t.Error("hell catalog is missing relief")
 	}
 	if !slices.Contains(allVisualModes(), "relief") {
 		t.Error("relief missing from server mode allowlist")
@@ -108,7 +96,7 @@ func TestR032ModeVersionsPreserveLegacy(t *testing.T) {
 		{"gestalt", "r028-r029", "static"},
 		{"texture", "r028-r029", "static"},
 		{"adaptive", "r030.2", "animated"},
-		{"adaptive-negative", "r030.2", "static"},
+		{"adaptive-negative", "r033.1", "static"},
 		{"relief", "r032.1", "static"},
 	} {
 		if got := visualVersion(tc.mode); got != tc.version {
@@ -159,6 +147,16 @@ func TestR032ReliefRejectsNonHellBeforeSideEffects(t *testing.T) {
 			if w.Code != 400 || strings.TrimSpace(w.Body.String()) != `{"error":"request-rejected"}` {
 				t.Fatalf("%s/%s: status=%d body=%s", kind, level, w.Code, w.Body.String())
 			}
+		}
+	}
+	for _, kind := range []string{"text-recognition", "letters", "letters-veil"} {
+		body, _ := json.Marshal(map[string]string{"site_key": "test", "origin": "https://test.example", "type": kind, "mode": "visual", "level": "hell", "render_mode": "r027", "replace_challenge": old.Token})
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest("POST", "/api/challenge", strings.NewReader(string(body)))
+		r.Header.Set("Origin", "https://test.example")
+		h.ServeHTTP(w, r)
+		if w.Code != 400 || strings.TrimSpace(w.Body.String()) != `{"error":"request-rejected"}` {
+			t.Fatalf("%s/hell accepted r027: status=%d", kind, w.Code)
 		}
 	}
 	for _, kind := range []string{"entry", "hold"} {

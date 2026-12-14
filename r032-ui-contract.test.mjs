@@ -3,8 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { setImmediate } from 'node:timers/promises';
 
 const source = readFileSync(new URL('./web/hold-page.js', import.meta.url), 'utf8');
+const frameSource = readFileSync(new URL('./web/letters-frame.js', import.meta.url), 'utf8');
 
 class Element {
   constructor(tag, id = '') {
@@ -13,137 +15,206 @@ class Element {
     this.children = [];
     this.dataset = {};
     this.listeners = new Map();
-    this.hidden = false;
-    this.disabled = false;
-    this.open = false;
-    this.textContent = '';
-    this._value = '';
+    this.hidden = this.disabled = this.checked = this.open = false;
+    this.textContent = this._value = '';
   }
   append(...children) {
     for (const child of children) {
-      if (child.parentElement) child.parentElement.children.splice(child.parentElement.children.indexOf(child), 1);
       child.parentElement = this;
       this.children.push(child);
     }
   }
-  replaceChildren(...children) {
-    for (const child of this.children) child.parentElement = null;
-    this.children = [];
-    this._value = '';
-    this.append(...children);
-  }
-  get options() { return this.children.flatMap(child => child.tagName === 'OPTION' ? [child] : child.options); }
+  replaceChildren(...children) { this.children = []; this._value = ''; this.append(...children); }
+  get options() { return this.children.filter(child => child.tagName === 'OPTION'); }
   get value() { return this.tagName === 'SELECT' ? this.options.find(option => option.value === this._value)?.value ?? this.options[0]?.value ?? '' : this._value; }
   set value(value) { this._value = value; }
   setAttribute(name, value) { this[name] = value; }
   addEventListener(name, fn) { this.listeners.set(name, [...this.listeners.get(name) ?? [], fn]); }
-  dispatch(name) { for (const fn of this.listeners.get(name) ?? []) fn({target:this}); }
+  dispatch(name) { for (const fn of this.listeners.get(name) ?? []) fn({target:this, preventDefault() {}}); }
+  focus() {}
 }
 
-function modes() {
-  return [
-    {id:'r027', name:'原版 · 动画', presentation:'animated', group:'baseline'},
-    {id:'negative', name:'Negative Space · 正负空间', presentation:'static', group:'historical'},
-    {id:'adaptive', name:'冷蓝流形 · 动画', presentation:'animated', group:'historical'},
-    {id:'adaptive-negative', name:'曲面正负空间 · 静态', presentation:'static', group:'historical'},
-    {id:'relief', name:'曲面留白 · 静态实验', presentation:'static', group:'candidate'}
-  ];
-}
+const baseline = {id:'r027', name:'原版 · 动画', presentation:'animated', group:'baseline'};
+const modes = [
+  {id:'negative', name:'Negative Space · 正负空间', presentation:'static', group:'historical'},
+  {id:'adaptive', name:'冷蓝流形 · 动画', presentation:'animated', group:'historical'},
+  {id:'adaptive-negative', name:'曲面正负空间 · 静态', presentation:'static', group:'candidate'},
+  {id:'relief', name:'曲面留白 · 静态实验', presentation:'static', group:'candidate'}
+];
 
-async function page(query = '', available = modes(), question = 'text-recognition') {
-  const root = new Element('main');
+async function page(query = '', available = modes, defaultMode = 'adaptive-negative', question = 'text-recognition') {
   const elements = new Map();
-  const add = (tag, id, parent = root) => {
-    const element = new Element(tag, id); elements.set(id, element); parent.append(element); return element;
+  const add = (tag, id, parent) => {
+    const element = new Element(tag, id); elements.set(id, element); parent?.append(element); return element;
   };
   add('div', 'hold-widget'); add('p', 'result'); add('button', 'retry');
-  const preview = add('select', 'preview-mode');
-  for (const id of ['easy', 'standard', 'enhanced']) {
-    const option = new Element('option'); option.value = id; preview.append(option);
-  }
-  preview.value = 'easy';
   if (question === 'text-recognition') {
-    const settings = add('div', 'visual-settings');
-    const label = add('label', 'visual-label', settings); label.htmlFor = 'render-mode';
-    add('select', 'render-mode', settings);
+    add('select', 'preview-mode');
+    const settings = add('fieldset', 'visual-settings');
+    add('div', 'current-render-modes', settings);
+    const history = add('details', 'historical-settings', settings);
+    add('div', 'historical-render-modes', history);
     add('p', 'profile-note'); add('p', 'visual-note');
   }
-  const find = (id, element = root) => element.id === id ? element : element.children.map(child => find(id, child)).find(Boolean);
+  const get = id => elements.get(id);
   const mounts = [];
   let destroyed = 0;
   const mount = (slot, options) => { mounts.push(options); return {destroy() { destroyed++; }}; };
   const location = {href:'https://test.example/play/' + question + query, search:query, reload() {}};
   const profiles = ['classic', 'easy', 'standard', 'enhanced', 'hell'].map(id => ({
-    id, name:id, default_render_mode:'r027', render_modes:id === 'hell' ? available : available.filter(mode => mode.id === 'r027')
+    id, name:id, default_render_mode:id === 'hell' ? defaultMode : 'r027', render_modes:id === 'hell' ? available : [baseline]
   }));
   await runInNewContext(source, {
-    document:{body:{dataset:{question}}, getElementById:id => find(id) ?? null, createElement:tag => new Element(tag)},
+    document:{body:{dataset:{question}}, getElementById:id => get(id) ?? null, createElement:tag => new Element(tag)},
     fetch:async () => ({ok:true, json:async () => ({demo_site:'test', text_profiles:profiles})}),
     EpoCHA:{mountTextRecognition:mount, mountHold:mount}, URL, URLSearchParams, location,
     history:{replaceState(state, title, url) { location.href = String(url); location.search = new URL(url).search; }}
   });
-  assert.equal(find('result').textContent, '', 'page initialization failed');
-  return {get:find, mounts, location, destroyed:() => destroyed};
+  assert.equal(get('result').textContent, '', 'page initialization failed');
+  const inputs = (element = get('visual-settings')) => element.children.flatMap(child => child.tagName === 'INPUT' ? [child] : inputs(child));
+  const toggle = id => {
+    const box = inputs().find(input => input.value === id);
+    assert.ok(box && !box.disabled, 'missing enabled checkbox for ' + id);
+    box.checked = !box.checked; box.dispatch('change');
+  };
+  const level = id => { get('preview-mode').value = id; get('preview-mode').dispatch('change'); };
+  const selected = expected => {
+    assert.deepEqual(inputs().filter(input => input.checked).map(input => input.value).sort(), [...expected].sort());
+    assert.deepEqual(new URL(location.href).searchParams.getAll('render_mode'), expected);
+    assert.deepEqual(Array.from(mounts.at(-1).renderModes), expected);
+    assert.equal(Object.hasOwn(mounts.at(-1), 'renderMode'), false);
+  };
+  return {get, mounts, inputs, toggle, level, selected, location, destroyed:() => destroyed};
 }
 
-test('R032 hell keeps r027 default, with only current candidates in primary choices and collapsed history', async () => {
+test('R033 native checkboxes separate current candidates from collapsed historical modes and keep one checked', async () => {
   const p = await page('?level=hell');
-  assert.equal(p.get('render-mode').value, 'r027');
-  assert.equal(p.mounts.at(-1).renderMode, 'r027');
-  const current = p.get('current-render-mode');
-  assert.ok(current, 'missing primary candidate selector');
-  assert.deepEqual(current.options.map(option => option.value), ['r027', 'relief']);
-  assert.match(current.options.find(option => option.value === 'relief').textContent, /推荐.*实验|实验.*推荐/);
-  const advanced = p.get('historical-settings');
-  assert.ok(advanced && advanced.tagName === 'DETAILS', 'history must use native details');
-  assert.equal(advanced.open, false);
-  assert.ok(p.get('render-mode').options.some(option => option.value === 'adaptive-negative'), 'legacy selector lost mode identities');
-  current.value = 'relief'; current.dispatch('change');
-  assert.equal(p.mounts.at(-1).renderMode, 'relief');
-  assert.equal(p.get('render-mode').value, 'relief');
-  assert.equal(new URL(p.location.href).searchParams.get('render_mode'), 'relief');
-  assert.match(p.get('visual-note').textContent, /实验/);
+  const settings = p.get('visual-settings');
+  assert.ok(!settings.hidden && !settings.disabled);
+  assert.deepEqual(p.inputs(p.get('current-render-modes')).map(input => input.value), ['adaptive-negative', 'relief']);
+  const history = p.get('historical-settings');
+  assert.ok(!history.hidden && !history.open);
+  assert.deepEqual(p.inputs(history).map(input => input.value), ['negative', 'adaptive']);
+  for (const input of p.inputs()) {
+    assert.equal(input.parentElement.tagName, 'LABEL');
+    assert.equal(input.type, 'checkbox');
+    assert.equal(input.name, 'render_mode');
+  }
+  p.selected(['adaptive-negative']);
+  p.toggle('adaptive-negative');
+  p.selected(['adaptive-negative']);
+  assert.equal(p.destroyed(), 0, 'an empty selection must not discard an active widget');
+  assert.match(p.get('visual-note').textContent, /至少/);
+  p.toggle('relief');
+  p.selected(['adaptive-negative', 'relief']);
+  history.open = true;
+  p.toggle('adaptive');
+  p.selected(['adaptive-negative', 'relief', 'adaptive']);
+  assert.ok(history.open);
+  p.toggle('relief');
+  p.selected(['adaptive-negative', 'adaptive']);
+  assert.equal(p.destroyed(), 3);
+  assert.deepEqual(Array.from(p.mounts[0].renderModes), ['adaptive-negative'], 'mounted options must be a snapshot');
 });
 
-test('R032 historical direct links preserve modes and open advanced controls without recommending history', async () => {
-  for (const mode of ['negative', 'adaptive', 'adaptive-negative']) {
-    const p = await page('?level=hell&render_mode=' + mode + '&from=archive');
-    assert.equal(p.get('render-mode').value, mode);
-    assert.equal(p.mounts.at(-1).renderMode, mode);
-    assert.ok(p.get('historical-settings')?.open, mode + ': historical link must reveal advanced selection');
-    assert.equal(new URL(p.location.href).searchParams.get('from'), 'archive');
-    const primary = p.get('current-render-mode');
-    assert.equal(primary.value, mode);
-    assert.equal(primary.options.find(option => option.value === mode).disabled, true);
-    assert.doesNotMatch(primary.options.find(option => option.value === mode).textContent, /推荐/);
-    p.get('render-mode').value = 'relief'; p.get('render-mode').dispatch('change');
-    assert.equal(p.mounts.at(-1).renderMode, 'relief');
-    assert.equal(p.get('current-render-mode').value, 'relief');
+test('R033 repeated URL values preserve first-seen order, discard stale values and reveal selected history', async () => {
+  const p = await page('?level=hell&render_mode=adaptive&render_mode=r027&render_mode=relief&render_mode=adaptive&render_mode=missing&from=archive');
+  p.selected(['adaptive', 'relief']);
+  assert.equal(p.get('historical-settings').open, true);
+  assert.equal(new URL(p.location.href).searchParams.get('from'), 'archive');
+  const single = await page('?level=hell&render_mode=negative');
+  single.selected(['negative']);
+  assert.equal(single.get('historical-settings').open, true);
+});
+
+test('R033 all four other levels remove selections, dispose the old instance and restore only the authorized default on return', async () => {
+  const p = await page('?level=hell&render_mode=adaptive&render_mode=relief');
+  for (const level of ['classic', 'easy', 'standard', 'enhanced']) {
+    p.level(level);
+    assert.equal(p.get('visual-settings').hidden, true);
+    assert.equal(p.get('visual-settings').disabled, true);
+    assert.ok(p.inputs().every(box => !box.checked && box.disabled));
+    assert.equal(new URL(p.location.href).searchParams.has('render_mode'), false);
+    assert.equal(p.mounts.at(-1).level, level);
+    for (const key of ['renderMode', 'renderModes']) assert.equal(Object.hasOwn(p.mounts.at(-1), key), false);
+    p.level('hell');
+    p.selected(['adaptive-negative']);
+    assert.equal(p.get('historical-settings').open, false);
+  }
+  assert.equal(p.destroyed(), 8);
+});
+
+test('R033 catalog policy controls fallback, singleton, history-only and unavailable hell profiles', async () => {
+  const relief = await page('?level=hell&render_mode=adaptive-negative', [modes[0], modes[3]], 'relief');
+  relief.selected(['relief']);
+  const single = await page('?level=hell&render_mode=r027', [modes[3]], 'relief');
+  single.selected(['relief']);
+  assert.ok(!single.get('visual-settings').hidden && single.get('historical-settings').hidden);
+  const history = await page('?level=hell', modes.slice(0, 2), 'negative');
+  history.selected(['negative']);
+  assert.ok(history.get('historical-settings').open);
+  for (const available of [[], [baseline]]) {
+    const p = await page('?level=hell&render_mode=r027&render_mode=adaptive', available, '');
+    assert.ok(p.get('preview-mode').options.find(option => option.value === 'hell').disabled);
+    assert.equal(p.get('preview-mode').value, 'standard');
+    assert.ok(p.get('visual-settings').hidden);
+    assert.equal(new URL(p.location.href).searchParams.has('render_mode'), false);
+    assert.equal(p.mounts.at(-1).level, 'standard');
+    assert.equal(p.inputs().length, 0);
   }
 });
 
-test('R032 level changes destroy prior widget and clear all candidate parameters and advanced choices', async () => {
-  const p = await page('?level=hell&render_mode=relief');
-  p.get('preview-mode').value = 'standard'; p.get('preview-mode').dispatch('change');
-  assert.equal(p.destroyed(), 1);
-  assert.equal(p.get('visual-settings').hidden, true);
-  assert.equal(p.get('render-mode').disabled, true);
-  assert.equal(p.get('current-render-mode').disabled, true);
-  assert.equal(new URL(p.location.href).searchParams.has('render_mode'), false);
-  assert.equal(Object.hasOwn(p.mounts.at(-1), 'renderMode'), false);
-  p.get('preview-mode').value = 'hell'; p.get('preview-mode').dispatch('change');
-  assert.equal(p.get('render-mode').value, 'r027');
-  assert.equal(p.get('historical-settings').open, false);
-  assert.equal(p.get('current-render-mode').value, 'r027');
-  assert.equal(p.mounts.at(-1).renderMode, 'r027');
+test('R033 default remains standard, and hold never receives text rendering options', async () => {
+  const standard = await page('?render_mode=negative');
+  assert.equal(standard.mounts[0].level, 'standard');
+  assert.equal(new URL(standard.location.href).searchParams.has('render_mode'), false);
+  const hold = await page('?render_mode=adaptive', modes, '', 'hold');
+  assert.equal(hold.get('visual-settings'), undefined);
+  assert.equal(hold.mounts[0].level, 'easy');
+  for (const key of ['renderMode', 'renderModes']) assert.equal(Object.hasOwn(hold.mounts[0], key), false);
 });
 
-test('R032 catalog policy controls candidate availability and stale links fall back to original', async () => {
-  const p = await page('?level=hell&render_mode=relief', modes().filter(mode => mode.id !== 'relief'));
-  assert.equal(p.mounts.at(-1).renderMode, 'r027');
-  assert.deepEqual(p.get('current-render-mode').options.map(option => option.value), ['r027']);
-  assert.equal(p.get('historical-settings').open, false);
-  const hold = await page('', modes(), 'hold');
-  assert.equal(hold.get('historical-settings'), undefined);
-  assert.equal(Object.hasOwn(hold.mounts.at(-1), 'renderMode'), false);
+test('R033 frame rejects inconsistent challenge metadata, advances on retries and clears animation on static reload', async () => {
+  const nodes = new Map();
+  const get = id => {
+    if (!nodes.has(id)) nodes.set(id, new Element('div', id));
+    return nodes.get(id);
+  };
+  Object.assign(get('sample'), {width:264, height:96, getContext:() => ({clearRect() {}, drawImage() {}})});
+  const requests = [], clocks = new Set();
+  const replies = [{render_mode:'adaptive'}, {presentation:'static'}, {level:'easy'}, {render_mode:undefined}, {}, {}, {}];
+  const document = new Element('document');
+  document.getElementById = get;
+  await runInNewContext(frameSource, {
+    document, window:new Element('window'), parent:{postMessage() {}}, location:{search:'?origin=https://test.example&channel=frame&site=test&level=hell&render_mode=adaptive-negative&render_mode=adaptive'},
+    AbortController, URL, URLSearchParams, matchMedia:() => new Element('media'), requestAnimationFrame:fn => fn(),
+    setTimeout() {}, clearTimeout() {}, setInterval(fn) { clocks.add(fn); return fn; }, clearInterval(fn) { clocks.delete(fn); },
+    Image:class { async decode() { const animated = this.src.endsWith('animated'); this.naturalWidth = animated ? 1056 : 264; this.naturalHeight = animated ? 288 : 96; } },
+    solveQuestionProof:async () => 'proof',
+    fetch:async (path, options) => {
+      const request = JSON.parse(options.body); requests.push(request);
+      const presentation = request.render_mode === 'adaptive' ? 'animated' : 'static';
+      const reply = {type:'text-recognition', mode:'visual', level:'hell', case_sensitive:true, mime:'image/png', expires:Math.floor(Date.now()/1000)+60,
+        challenge:'fixture-' + requests.length, render_mode:request.render_mode, presentation, ...replies.shift()};
+      reply.image = reply.presentation;
+      return {ok:true, json:async () => reply};
+    }
+  });
+  for (let i = 0; i < 7; i++) {
+    if (i) get('refresh').dispatch('click');
+    await setImmediate();
+    assert.equal(requests.length, i + 1);
+    assert.equal(requests[i].render_mode, i % 2 ? 'adaptive' : 'adaptive-negative');
+    assert.equal(Object.hasOwn(requests[i], 'render_modes'), false);
+    if (i < 4) {
+      assert.equal(get('sample').dataset.ready, undefined);
+      assert.equal(get('answer').disabled, true);
+      assert.match(get('feedback').textContent, /加载失败/);
+    } else {
+      assert.equal(get('sample').dataset.ready, 'true');
+      assert.equal(get('motion').disabled, i % 2 === 0);
+      assert.equal(clocks.size, i % 2);
+      if (i > 4) assert.equal(requests[i].replace_challenge, 'fixture-' + i);
+    }
+  }
 });

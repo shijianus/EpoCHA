@@ -29,11 +29,13 @@ func TestFogProfilesRenderBoundedAtlas(t *testing.T) {
 
 func TestNewFogLevelsAreScopedAndRetainExactCase(t *testing.T) {
 	e := testEngine(t)
+	site := enableVisualTestSite(t, e, []string{"negative"})
 	ctx := context.Background()
 	const origin = "https://test.example"
 	for _, level := range []string{"classic", "hell"} {
 		q, err := e.issue(ctx, "test", origin, level, "letters-veil", "visual")
-		if err != nil || q.Level != level || !q.CaseSensitive || q.Choices != 0 {
+		wantMode := map[string]string{"classic": "r027", "hell": "negative"}[level]
+		if err != nil || q.Level != level || q.RenderMode != wantMode || !q.CaseSensitive || q.Choices != 0 {
 			t.Fatalf("fog contract %s: %v", level, err)
 		}
 		for _, kind := range []string{"entry", "hold", "missing", "count"} {
@@ -42,7 +44,9 @@ func TestNewFogLevelsAreScopedAndRetainExactCase(t *testing.T) {
 			}
 		}
 	}
-	if _, err := e.db.Exec("INSERT INTO policies(site,types,levels) VALUES('test','[\"text-recognition\"]','[\"classic\"]')"); err != nil {
+	site.Types = []string{"text-recognition"}
+	site.Levels = []string{"classic"}
+	if err := e.syncSites([]siteConfig{site}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.issue(ctx, "test", origin, "hell", "letters-veil", "visual"); err == nil {

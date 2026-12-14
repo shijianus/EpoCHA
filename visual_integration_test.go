@@ -46,7 +46,7 @@ func TestR029LiveMatrixAndPrivateBoundary(t *testing.T) {
 	for _, mode := range modes {
 		levels := []string{"hell"}
 		if mode == "r027" {
-			levels = candidateLevels
+			levels = candidateLevels[:4]
 		}
 		for _, level := range levels {
 			t.Run(mode+"/"+level, func(t *testing.T) {
@@ -122,12 +122,12 @@ func TestR029PolicyFailClosedAndReplacement(t *testing.T) {
 	if _, err := issue("negative", ""); err == nil {
 		t.Fatal("global default enabled experiments")
 	}
-	site := enableVisualTestSite(t, e, []string{"negative"})
+	site := enableVisualTestSite(t, e, []string{"negative", "contour"})
 	q, err := issue("negative", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, mode := range []string{"texture", "unknown", strings.Repeat("x", 200), "../negative"} {
+	for _, mode := range []string{"r027", "negative,contour", "texture", "unknown", strings.Repeat("x", 200), "../negative"} {
 		if _, err = issue(mode, q.Token); err == nil {
 			t.Fatal("mode policy bypass")
 		}
@@ -137,8 +137,8 @@ func TestR029PolicyFailClosedAndReplacement(t *testing.T) {
 	if err = e.db.QueryRow("SELECT state FROM challenges WHERE id=?", c.ID).Scan(&state); err != nil || state != 0 {
 		t.Fatal("rejected replacement consumed challenge")
 	}
-	next, err := issue("r027", q.Token)
-	if err != nil || next.Token == q.Token {
+	next, err := issue("contour", q.Token)
+	if err != nil || next.Token == q.Token || next.RenderMode != "contour" {
 		t.Fatal("cross-mode replacement")
 	}
 	if err = e.db.QueryRow("SELECT state FROM challenges WHERE id=?", c.ID).Scan(&state); err != nil || state != 1 {
@@ -296,7 +296,7 @@ func TestR029RuntimeBatch(t *testing.T) {
 		maximum := 0
 		levels := []string{"hell"}
 		if mode == "r027" {
-			levels = candidateLevels
+			levels = candidateLevels[:4]
 		}
 		for _, level := range levels {
 			for range 5 {

@@ -210,7 +210,8 @@ func TestR030LiveVersionAndLifecycle(t *testing.T) {
 			if err != nil {
 				t.Fatal(mode, level, err)
 			}
-			if q.RendererVersion != adaptiveVersion || q.RenderMode != mode {
+				wantVersion := map[string]string{"adaptive": "r030.2", "adaptive-negative": "r033.1"}[mode]
+				if q.RendererVersion != wantVersion || q.RenderMode != mode {
 				t.Fatal("missing renderer identity")
 			}
 			raw, _ := base64.StdEncoding.DecodeString(q.Image)
@@ -227,7 +228,7 @@ func TestR030LiveVersionAndLifecycle(t *testing.T) {
 			}
 			c, _ := e.parse(q.Token, "challenge")
 			var version, actual, profile string
-			if err = e.db.QueryRow("SELECT renderer_version,render_mode,profile FROM challenge_renders WHERE challenge_id=?", c.ID).Scan(&version, &actual, &profile); err != nil || version != adaptiveVersion || actual != mode || profile != level {
+			if err = e.db.QueryRow("SELECT renderer_version,render_mode,profile FROM challenge_renders WHERE challenge_id=?", c.ID).Scan(&version, &actual, &profile); err != nil || version != wantVersion || actual != mode || profile != level {
 				t.Fatal("durable identity", err)
 			}
 			public, _ := json.Marshal(q)

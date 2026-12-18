@@ -1,3 +1,10 @@
+*.go text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.sh text eol=lf
+*.md text eol=lf
+*.html text eol=lf
+*.css text eol=lf
 # Exact-byte experimental artifacts, including Linux evidence and PNGs.
 experiments/visual-language/** -text
 docs/r029-evidence/** -text -whitespace

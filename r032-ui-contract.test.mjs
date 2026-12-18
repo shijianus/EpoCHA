@@ -6,7 +6,8 @@ import { runInNewContext } from 'node:vm';
 import { setImmediate } from 'node:timers/promises';
 
 const source = readFileSync(new URL('./web/hold-page.js', import.meta.url), 'utf8');
-const frameSource = readFileSync(new URL('./web/letters-frame.js', import.meta.url), 'utf8');
+const frameSource = ['cold-scan.js', 'letters-frame.js']
+  .map(file => readFileSync(new URL('./web/' + file, import.meta.url), 'utf8')).join('\n');
 
 class Element {
   constructor(tag, id = '') {
@@ -197,6 +198,23 @@ test('R033 only the same-origin trial parent can use gateway credentials', async
   }
 });
 
+test('R034 renders the closing transition from the last and first tiles only', () => {
+  const paintSource = readFileSync(new URL('./web/cold-scan.js', import.meta.url), 'utf8');
+  const scan = runInNewContext(paintSource + '\ncoldScan');
+  assert.equal(scan.period, 1800);
+  const atlas = {naturalWidth:1056, naturalHeight:288};
+  for (const [ms,expected] of [[0,[[0,1]]], [75,[[0,1],[1,.25]]], [1725,[[11,1],[0,.75]]], [1800,[[0,1]]]]) {
+    const layers = [];
+    const ctx = {save() {}, restore() {}, drawImage(image, x, y, width, height) {
+      assert.equal(image, atlas);
+      assert.deepEqual([width,height],[264,96]);
+      layers.push([x/264 + 4*y/96, this.globalAlpha]);
+    }};
+    scan.paint(ctx, atlas, ms, true);
+    assert.deepEqual(layers, expected);
+  }
+});
+
 test('R033 frame rejects inconsistent challenge metadata, advances on retries and clears animation on static reload', async () => {
   const nodes = new Map();
   const get = id => {
@@ -204,8 +222,17 @@ test('R033 frame rejects inconsistent challenge metadata, advances on retries an
     return nodes.get(id);
   };
   const draws = [], frames = new Map(), clocks = new Set(), media = new Element('media');
-  const context = {clearRect() {}, fillRect() {}, save() {}, restore() {},
-    drawImage(image, x, y) { draws.push(Math.floor(x/264) + 4*Math.floor(y/96)); }};
+  let specks = 0;
+  const context = {clearRect() {}, fillRect(x,y,w,h) {
+    assert.ok(x >= 0 && x < 264 && y >= 0 && y < 96 && w === 1 && h === 1);
+    assert.ok(this.globalAlpha > 0 && this.globalAlpha <= .12);
+    specks++;
+  }, save() {}, restore() {},
+    drawImage(image, x, y, w, h) {
+      const tile = Math.floor(x/264) + 4*Math.floor(y/96);
+      assert.ok(x >= 0 && y >= 0 && x+w <= (tile%4+1)*264 && y+h <= (Math.floor(tile/4)+1)*96);
+      draws.push(tile);
+    }};
   Object.assign(get('sample'), {width:264, height:96, getContext:() => context});
   const requests = [];
   const replies = [{render_mode:'adaptive'}, {presentation:'static'}, {level:'easy'}, {render_mode:undefined}, {}, {}, {}];
@@ -250,39 +277,52 @@ test('R033 frame rejects inconsistent challenge metadata, advances on retries an
       if (i === 5) {
         let time = 0;
         const tick = () => {
-          const callbacks = [...frames.values()]; frames.clear(); draws.length = 0;
+          const callbacks = [...frames.values()]; frames.clear(); draws.length = specks = 0;
           for (const fn of callbacks) fn(time);
           assert.equal(frames.size, 1, 'single active animation');
           assert.ok(draws.length > 0);
+          assert.ok(media.matches ? specks === 0 : specks > 0 && specks <= 200);
           time += 25;
         };
         const cycle = ms => {
           tick();
+          const exposure = [0,0,0,0,0,0];
           for (let t = 0; t < ms; t += 25) {
             const step = Math.floor(t * 12 / ms);
-            const lit = new Set();
-            for (const index of draws) {
-              assert.ok(index === step || index === (step + 1) % 12);
-              lit.add(index >> 1);
-              if (index % 2 && index < 11) lit.add((index >> 1) + 1);
-            }
+            const tiles = [...new Set(draws)];
+            const boundary = t % (ms / 12) === 0;
+            assert.deepEqual(tiles, boundary ? [step] : [step, (step + 1) % 12]);
+            const lit = new Set(tiles.map(n => n >> 1));
             assert.ok(lit.size <= 2, 'no three-character transition');
-            if (t % (ms / 12) === 0) assert.ok(draws.includes(step));
+            exposure[tiles[0] >> 1] += 25;
             tick();
           }
-          assert.ok(draws.includes(0), 'cycle closes');
+          assert.deepEqual(exposure, Array(6).fill(ms/6));
+          assert.deepEqual([...new Set(draws)], [0], 'cycle closes');
         };
         assert.match(get('motion').textContent, /放慢.*0\.5/);
         cycle(1800);
         get('motion').dispatch('click');
         assert.match(get('motion').textContent, /恢复.*1/);
         cycle(3600);
+        for (let j = 0; j < 30; j++) tick();
+        const beforeSwitch = [...new Set(draws)];
+        assert.deepEqual(beforeSwitch, [2,3]);
+        get('motion').dispatch('click');
+        tick();
+        assert.deepEqual([...new Set(draws)], beforeSwitch, 'speed change keeps position');
         document.hidden = true; document.dispatch('visibilitychange');
         assert.equal(frames.size, 0);
+        time += 1975;
         document.hidden = false; document.dispatch('visibilitychange');
         assert.equal(frames.size, 1);
+        tick();
+        assert.deepEqual([...new Set(draws)], beforeSwitch, 'hidden time is excluded');
         media.matches = true; media.dispatch('change');
         assert.match(get('motion').textContent, /恢复.*1/);
+        tick();
+        for (let j = 0; j < 12; j++) tick();
+        assert.deepEqual([...new Set(draws)], [3,4]);
         assert.equal(requests.length, i + 1);
       } else {
         assert.equal(frames.size, 0);

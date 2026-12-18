@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-const adaptiveVersion = "r034.1"
+const adaptiveVersion = "r034.2"
 
 var adaptiveModes = []string{"adaptive", "adaptive-negative"}
 
@@ -170,7 +170,12 @@ func renderAdaptiveFrame(s adaptiveScene, phase float64) adaptiveFrame {
 			// Integer harmonics keep the wrap continuous. Each glyph has its own phase.
 			t := phase + g.phase
 			cx += .65 * s.profile.motion * math.Cos(2*t)
-			baseline += 3.8*math.Sin(t) + .75*math.Sin(2*t+s.phase)
+			// Keep the visible pair away from a turning point, including at the wrap.
+			drift := phase - (float64(2*i)+.5)*math.Pi/6 + .24*math.Sin(g.phase)
+			if math.Cos(g.phase) < 0 {
+				drift += math.Pi
+			}
+			baseline += 4.1*math.Sin(drift) + .35*math.Sin(2*drift+s.phase)
 			tilt += .018 * math.Sin(t)
 			warpPhase = g.phase + phase + .4*math.Sin(2*t)
 		} else if s.mode == "adaptive" {
@@ -354,7 +359,9 @@ func adaptiveAtlas(ctx context.Context, answer, mode, level string, seed uint64)
 				break
 			}
 			if s.scan {
-				coldScanSlice(f, frame, phase, s.phase)
+				if reason = coldScanSlice(f, frame, phase, s.phase); reason != "" {
+					break
+				}
 			}
 			ox, oy := frame%4*264, frame/4*96
 			for y := 0; y < 96; y++ {

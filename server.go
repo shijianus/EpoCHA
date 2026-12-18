@@ -86,6 +86,7 @@ func newHandler() http.Handler {
 		{"/text-recognition-frame", "web/letters-frame.html", "text/html; charset=utf-8"},
 		{"/letters-frame", "web/letters-frame.html", "text/html; charset=utf-8"},
 		{"/letters-veil-frame", "web/letters-frame.html", "text/html; charset=utf-8"},
+		{"/cold-scan.js", "web/cold-scan.js", "text/javascript; charset=utf-8"},
 		{"/letters-frame.js", "web/letters-frame.js", "text/javascript; charset=utf-8"},
 		{"/letters.css", "web/letters.css", "text/css; charset=utf-8"},
 		{"/question-proof.js", "web/question-proof.js", "text/javascript; charset=utf-8"},

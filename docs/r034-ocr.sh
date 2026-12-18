@@ -11,6 +11,8 @@ export GOTOOLCHAIN=local GOPROXY=off GONOPROXY=none GOWORK=off CGO_ENABLED=0
 export EPOCHA_OCR_IMAGE=${EPOCHA_OCR_IMAGE:-epocha-visual-ocr:r028}
 [[ $(go version) == 'go version go1.27.3 linux/'* ]] || blocked 'Go 1.27.3 required'
 command -v node >/dev/null || blocked 'Node required'
+command -v chromium >/dev/null || blocked 'Chromium required for Canvas midpoints'
+chromium --version
 [[ ${DOCKER_HOST:-unix:///var/run/docker.sock} == unix:///* ]] || blocked 'local Docker socket required'
 unset DOCKER_CONTEXT
 export DOCKER_HOST=${DOCKER_HOST:-unix:///var/run/docker.sock}
@@ -29,21 +31,27 @@ const fs = require('node:fs'), {createHash} = require('node:crypto'), assert = r
 const root = process.argv[2], read = path => fs.readFileSync(root + '/' + path, 'utf8');
 const rows = JSON.parse(read('data/public/manifest.json'));
 const privateRows = JSON.parse(read('data/private/ground-truth.json'));
-assert.equal(privateRows.length, 1500);
-const truth = new Map(privateRows.map(r => [r.id, r.answer]));
 const pairs = new Map(), samples = new Map();
-assert.equal(rows.length, 1500);
-assert.equal(truth.size, 1500);
-assert.equal(fs.readdirSync(root + '/data/public/samples').length, 1500);
-for (const {id, pair_id:pair, mode, level, image, sha256, status} of rows) {
+const series = {frames:'frame', canvas:'canvas'};
+const singles = ['minimum','median','canvas-minimum','canvas-median','clear'];
+const expected = 100 * (12 * Object.keys(series).length + singles.length);
+assert.equal(privateRows.length, expected);
+const truth = new Map(privateRows.map(r => [r.id, r.answer]));
+assert.equal(rows.length, expected);
+assert.equal(truth.size, expected);
+assert.equal(fs.readdirSync(root + '/data/public/samples').length, expected);
+for (const {id, pair_id:pair, mode, level, renderer, image, sha256, status} of rows) {
   const answer = truth.get(id), file = id + '.png';
   assert.ok(/^[a-f0-9]{32}$/.test(pair) && typeof answer === 'string' && /^[A-Za-z0-9]{6}$/.test(answer));
   if (!pairs.has(pair)) pairs.set(pair, answer);
   assert.ok(pairs.get(pair) === answer && !samples.has(file) && status === 'ok');
-  if (mode === 'frames') {
-    assert.ok(id.startsWith(pair + '-') && /^frame-(0\d|1[01])$/.test(id.slice(33)) && level === 'hell/' + pair);
+  assert.equal(renderer, mode === 'clear' ? 'approved-font-sharp-style0' : 'r034.2');
+  if (Object.hasOwn(series, mode)) {
+    assert.equal(id.slice(0,-2), pair + '-' + series[mode] + '-');
+    assert.match(id.slice(-2), /^(0\d|1[01])$/);
+    assert.equal(level, 'hell/' + pair);
   } else {
-    assert.ok(['minimum','median','clear'].includes(mode) && id === pair + '-' + mode);
+    assert.ok(singles.includes(mode) && id === pair + '-' + mode);
     assert.equal(level, mode === 'clear' ? 'clean' : 'hell');
   }
   assert.equal(image, 'samples/' + file);
@@ -66,42 +74,79 @@ if (run.status !== 0) {
 const {engine, configurations, levels} = JSON.parse(read('ocr/ocr-summary.json'));
 assert.match(engine, /^tesseract 5\.3\.4\s/m);
 assert.match(engine, /^[a-f0-9]{64}\s+\S+\/eng\.traineddata$/m);
-const calls = new Set(), failed = {psm7:0, psm13:0};
+const calls = new Map(), failed = {psm7:0, psm13:0};
 for (const line of read('ocr/calls.tsv').replace(/\n$/, '').split('\n')) {
   const [file, psm, rc, ns, extra] = line.split('\t');
   assert.ok(samples.has(file) && ['7','13'].includes(psm) && extra === undefined);
   assert.ok(/^(0|[1-9]\d{0,2})$/.test(rc) && Number(rc) <= 255 && /^[1-9]\d*$/.test(ns));
   const key = file + '.psm' + psm;
   assert.ok(!calls.has(key), 'duplicate OCR call');
-  calls.add(key);
+  calls.set(key, {ok:rc === '0', ms:Number(ns)/1e6});
   failed['psm' + psm] += Number(rc !== '0');
   // Empty output is allowed and scored as malformed. A missing output invalidates the run.
   read('ocr/' + key + '.txt');
 }
-assert.equal(calls.size, 3000);
-const summary = {renderer:'adaptive/r034.1', pairs:100, images:samples.size, calls:calls.size, configurations:{}};
+assert.equal(calls.size, 2 * expected);
+const summary = {renderer:'adaptive/r034.2', pairs:100, images:samples.size, calls:calls.size, configurations:{}};
 let ok = true;
 for (const psm of ['psm7', 'psm13']) {
   const groups = configurations[psm], results = {};
   let errors = 0;
-  for (const mode of ['frames','minimum','median','clear']) {
+  for (const mode of [...Object.keys(series), ...singles]) {
     const {n, exact, malformed, tool_failures} = groups[mode];
-    assert.equal(n, mode === 'frames' ? 1200 : 100);
+    assert.equal(n, Object.hasOwn(series, mode) ? 1200 : 100);
     assert.ok([exact, malformed, tool_failures].every(x => Number.isInteger(x) && x >= 0));
     assert.ok(exact + malformed + tool_failures <= n);
     errors += tool_failures;
     let hits = exact;
-    if (mode === 'frames') {
-      const buckets = [...pairs.keys()].map(pair => levels[psm]['frames/hell/' + pair]);
+    if (Object.hasOwn(series, mode)) {
+      const buckets = [...pairs.keys()].map(pair => levels[psm][mode + '/hell/' + pair]);
       assert.ok(buckets.every(b => b.n === 12 && Number.isInteger(b.exact) && b.exact >= 0 && b.exact <= 12));
       assert.equal(buckets.reduce((total,b) => total + b.exact, 0), exact);
       hits = buckets.filter(b => b.exact > 0).length;
     }
-    results[mode] = {n:100, exact:hits, exact_rate:hits/100, images:n, image_hits:exact, malformed, tool_failures};
+    const wall = new Map();
+    for (const row of rows) {
+      if (row.mode !== mode) continue;
+      const {ms} = calls.get(row.id + '.png.' + psm);
+      wall.set(row.pair_id, (wall.get(row.pair_id) ?? 0) + ms);
+    }
+    const times = [...wall.values()].sort((a,b) => a-b);
+    assert.equal(times.length, 100);
+    assert.ok(times.every(ms => Number.isFinite(ms) && ms > 0));
+    results[mode] = {n:100, exact:hits, exact_rate:hits/100, images:n, image_hits:exact, malformed, tool_failures,
+      per_pair_wall_p50_ms:times[49], per_pair_wall_p95_ms:times[94]};
     if (tool_failures || (mode === 'clear' ? hits < 40 : hits !== 0)) ok = false;
   }
+  // Report partial recognition separately. These views contain one complete glyph.
+  const single = {images:0, one_alphanumeric:0, exact:0, matched_positions_per_pair:Array(7).fill(0)};
+  const matched = new Map();
+  for (const {id,mode,pair_id} of rows) {
+    if (mode !== 'frames' || Number(id.slice(-2)) % 2 !== 0) continue;
+    const key = id + '.png.' + psm;
+    if (!matched.has(pair_id)) matched.set(pair_id, {seen:0, correct:0});
+    const pair = matched.get(pair_id);
+    pair.seen++;
+    single.images++;
+    if (!calls.get(key).ok) continue;
+    const text = read('ocr/' + key + '.txt').replace(/[\r\n]+$/, '');
+    if (/^[A-Za-z0-9]$/.test(text)) {
+      single.one_alphanumeric++;
+      if (text === truth.get(id)[Number(id.slice(-2))/2]) {
+        single.exact++;
+        pair.correct++;
+      }
+    }
+  }
+  assert.equal(single.images, 600);
+  assert.equal(matched.size, 100);
+  for (const pair of matched.values()) {
+    assert.equal(pair.seen, 6);
+    single.matched_positions_per_pair[pair.correct]++;
+  }
+  if (single.matched_positions_per_pair[6] !== 0) ok = false;
   assert.equal(errors, failed[psm]);
-  summary.configurations[psm] = results;
+  summary.configurations[psm] = {...results, single_glyph:single};
 }
 summary.status = ok ? 'PASS' : 'FAIL';
 const report = JSON.stringify(summary, null, 2);

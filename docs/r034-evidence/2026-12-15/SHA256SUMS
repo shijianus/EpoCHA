@@ -1,0 +1,19 @@
+# 2026-12-15 Linux x86_64 / c68b82d9771218cded4c78d0975f27aeb8f3f334
+# Relative to the R034 project root. The two bin/ products are distributed separately.
+# git archive --format=tar c68b82d9771218cded4c78d0975f27aeb8f3f334 | sha256sum
+# 97aeef30ab541046e51e3d7c965af8ebe6e439b181ff332124d3001a903ef943
+# Docker image ID sha256:591bd3cad345c960626a79bd92b3fff223ada7588efddc742a105a3d20bddf3d
+# Linux run-only files, excluded from distribution
+# e14f0f63decba57b4b3ba0412591373926d4a109d1710e3848278c4efdbf41b8  paired/data/public/manifest.json
+# a7250268a33ac73cfcd1922110cd5cc9be177d8a042c7089e6783bffa2fd69c5  paired/ocr/ocr-summary.json
+# b1bae275341671fa09519194e5433dca9215e7d2d6bc4dee8957c434ab777e53  paired/ocr/calls.tsv
+# 8618883b469ea68ed7651debb017ef6e12216d098a9c253088c4122bdbdf72b6  node.log
+# 00722d406f71f35ae64a0861b573b032d7652243d1dfff0de315ca72d08dcb71  unit.log
+# 908b9627d6412347dc6dcd4b242ba6e60c7ee26320bd711e40343d210ae38ff8  race.log
+e63d5ab52ed8f894cfe71e84d68f55c316730233f77e477889e68a1344167a48  bin/2026-12-15/epocha-linux-amd64
+233a3b2db8ad0d5e70e5edae61c051efb60806813274920a60862ceabfdc2f0c  bin/2026-12-15-delta/r033-to-r034.patch
+7b76623ee8175ac5ab5e8fdc0cf3406ad54ce72578f251c2021035ee90a34ef9  docs/r034-evidence/2026-12-15/r034-summary/r034-summary.json
+91271ff75ebee3b42e252e7d084aff4bb9b51a746c57db2ee4faac5cbb0ab18c  docs/r034-evidence/2026-12-15/tool-fingerprint/tool-fingerprint.txt
+7b97bc998570eba3f367f663674a6fb246794b5f6cb7168059971a90655e0952  docs/r034-evidence/2026-12-15/unit-browser/result.json
+4dad2d225defc4b7ea22a68b69f18e235acdfed68dc419d35ad21f3a49f9e5c6  docs/r034-evidence/2026-12-15/race-browser/result.json
+52c1547b7b13485b60ec516279982f20eac326be7c45639be29a5ee36f52784b  docs/r034-evidence/2026-12-15/canvas/adaptive-375.png

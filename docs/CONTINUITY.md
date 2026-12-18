@@ -1,6 +1,14 @@
 # EpoCHA 开发接续
 
-## R032 · 2026-12-10 · 当前接续点
+## R034.2 · 2026-12-15 · 本地待验收
+
+`hell / adaptive` 在本地工作树采用等时显影和裁切后检查，新增 `web/cold-scan.js`，离线评测增加 12 个 Canvas 过渡中点。指定 Linux 仅检出 `c68b82d`，本地修订未提交、未推送，工程与 OCR 均 **BLOCKED**。[版本区分及基线复测](DESIGN.md#cold-blue-r034) 记录了旧版的首次超时和复跑结果。没有开放公网。
+
+## R034 · 2026-12-15 · 冷蓝流形动画
+
+当前独立分支为 `codex/wip-r034-cold-scan`，受测提交为 `c68b82d`。`hell / adaptive` 的 `r034.1` 使用局部显影、连续形变和半速播放。见[单独选中动画](API-INTEGRATION.md)和[本轮 Linux 结果及边界](DESIGN.md#cold-blue-r034)。本轮没有部署公网服务。旧链接和下面各轮的默认模式约定只适用于对应版本。
+
+## R032 · 2026-12-10 · 历史接续点
 
 从 **`codex/r032-text-finalization`** 接续，父基线是 R031 `2149595948d876ecf39aed586007055f4b2aab51`。不要从 main 或旧 WIP 重建。指定 Linux 的 [8513 实时试玩](https://8513-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition?level=hell&render_mode=relief) 独立于 8508–8512；部署根 `/data/home/epocha-r032-20261209`。源码与运行产物身份见[复现收据](r032-evidence/linux-delivery/engineering/reproduction.sha256)。
 

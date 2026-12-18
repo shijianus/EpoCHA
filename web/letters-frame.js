@@ -24,7 +24,6 @@
   let controller, question, atlas, frame = 0, clock, expiry, proof = "";
   let paused = preference.matches, busy = false, presented = false;
   let slow = preference.matches, elapsed = 0, lastTick, animation;
-  const scanPeriod = 1800;
   const scanning = () => question?.render_mode === "adaptive";
   function post(action, data = {}) { parent.postMessage({channel, action, ...data}, origin); }
   function present() {
@@ -38,35 +37,10 @@
       canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
   }
   function paintScan() {
-    const {width, height} = canvas;
-    const position = elapsed * 12 / scanPeriod;
-    const index = Math.floor(position), part = position - index;
-    const phase = 2 * Math.PI * elapsed / scanPeriod;
-    const layer = n => {
-      const x = n % 4 * width, y = Math.floor(n / 4) * height;
-      // Sample only inside this slice. A moving row must not pull in neighboring tiles.
-      for (let row = 0; row < height; row += 3) {
-        const dx = preference.matches ? 0 : 1.15 * Math.sin(row / 17 + 2 * phase);
-        ctx.drawImage(atlas, x + 2 + dx, y + row, width - 4, 3, 0, row, width, 3);
-      }
-    };
-    ctx.save();
-    layer(index);
-    if (part) {
-      ctx.globalAlpha = part * part * (3 - 2 * part);
-      layer((index + 1) % 12);
-    }
-    if (!preference.matches) {
-      ctx.fillStyle = "#0f3450";
-      ctx.globalAlpha = .10;
-      for (let i = 0; i < 160; i++) {
-        ctx.fillRect(Math.floor(Math.random() * width), Math.floor(Math.random() * height), 1, 1);
-      }
-    }
-    ctx.restore();
+    coldScan.paint(ctx, atlas, elapsed, preference.matches);
   }
   function tick(now) {
-    if (lastTick !== undefined) elapsed = (elapsed + (now - lastTick) * (slow ? .5 : 1)) % scanPeriod;
+    if (lastTick !== undefined) elapsed = (elapsed + (now - lastTick) * (slow ? .5 : 1)) % coldScan.period;
     lastTick = now;
     paintScan();
     animation = requestAnimationFrame(tick);

@@ -1,5 +1,13 @@
 # API 接入
 
+## R034 · 单独使用冷蓝流形动画
+
+在全局 `experimental_visual_modes` 和站点 `visual_modes` 均已允许 `adaptive` 的环境中，打开 `/play/text-recognition?level=hell&render_mode=adaptive`。从页面操作时，选择「地狱」，展开「历史对照」，先勾选「冷蓝流形 · 动画」，再取消其他模式。保留多个勾选项会在换题时轮换到其他模式。
+
+SDK 使用 `EpoCHA.mountTextRecognition(container, {siteKey, level:"hell", renderMode:"adaptive"})`。自行调用 `/api/challenge` 时使用 `type:"text-recognition"`、`mode:"visual"`、`level:"hell"`、`render_mode:"adaptive"`，站点与来源要求见下文。返回的 `render_mode` 为 `adaptive`，`presentation` 为 `animated`。用 `renderer_version` 区分已测提交 `c68b82d` 的 `r034.1` 与本地待验收的 `r034.2`。`adaptive-negative` 是另一款静态图。
+
+使用配套的 Canvas 组件播放。内联 PNG 包含 4×3 个局部分片，每片 264×96。单片只有部分字符，不能作为静态题面。光带从左向右循环，常速 1.8 秒，按钮切换至半速 3.6 秒或恢复常速。启用系统「减少动态效果」时默认半速。切速不换题、不延长有效期。仍需按顺序提交六位大小写字母与数字，判分和 PoW 契约不变。详见 [Linux 实测记录](DESIGN.md#cold-blue-r034)。
+
 ## R033 当前分类 · 难度与地狱档视觉多选
 
 二维扰字使用 `type:"text-recognition"`，`mode:"visual"` 表示答题通道，所有难度均保留。

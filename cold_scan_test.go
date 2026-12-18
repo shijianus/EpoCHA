@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"image"
+	"image/color"
 	"image/png"
 	"math"
 	"slices"
@@ -58,15 +59,115 @@ func TestR034PublicScan(t *testing.T) {
 					extra++
 				}
 			}
+			active := step / 2
 			for i, n := range total {
-				want := i == step/2 || step%2 == 1 && i == step/2+1
-				if n == 0 || want && visible[i]*100 < 88*n || !want && visible[i]*100 > 30*n {
-					t.Fatalf("sample %d fragment %d position %d: visible %d/%d, want lit=%v", index, step, i, visible[i], n, want)
+				// A dark decoy may cross a hidden location. The counterfactual
+				// below tests for actual glyph leakage at every alpha value.
+				if n == 0 || i != active && visible[i]*100 > 30*n {
+					t.Fatalf("sample %d fragment %d position %d: visible %d/%d", index, step, i, visible[i], n)
 				}
+			}
+			pct := visible[active] * 100 / total[active]
+			if step%2 == 0 {
+				if pct < 88 {
+					t.Fatalf("sample %d fragment %d: complete view lost core contrast: %d%%", index, step, pct)
+				}
+				b := f.layers[active].bounds.Inset(-2)
+				for y := b.Min.Y; y < b.Max.Y; y++ {
+					for x := b.Min.X; x < b.Max.X; x++ {
+						actual := decoded.At(ox+x, oy+y)
+						if color.RGBAModel.Convert(actual) != f.image.At(x, y) {
+							t.Fatalf("sample %d fragment %d: extra stroke or clipped feature in reading area", index, step)
+						}
+					}
+				}
+			} else if pct < 50 || pct > 95 {
+				t.Fatalf("sample %d fragment %d: partial view has %d%% visible core", index, step, pct)
 			}
 			if extra < 120 || extra > 1600 {
 				t.Fatalf("fragment %d: unexpected moving ink budget %d", step, extra)
 			}
+		}
+	}
+}
+
+func TestR034HiddenInkDoesNotAffectPublicPixels(t *testing.T) {
+	s, err := planAdaptive("O1b2iW", "adaptive", "hell", 319)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for step := range 12 {
+		phase := float64(step) * math.Pi / 6
+		f := renderAdaptiveFrame(s, phase)
+		isolated := renderAdaptiveFrame(s, phase)
+		for i, l := range isolated.layers {
+			if i == step/2 {
+				continue
+			}
+			for p, a := range l.ink {
+				if a != 0 {
+					isolated.image.Pix[p] = isolated.background[p]
+				}
+			}
+			clear(l.ink)
+			isolated.layers[i].bounds = image.Rectangle{}
+		}
+		original := coldScanSlice(f, step, phase, s.phase)
+		withoutHidden := coldScanSlice(isolated, step, phase, s.phase)
+		if original != "" || withoutHidden != "" {
+			t.Fatalf("fragment %d: unexpected scan rejection %q / %q", step, original, withoutHidden)
+		}
+		if !bytes.Equal(f.image.Pix, isolated.image.Pix) {
+			t.Fatalf("fragment %d depends on hidden glyph pixels", step)
+		}
+	}
+}
+
+func TestR034VisibleMotion(t *testing.T) {
+	for seed := range uint64(12) {
+		s, err := planAdaptive("Ii0Oz7", "adaptive", "hell", seed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i := range s.glyphs {
+			phase := float64(i) * math.Pi / 3
+			start := renderAdaptiveFrame(s, phase).layers[i]
+			end := renderAdaptiveFrame(s, phase+math.Pi/6).layers[i]
+			dy := end.bounds.Min.Y - start.bounds.Min.Y
+			if dy == 0 || dy < -4 || dy > 4 {
+				t.Fatalf("seed %d position %d: visible displacement %d", seed, i, dy)
+			}
+		}
+	}
+}
+
+func TestR034RejectsDamagedScan(t *testing.T) {
+	s, err := planAdaptive("Oi0Iz7", "adaptive", "hell", 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for step := range 2 {
+		phase := float64(step) * math.Pi / 6
+		f := renderAdaptiveFrame(s, phase)
+		if reason := coldScanSlice(f, step, phase, s.phase); reason != "" {
+			t.Fatal(reason)
+		}
+		if step == 0 {
+			l := f.layers[0]
+			changed := 0
+			for p, a := range l.ink {
+				if a == 0 && image.Pt(p%frameWidth, p/frameWidth).In(l.bounds) {
+					f.image.Pix[p] = 11
+					changed++
+				}
+			}
+			if changed == 0 || validateColdScan(f, step) != "scan-structure" {
+				t.Fatal("extra ink filling the reading area did not trigger a rejection")
+			}
+		}
+		copy(f.image.Pix, f.background)
+		if validateColdScan(f, step) == "" {
+			t.Fatalf("fragment %d accepted a blank image", step)
 		}
 	}
 }

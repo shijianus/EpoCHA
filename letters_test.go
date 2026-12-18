@@ -194,7 +194,7 @@ func TestLettersUseBoundVerifierAndOneAttempt(t *testing.T) {
 
 func TestLettersRoutes(t *testing.T) {
 	h := newHandler()
-	for _, path := range []string{"/play/text-recognition", "/play?type=text-recognition", "/text-recognition-frame", "/letters-frame.js", "/letters.css"} {
+	for _, path := range []string{"/play/text-recognition", "/play?type=text-recognition", "/text-recognition-frame", "/cold-scan.js", "/letters-frame.js", "/letters.css"} {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 		if w.Code != 200 {

@@ -1,0 +1,85 @@
+{
+  "renderer": "adaptive/r034.1",
+  "pairs": 100,
+  "images": 1500,
+  "calls": 3000,
+  "configurations": {
+    "psm7": {
+      "frames": {
+        "n": 100,
+        "exact": 0,
+        "exact_rate": 0,
+        "images": 1200,
+        "image_hits": 0,
+        "malformed": 1149,
+        "tool_failures": 0
+      },
+      "minimum": {
+        "n": 100,
+        "exact": 0,
+        "exact_rate": 0,
+        "images": 100,
+        "image_hits": 0,
+        "malformed": 91,
+        "tool_failures": 0
+      },
+      "median": {
+        "n": 100,
+        "exact": 0,
+        "exact_rate": 0,
+        "images": 100,
+        "image_hits": 0,
+        "malformed": 100,
+        "tool_failures": 0
+      },
+      "clear": {
+        "n": 100,
+        "exact": 68,
+        "exact_rate": 0.68,
+        "images": 100,
+        "image_hits": 68,
+        "malformed": 12,
+        "tool_failures": 0
+      }
+    },
+    "psm13": {
+      "frames": {
+        "n": 100,
+        "exact": 0,
+        "exact_rate": 0,
+        "images": 1200,
+        "image_hits": 0,
+        "malformed": 1118,
+        "tool_failures": 0
+      },
+      "minimum": {
+        "n": 100,
+        "exact": 0,
+        "exact_rate": 0,
+        "images": 100,
+        "image_hits": 0,
+        "malformed": 84,
+        "tool_failures": 0
+      },
+      "median": {
+        "n": 100,
+        "exact": 0,
+        "exact_rate": 0,
+        "images": 100,
+        "image_hits": 0,
+        "malformed": 99,
+        "tool_failures": 0
+      },
+      "clear": {
+        "n": 100,
+        "exact": 54,
+        "exact_rate": 0.54,
+        "images": 100,
+        "image_hits": 54,
+        "malformed": 6,
+        "tool_failures": 0
+      }
+    }
+  },
+  "status": "PASS"
+}

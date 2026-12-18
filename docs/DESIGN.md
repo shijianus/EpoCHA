@@ -104,6 +104,96 @@
 
 见 DECISIONS R033。视觉模式支持单选或多选轮换，移除地狱档的原版，前四档保持独立。曲面正负空间静态图增加跨字身的绕色与笔画错位，仍是实验候选。工程结果、Linux 试玩、真人辨读与机器评估分别记录。
 
+<a id="cold-blue-r034"></a>
+
 ## R034 · 冷蓝流形 · 动画
 
-见 DECISIONS R034。仅地狱档 `adaptive` 使用局部显影分片和 Canvas 动态合成，提供半速阅读。工程、离线 OCR、真人可读性与自动化识别能力分别记录。
+### r034.2 本地修订 · 验收 BLOCKED
+
+之前首位仅出现两片，其他位置各出现三片。`hell / adaptive` 现在按顺序每位分配两片，常速每位 300 ms。第一片保留完整字形及两像素邻域，第二片按弯曲扫描边缘收起部分笔画。干扰短线可穿过局部片的边缘。逐字运动的相位让字形在显影的两片间发生位移。原几何检查保持不变，裁切与叠线后另查核心对比覆盖。完整片要求至少 88%，局部片要求 50% 至 95%。这是图像检查，真人能否在 1.8 秒读全六位仍需实测。
+
+页面和离线采样共用 `web/cold-scan.js`。常速 1.8 秒，半速 3.6 秒。`docs/r034-ocr.sh` 对 100 组配对题按原条件评估，另用 Chromium 渲染每题 12 张 Canvas 过渡中点图，含末片至首片。分别对原始分片和 Canvas 过渡中点制作最小值图、中位数图。预期 2,900 张、5,800 次调用。两种配置下逐片、过渡帧和四组叠加图各自要求整串零命中，清晰对照各至少 40 题命中，无工具失败。逐片和过渡帧均按题计，任何一张完整命中即算该题命中。另统计 600 张完整单字片上原始识别结果恰为一个字符且与当前位大小写完全一致的数量，空输出、格式错误均在分母中。该项按题汇总认对 0 至 6 位的题数，同一配置对任意一题六位全部命中就判失败。图集和播放代码始终对客户端公开。
+
+本地修改未获 WIP 推送授权，指定 Linux 无法从 GitHub 检出本版。工程、浏览器与 OCR 均 **BLOCKED**，人工验证项未完成。以下测量只适用于 `c68b82d`，不用于判定本地修改的效果。
+
+### 2026-12-15 独立复测 · r034.1 / c68b82d
+
+[OCR 汇总](r034-evidence/2026-12-15-focus-c68b82d/paired/r034-summary.json) · [工具指纹](r034-evidence/2026-12-15-focus-c68b82d/paired/ocr/tool-fingerprint.txt) · [单测浏览器](r034-evidence/2026-12-15-focus-c68b82d/unit2-browser/result.json) · [竞态浏览器](r034-evidence/2026-12-15-focus-c68b82d/race-browser/result.json)
+
+本次在指定 `instabox-epocha` 的干净检出 `c68b82d9771218cded4c78d0975f27aeb8f3f334` 上重新抽取 100 组。Debian 13、Linux 6.18.60-instabox x86_64、Go 1.27.3、Node v22.23.3、Chromium 154.0.8037.57、Docker 29.8.2、Git 2.47.3。源码 `git archive --format=tar HEAD` 的 SHA-256 为 `97aeef30ab541046e51e3d7c965af8ebe6e439b181ff332124d3001a903ef943`，二进制 12,304,544 字节，SHA-256 为 `e63d5ab52ed8f894cfe71e84d68f55c316730233f77e477889e68a1344167a48`，`vcs.modified=false`。
+
+`$run=/tmp/r034-focus.X3U8j4Nj`。执行环境设 `TMPDIR=$run`、`GOTOOLCHAIN=local`、`GOWORK=off`、`GOPROXY=off`、`GOFLAGS=-mod=readonly`，工具与缓存同主机隔离使用。全量两轮和竞态分别以 `EPOCHA_R029_BROWSER_OUT` 指向 `$run/unit-browser`、`$run/unit2-browser`、`$run/race-browser`。
+
+| Linux 实际命令 | 退出码 | 记录 |
+|---|---:|---|
+| `gofmt -l -- *.go` 和 `go vet -mod=readonly ./...` | 0 / 0 | 无格式差异 |
+| `node --check` 逐个检查 `web/*.js`，`node --test linux-policy.test.mjs r032-ui-contract.test.mjs experiments/visual-language/ocr/score.test.mjs` | 0 / 0 | 11 项通过，0 跳过 |
+| `CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w" -o "$run/epocha" .` | 0 | linux/amd64 |
+| `go test -mod=readonly -count=1 -run '^TestR034' -v .` | 0 | 2 项通过 |
+| `CGO_ENABLED=0 go test -count=1 -v ./...` 首轮 | 1 | **FAIL**，`TestR029CrossOriginSDK` 在入口阶段 `Timed out: entry response`，尚未进入文字题。未确定根因 |
+| `CGO_ENABLED=0 go test -run '^TestR029CrossOriginSDK$' -count=1 -v .` | 0 | 独立复测通过 |
+| `CGO_ENABLED=0 go test -count=1 -v ./...` 复跑 | 0 | 88 项通过，0 跳过 |
+| `CGO_ENABLED=1 go test -race -count=1 -v ./...` | 0 | 88 项通过，0 跳过 |
+| `EPOCHA_OCR_IMAGE=epocha-r033-ocr:rdmkumlh bash docs/r034-ocr.sh "$run/paired"` | 0 | 1,500 张图，3,000 次调用，0 次工具失败 |
+
+两次全量复测中的 Chromium 均在 375×667 下完成 `hell / adaptive` 换题与服务端业务核验。答案来自测试夹具。评测使用断网 Tesseract 5.3.4、eng 4.1.0、OEM 1。各列按完整六位、区分大小写计分。记录每题全部工具调用的累计墙钟时间，含工具启动，同机有其他测试。M1–M3 和统计边界同下方同版本记录。
+
+| 输入 | PSM 7 命中 | PSM 13 命中 | PSM 7 p50 / p95 ms | PSM 13 p50 / p95 ms |
+|---|---:|---:|---:|---:|
+| 每题 12 片 | 0/100 | 0/100 | 806.73 / 1057.50 | 795.31 / 1040.74 |
+| 最小值 | 0/100 | 0/100 | 66.65 / 89.46 | 68.34 / 88.77 |
+| 中位数 | 0/100 | 0/100 | 65.33 / 97.53 | 65.87 / 91.05 |
+| 清晰对照 | 68/100 | 54/100 | 64.24 / 85.34 | 63.85 / 90.25 |
+
+补充统计复用同批 OCR 输出，没有重新抽题。在 600 张偶数序号的完整单字片中，PSM 7 有 36 张输出恰好一个字母或数字，其中 7 张与显影字符完全一致。PSM 13 分别为 52 张和 1 张。按全部单字片计算为 7/600 和 1/600。按题汇总，PSM 7 有 93 题认对 0 位、7 题认对 1 位，PSM 13 分别为 99 题和 1 题。两种配置各自认对六位的题数均为 0/100。此项不计多字符输出中的局部匹配，也没有测专用单字模型。整串零命中不代表局部不可识别。
+
+本批公开清单 SHA-256 为 `58932df33301d3bee4909a2f74b7464ceaedbd084e14268e98180d9072918825`，调用记录为 `a818ebf25ce16b41d6d9e9b3a99afd47d99a1a0446cd01ca2b0115db30c9ea3b`，OCR 汇总为 `1ecedf5c081398c4e57f296c88db4f064da7806911454643f427881078008fa7`。本批没有测 Canvas 过渡帧、针对性跨帧识别、现代模型或真人辨读。未部署公网服务。
+
+### 同日前次记录 · r034.1 / c68b82d
+
+[接入与版本识别](API-INTEGRATION.md) · [验收条件](DECISIONS.md) · [本轮 OCR 汇总](r034-evidence/2026-12-15/r034-summary/r034-summary.json) · [Linux Chromium 交互记录](r034-evidence/2026-12-15/unit-browser/result.json)
+
+### 2026-12-15 指定 Linux 工程复测
+
+`codex/wip-r034-cold-scan` 的 `c68b82d9771218cded4c78d0975f27aeb8f3f334` 已包含 R034 实现。本次复测使用该提交及新抽样本，保留 `adaptive/r034.1` 参数。下方实测仅对应该提交。静态 `adaptive-negative/r033.1`、前四档、题目授权和判分保持原有行为。
+
+- `hell / adaptive` 只下发内联 PNG 分片图集，4 列 3 行，每片 264×96，编码上限 64 KiB。服务端逐字施加周期位移与形变。显影以外的字形像素被背景替换，另外绘制两层与笔画近色的运动短线。公开数据包含整轮分片，没有答案、逐字坐标表或完整的六位底图。
+- Canvas 逐行采样、混合相邻分片，普通模式叠加微弱随机噪点。每次显影覆盖一至两位，整轮覆盖六位。末片回到首片时在两端交接。常速周期 1.8 秒，半速 3.6 秒，切速保留进度。「减少动态效果」默认半速，关闭额外行偏移和噪点。Canvas 和公开图集都可以被客户端读取。
+- 单片的可见范围与运动由 `TestR034PublicScan` 和 `TestR034GlyphMotionLoops` 检查。前者比较五组样本解码后的 60 片与服务端字形，后者检查一组样本六位各自的垂直位移和首尾衔接。Node 在两档速度下以 25 ms 步长检查合成来源、循环及后台恢复。测试结果不能代替真人限时辨读。
+
+### 离线 OCR 基线
+
+**PASS**。按 R034 预定标准，新抽 100 组配对题，1,500 张图，共 3,000 次调用，工具失败 0 次。每个配置独立判定，清晰对照至少 40 题正确，其余三组整串零命中。只读挂载公开样图，真值留在识别容器外。使用断网 Tesseract 5.3.4、eng 4.1.0、OEM 1，限制 1 CPU / 512 MiB。详见[工具指纹](r034-evidence/2026-12-15/tool-fingerprint/tool-fingerprint.txt)。
+
+| 输入 | 每配置图片数 | PSM 7 整题命中 | PSM 13 整题命中 | PSM 7 每题耗时 p50 / p95 (ms) | PSM 13 每题耗时 p50 / p95 (ms) |
+|---|---:|---:|---:|---:|---:|
+| 12 片逐张，任一片整串正确即算命中 | 1,200 | 0/100 | 0/100 | 760.08 / 992.48 | 747.02 / 945.52 |
+| 全周期最小值图 | 100 | 0/100 | 0/100 | 62.43 / 77.58 | 63.79 / 71.89 |
+| 全周期中位数图 | 100 | 0/100 | 0/100 | 61.86 / 73.98 | 62.19 / 74.52 |
+| 同答案清晰对照 | 100 | 60/100 | 48/100 | 60.47 / 72.73 | 59.23 / 71.49 |
+
+按六位整串、区分大小写计分。空输出和格式错误留在分母。每组的独立样本单位为题，同题的 12 片及两个配置均不扩大题数。若按独立同分布的二项样本估计，单项 0/100 的真实命中率单侧 95% 上限约 2.95%。清晰对照用于确认识别工具有效，未测相对上一版动画的提升幅度。
+
+- M1 沿用 R026 的独立随机答案与布局、字体、运动参数。不同可见题面的确切基数未测。
+- M2 六位须同时含大写、小写和数字，精确匹配。按容斥计有 33,294,892,800 个合规答案，接受域大小为 1。
+- M3 在合规集合内均匀盲猜的单次通过率约为 `3.00346 × 10⁻¹¹`。
+- M4 表中为各配置按配对 ID 汇总的 OCR 调用墙钟时间。逐片组每题累计 12 次调用，其余每题一次，含工具启动，不含制图、图像合成、网络或 PoW。测量时同机另有工程测试。未测对浏览器插值帧的 OCR、针对性跨帧识别及其他视觉模型。不得据此宣称通用抗识别或生产准入。
+
+### 工程记录
+
+指定 Instabox 测试机，Debian 13，Linux 6.18.60-instabox x86_64。Go 1.27.3、Node v22.23.3、Chromium 154.0.8037.57、Docker 29.8.2、Git 2.47.3。已核对本地、GitHub 分支与 Linux 检出提交一致。Linux 构建记录为 `vcs.modified=false`，测试前后工作树干净。测试输出、构建缓存和浏览器数据位于仓库外的临时目录。以下 `$run` 指本次独立目录 `/tmp/cold-review.DXrXeqkz`，`GOTOOLCHAIN=local`、`GOPROXY=off`、`GOWORK=off`，已选定固定工具链与模块缓存。
+
+| 在 R034 工程根执行的命令 | 退出码 | 实测结果 |
+|---|---:|---|
+| `gofmt -l -- *.go` 及 `go vet -mod=readonly ./...` | 0 / 0 | 无格式差异，vet 通过 |
+| 对 `web/*.js` 逐文件执行 `node --check` | 均为 0 | 语法通过 |
+| `node --test linux-policy.test.mjs r032-ui-contract.test.mjs experiments/visual-language/ocr/score.test.mjs` | 0 | 11 项通过，0 跳过 |
+| `CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w" -o "$run/epocha" .` | 0 | Linux amd64，12,304,544 字节 |
+| `go test -mod=readonly -count=1 -run '^TestR034' -v .` | 0 | 两项专项通过 |
+| `GOFLAGS=-mod=readonly EPOCHA_R029_BROWSER_OUT="$run/unit-browser" CGO_ENABLED=0 go test -count=1 -v ./...` | 0 | 88 项通过，0 跳过 |
+| `GOFLAGS=-mod=readonly EPOCHA_R029_BROWSER_OUT="$run/race-browser" CGO_ENABLED=1 go test -race -count=1 -v ./...` | 0 | 88 项通过，0 跳过，[竞态浏览器记录](r034-evidence/2026-12-15/race-browser/result.json) |
+| `EPOCHA_OCR_IMAGE=epocha-r033-ocr:rdmkumlh bash docs/r034-ocr.sh "$run/paired"` | 0 | 两个配置各满足 R034 标准 |
+
+两轮 `TestR029BrowserIntegration` 均在 Linux 回环测试服务与真实 Chromium 上执行。`matrix` 中 `hell / adaptive` 在 375×667 下换题、兑换及业务核验成功。另有键盘切半速、恢复常速、减少动态下持续播放、错答换题检查。`display` 的七种条件属于静态款。正确答案由隔离测试夹具提供。[单帧截图](r034-evidence/2026-12-15/canvas/adaptive-375.png)仅记录画面。
+
+**NOT_RUN**  真人在 1.8 秒内读全六位、真机、辅助技术、其他浏览器与现代模型。人工验证项未完成。未开放公网服务，未更改默认题型或正式平台支持范围。工程二进制和 R033 `235c9aa` 至 R034 `c68b82d` 的增量补丁保存在本地 `bin/`，对应 [SHA-256 清单](r034-evidence/2026-12-15/SHA256SUMS)。

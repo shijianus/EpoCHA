@@ -1,7 +1,11 @@
 # EpoCHA · Foundation 01
 
+R034.2 · 本地 `hell / adaptive` 把 12 片按六位等分，每位先完整显影再收窄。配套的 Canvas 渲染器也用于采集 OCR 过渡帧。指定 Linux 对这次修改的验收为 **BLOCKED**，待授权推送 WIP 后从 GitHub 检出。下方 `r034.1` 的数字仅用于对照。见[版本与复测记录](docs/DESIGN.md#cold-blue-r034)。
+
+R034（2026-12-15 复测）· 二维扰字「冷蓝流形 · 动画」在地狱档的「历史对照」中。仅选此模式可用 `/play/text-recognition?level=hell&render_mode=adaptive`。`r034.1` 每 1.8 秒循环显示六位，支持半速。见 [接入与版本识别](docs/API-INTEGRATION.md) 和 [指定 Linux 实测记录](docs/DESIGN.md#cold-blue-r034)。本轮未发布公网服务，下面的试玩链接均对应历史版本。
+
 R031（2026-12-08）：二维扰字先选难度，仅地狱档显示视觉模式，其余四档保持原版。
-[当前 Linux 试玩](https://8512-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition) ·
+[R031 历史 Linux 试玩](https://8512-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition) ·
 [地狱档](https://8512-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition?level=hell) ·
 [API 分类与接入](docs/API-INTEGRATION.md) · [交付与验收](docs/R031-DELIVERY.md)。
 分支 `codex/r031-hell-visual`；R030 成果完整保留在父提交 `2b802d3`。以下是历史记录。
@@ -20,7 +24,7 @@ R029 产品接续分支为 `codex/r029-interactive-integration`，从 R028 `080a
 
 历史 R026 已通过 Linux 单测、竞态、2,500 题批量检查与公网浏览器交互：[公测首页](https://8507-agrddwzirdph7xgmckzvdett74.instabox.tech/) · [文本识别](https://8507-agrddwzirdph7xgmckzvdett74.instabox.tech/play/text-recognition)。验收见 [QUESTION-UI](docs/QUESTION-UI.md#r026-文本识别统一与全字符覆盖)。
 
-当前题库有三题。文字题短名为「二维扰字」，入口 `/play/text-recognition`；原版容易、普通、增强、高难度、地狱是同一题型的五档。每题从完整 A–Z、a–z、0–9 现场抽取六位，包含大小写字母和数字，按原大小写判分；字体、布局、纹理和动画独立变化。支持暂停、换题和键盘输入，旧文字题地址与 SDK 方法仅作别名。见 [API 接入](docs/API-INTEGRATION.md) 与 DECISIONS R026。
+当前题库有三题。文字题短名为「二维扰字」，入口 `/play/text-recognition`；原版容易、普通、增强、高难度、地狱是同一题型的五档。每题从完整 A–Z、a–z、0–9 现场抽取六位，包含大小写字母和数字，按原大小写判分；字体、布局、纹理和动画独立变化。支持换题和键盘输入。前四档可暂停，冷蓝流形动画可切换半速。旧文字题地址与 SDK 方法仅作别名。见 [API 接入](docs/API-INTEGRATION.md) 与 DECISIONS R026。
 
 > **第二题 EpoCanvas 变速长按（R006）**：入口 `/play/hold`（别名 `/play?type=hold`），按住变速前进、中途松手回退、满格自动完成并锁定，不要求马上松手。独立 SDK 扩展 `/hold.js` 提供 `EpoCHA.mountHold`，复用真实 API。第一题的九个界面文件冻结并逐字节校验，`/play` 原样。详见 [第二题验收](docs/HOLD-ACCEPTANCE.md) 与 [接入说明](docs/API-INTEGRATION.md)。
 

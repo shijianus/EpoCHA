@@ -130,5 +130,23 @@ func validateColdScan(f adaptiveFrame, step int) string {
 	if step%2 != 0 && (visible*100 < core*50 || visible*100 > core*95) {
 		return "scan-slice"
 	}
+	for i, other := range f.layers {
+		if i == step/2 {
+			continue
+		}
+		hiddenCore, hiddenDark := 0, 0
+		for p, a := range other.ink {
+			if a < 180 {
+				continue
+			}
+			hiddenCore++
+			if adaptiveContrastTable[f.image.Pix[p]][f.background[p]] >= 4.5 {
+				hiddenDark++
+			}
+		}
+		if hiddenCore > 0 && hiddenDark*100 > hiddenCore*30 {
+			return "scan-decoy-clutter"
+		}
+	}
 	return ""
 }

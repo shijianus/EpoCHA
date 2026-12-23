@@ -23,7 +23,7 @@ func TestR036ContourPublic(t *testing.T) {
 		return g, err
 	}
 	q, err := e.issueVisualReplacing(t.Context(), "test", "https://test.example", "hell", "text-recognition", "visual", "", "contour")
-	if err != nil || q.RendererVersion != "r036.2" || q.RenderMode != "contour" || q.Presentation != "static" || !validTextAnswer(answer) {
+	if err != nil || q.RendererVersion != "r036.3" || q.RenderMode != "contour" || q.Presentation != "static" || !validTextAnswer(answer) {
 		t.Fatal("missing live static contour", err)
 	}
 	public, err := json.Marshal(q)
@@ -161,6 +161,25 @@ func TestR036ContourCurveSpread(t *testing.T) {
 	rows := map[int]bool{}
 	for range 32 {
 		curves := contourCurves(rng)
+		for _, x := range []int{6, frameWidth - 7} {
+			runs, width := 0, 0
+			for y := range frameHeight {
+				if curves.AlphaAt(x, y).A < 128 {
+					width = 0
+					continue
+				}
+				if width == 0 {
+					runs++
+				}
+				width++
+				if width > 4 {
+					t.Fatal("curve wider than an outline at the margin")
+				}
+			}
+			if runs != 3 {
+				t.Fatalf("got %d distinct curves at column %d, want 3", runs, x)
+			}
+		}
 		for y := range frameHeight {
 			if curves.AlphaAt(frameWidth/2, y).A >= 128 {
 				rows[y] = true

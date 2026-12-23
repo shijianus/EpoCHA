@@ -2,10 +2,12 @@ package main
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"image"
 	"image/color"
 	"os"
 	"path/filepath"
+	"regexp"
 	"testing"
 )
 
@@ -14,7 +16,26 @@ import (
 func TestR036Export(t *testing.T) {
 	root := os.Getenv("EPOCHA_R036_EXPORT")
 	r032NewRoot(t, root)
-	inputs := r032InputSet(t, 300)
+	var inputs []r032Input
+	if path, replay := os.LookupEnv("EPOCHA_R036_REPLAY"); replay {
+		if !filepath.IsAbs(path) {
+			t.Fatal("absolute private replay path required")
+		}
+		raw, err := os.ReadFile(path)
+		if err != nil || json.Unmarshal(raw, &inputs) != nil || len(inputs) != 300 {
+			t.Fatal("expected a complete 300-pair replay")
+		}
+		validID := regexp.MustCompile(`^[a-f0-9]{32}$`)
+		seen := map[string]bool{}
+		for _, in := range inputs {
+			if !validID.MatchString(in.PairID) || seen[in.PairID] || !validTextAnswer(in.Answer) {
+				t.Fatal("invalid private replay row")
+			}
+			seen[in.PairID] = true
+		}
+	} else {
+		inputs = r032InputSet(t, 300)
+	}
 	r032WriteJSON(t, filepath.Join(root, "private/inputs.json"), inputs)
 	var rows []map[string]string
 	var truth []map[string]string

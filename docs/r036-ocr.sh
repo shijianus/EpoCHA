@@ -26,11 +26,16 @@ node - "$root" <<'JS'
 const fs = require('node:fs'), assert = require('node:assert/strict');
 const {createHash} = require('node:crypto'), {spawnSync} = require('node:child_process');
 const root = process.argv[2], read = path => fs.readFileSync(root + '/' + path, 'utf8');
+const batch = Object.hasOwn(process.env, 'EPOCHA_R036_REPLAY') ? 'replay' : 'fresh';
+if (batch === 'replay') {
+  const original = fs.readFileSync(process.env.EPOCHA_R036_REPLAY);
+  assert.ok(original.equals(fs.readFileSync(root + '/data/private/inputs.json')), 'private inputs changed during replay');
+}
 const manifest = JSON.parse(read('data/public/manifest.json'));
 const generation = JSON.parse(read('data/public/generation.json'));
 const privateRows = JSON.parse(read('data/private/ground-truth.json'));
 const truth = new Map(privateRows.map(r => [r.id, r.answer]));
-const versions = new Map([['contour','r036.2'], ['binary','r036.2'], ['legacy','r028-r029'], ['clear','approved-font-sharp-style0']]);
+const versions = new Map([['contour','r036.3'], ['binary','r036.3'], ['legacy','r028-r029'], ['clear','approved-font-sharp-style0']]);
 const pairs = new Map(), samples = new Map();
 assert.equal(generation.scheduled, 300);
 assert.equal(generation.failed, 0);
@@ -90,7 +95,7 @@ for (const psm of ['psm7', 'psm13']) {
     if (mode === 'contour' || mode === 'binary') ok &&= result.without_separators === 0;
   }
 }
-const summary = {renderer:'contour/r036.2', generation, calls:calls.size, engine, configurations,
+const summary = {renderer:'contour/r036.3', batch, generation, calls:calls.size, engine, configurations,
   tesseract_gate:ok ? 'PASS' : 'FAIL', human:'NOT_RUN', other_models:'NOT_RUN'};
 const json = JSON.stringify(summary, null, 2);
 fs.writeFileSync(root + '/r036-summary.json', json + '\n', {flag:'wx', mode:0o600});

@@ -7,8 +7,11 @@ import {join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 
 assert.equal(process.platform,'linux','BLOCKED: Linux browser required');
-const [base,out,privateLedger]=process.argv.slice(2);
+const [base,out,target]=process.argv.slice(2);
+const publicUI=target==='--public-ui';
+const privateLedger=publicUI?undefined:target;
 assert.ok(base&&out);
+if(publicUI)assert.equal(new URL(base).protocol,'https:');
 await mkdir(out,{recursive:true});
 const profile=await mkdtemp(join(tmpdir(),'epocha-r029-'));
 const browser=spawn('chromium',['--headless','--no-sandbox','--disable-dev-shm-usage','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
@@ -291,15 +294,23 @@ try {
   assert.equal(await evaluate('new URL(document.querySelector("iframe").src).searchParams.get("render_mode")'),currentCandidate);
   assert.equal(await evaluate(lookup('#motion')+'.disabled'),true);
   await writeFile(join(out,'public-prompt.png'),Buffer.from((await pixels()).split(',')[1],'base64'));
-  console.log('PUBLIC_READING_CHECKPOINT='+join(out,'public-prompt.png'));
-  const answer=await until('public reading input',()=>readFile(join(out,'public-answer.in'),'utf8').catch(()=>false),240000);
-  await input(answer.trim());await until('public business accepted',()=>evaluate('document.querySelector("#hold-widget").dataset.verification==="accepted"'));
-  await shot('public-verified.png');
+  if(!publicUI){
+   console.log('PUBLIC_READING_CHECKPOINT='+join(out,'public-prompt.png'));
+   const answer=await until('public reading input',()=>readFile(join(out,'public-answer.in'),'utf8').catch(()=>false),240000);
+   await input(answer.trim());await until('public business accepted',()=>evaluate('document.querySelector("#hold-widget").dataset.verification==="accepted"'));
+   await shot('public-verified.png');
+  }
  }
  assert.ok(statuses.some(([p,s])=>p==='/api/redeem'&&s===400));
  assert.ok(statuses.some(([p,s])=>p==='/api/redeem'&&s===200));
  assert.ok(statuses.some(([p,s])=>p==='/api/demo/verify'&&s===200));
  assert.equal(exceptions.length,0);
- await writeFile(join(out,'result.json'),JSON.stringify({status:'PASS',platform:process.platform,base,currentCandidate,browser:await call('Browser.getVersion'),matrix,display,stability,transitions,entry:true,hold:true,materials:true,aliases:true,motion:true,historicalMotion:{mode:'r027',level:'classic',pause:true,resume:true,reduced:true},wrongAnswer:true,singleSelect:{keyboard:true,refresh:true,wrongRetry:true,levelReset:true,legacyLink:true},textRequests:requests,networkStatuses:statuses,privateFixture:!!privateLedger,humanTrials:'NOT_RUN',realMobile:'NOT_RUN'},null,2)+'\n');
- console.log('PASS Linux browser: three original questions, archive, '+matrix.length+' catalog render/level combinations, '+currentCandidate+' static display conditions, single-mode dropdown, same mode on refresh and wrong answer, real redeem/business verification, classic r027 motion');
+ const report={platform:process.platform,base,currentCandidate,browser:await call('Browser.getVersion'),matrix,display,stability,transitions,entry:true,hold:true,materials:true,aliases:true,motion:true,historicalMotion:{mode:'r027',level:'classic',pause:true,resume:true,reduced:true},wrongAnswer:true,singleSelect:{keyboard:true,refresh:true,wrongRetry:true,levelReset:true,legacyLink:true},textRequests:requests,networkStatuses:statuses,privateFixture:!!privateLedger,humanTrials:'NOT_RUN',realMobile:'NOT_RUN'};
+ if(publicUI){
+  await writeFile(join(out,'public-ui.json'),JSON.stringify({...report,publicUI:'PASS',correctTextAnswer:'NOT_RUN'},null,2)+'\n');
+  console.log('PASS Linux public UI: '+matrix.length+' catalog combinations, '+display.length+' display conditions, single-mode selection, refresh and wrong-answer retry. Correct text answer: NOT_RUN');
+ }else{
+  await writeFile(join(out,'result.json'),JSON.stringify({status:'PASS',...report},null,2)+'\n');
+  console.log('PASS Linux browser: three original questions, archive, '+matrix.length+' catalog render/level combinations, '+currentCandidate+' static display conditions, single-mode dropdown, same mode on refresh and wrong answer, real redeem/business verification, classic r027 motion');
+ }
 }finally{ws?.close();if(browser.exitCode===null)browser.kill('SIGTERM');await exited;await rm(profile,{recursive:true,force:true,maxRetries:10,retryDelay:150})}

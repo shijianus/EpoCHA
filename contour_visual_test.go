@@ -9,6 +9,7 @@ import (
 	"errors"
 	"image"
 	"image/png"
+	"math/rand/v2"
 	"testing"
 )
 
@@ -117,6 +118,57 @@ func TestR036ContourBoundsAndReplay(t *testing.T) {
 		if err != nil || bytes.Equal(a.Pix, c.Pix) {
 			t.Fatal("repeated seed variant", i, err)
 		}
+	}
+}
+
+func TestR036ContourProjectedOverlap(t *testing.T) {
+	for group, answer := range []string{"m0GyaD", "Ii1ljI", "Ww9WMW", "O0oI1l", "Qgj7pq"} {
+		for seed := range uint64(20) {
+			_, report, err := contourAtlas(t.Context(), answer, "hell", seed)
+			if err != nil {
+				t.Fatalf("group %d seed %d: %v (%+v)", group, seed, err, report)
+			}
+			// Measure the individual outlines, not the dark columns of the
+			// composite: a full-width curve alone would pass the latter.
+			_, frame, err := renderContour(answer, seed+uint64(report.Attempts-1)*0x9e3779b97f4a7c15)
+			if err != nil || validateContour(frame) != "" {
+				t.Fatal("cannot reproduce accepted layout", err)
+			}
+			var prev image.Rectangle
+			for i, edge := range frame.Glyphs {
+				var span image.Rectangle
+				for p, a := range edge {
+					if a >= 128 {
+						x := p % frameWidth
+						span = span.Union(image.Rect(x, 0, x+1, 1))
+					}
+				}
+				if i > 0 {
+					n := min(prev.Dx(), span.Dx())
+					overlap := prev.Intersect(span).Dx()
+					if n == 0 || overlap*10 < n || overlap*4 > n {
+						t.Fatalf("group %d seed %d pair %d: strong overlap %d/%d outside 10–25%%", group, seed, i, overlap, n)
+					}
+				}
+				prev = span
+			}
+		}
+	}
+}
+
+func TestR036ContourCurveSpread(t *testing.T) {
+	rng := rand.New(rand.NewPCG(36, 1))
+	rows := map[int]bool{}
+	for range 32 {
+		curves := contourCurves(rng)
+		for y := range frameHeight {
+			if curves.AlphaAt(frameWidth/2, y).A >= 128 {
+				rows[y] = true
+			}
+		}
+	}
+	if len(rows) < 20 {
+		t.Fatalf("curve crossings confined to %d middle-column rows", len(rows))
 	}
 }
 

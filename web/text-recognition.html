@@ -27,15 +27,10 @@
         <option value="hell">地狱</option>
       </select>
     </div>
-    <fieldset id="visual-settings" aria-describedby="visual-note" hidden disabled>
-      <legend>视觉模式（可多选）</legend>
-      <div id="current-render-modes" class="mode-list" role="group" aria-label="当前实验候选"></div>
-      <details id="historical-settings">
-        <summary>历史对照</summary>
-        <div id="historical-render-modes" class="mode-list"></div>
-      </details>
-      <p id="visual-note" class="technique" role="status"></p>
-    </fieldset>
+    <div id="visual-settings" class="preview-settings" hidden>
+      <label for="render-mode">视觉模式</label>
+      <select id="render-mode" name="render_mode" disabled></select>
+    </div>
     <p id="profile-note" class="technique" role="status">当前使用原版题面；地狱难度可另选实验视觉模式。</p>
     </section>
     <div id="hold-widget"></div>

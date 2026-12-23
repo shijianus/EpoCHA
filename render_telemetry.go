@@ -43,6 +43,9 @@ func allVisualModes() []string {
 	return append(append(append([]string{}, candidateModes...), adaptiveModes...), "relief")
 }
 func visualVersion(mode string) string {
+	if mode == "contour" {
+		return contourVersion
+	}
 	if mode == "relief" {
 		return "r032.1"
 	}

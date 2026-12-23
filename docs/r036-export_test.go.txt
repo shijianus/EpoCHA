@@ -1,0 +1,82 @@
+package main
+
+import (
+	"encoding/base64"
+	"image"
+	"image/color"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// Linux-only offline fixture. The recognizer sees only public/samples, not the
+// private pairing file or the local reproduction inputs.
+func TestR036Export(t *testing.T) {
+	root := os.Getenv("EPOCHA_R036_EXPORT")
+	r032NewRoot(t, root)
+	inputs := r032InputSet(t, 300)
+	r032WriteJSON(t, filepath.Join(root, "private/inputs.json"), inputs)
+	var rows []map[string]string
+	var truth []map[string]string
+	var failed, oldRejected, attempts int
+	for _, in := range inputs {
+		atlas, report, err := contourAtlas(t.Context(), in.Answer, "hell", in.Seed)
+		attempts += report.Attempts
+		if err != nil {
+			failed++
+			continue
+		}
+		g, err := encodeFogLetters(atlas, in.Answer)
+		if err != nil || g.answer != in.Answer {
+			t.Fatal("production encoding failed", err)
+		}
+		raw, err := base64.StdEncoding.DecodeString(g.image)
+		if err != nil {
+			t.Fatal(err)
+		}
+		im := checkContourPNG(t, raw, in.Answer)
+		binary := image.NewGray(im.Bounds())
+		for p := range binary.Pix {
+			if color.GrayModel.Convert(im.At(p%frameWidth, p/frameWidth)).(color.Gray).Y >= 150 {
+				binary.Pix[p] = 255
+			}
+		}
+		// Keep the first legacy raster even when the legacy guard would reject
+		// it. Resampling a different answer here would break the paired design.
+		old, err := candidateRender(in.Answer, "contour", 4, in.Seed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if candidateValidate(old) != nil {
+			oldRejected++
+		}
+		control, _, clearPNG := r032Generate(t.Context(), in, 3)
+		if control.Status != "ok" {
+			t.Fatal("missing clear control")
+		}
+		save := func(mode, version string, data []byte, raster image.Image) {
+			id := in.PairID + "-" + mode
+			name := "samples/" + id + ".png"
+			var hash string
+			if raster != nil {
+				hash = r032SaveImage(t, root, name, raster)
+			} else {
+				hash = r032Save(t, root, name, data)
+			}
+			rows = append(rows, map[string]string{"id": id, "pair_id": in.PairID, "mode": mode, "level": "hell", "renderer": version, "image": name, "sha256": hash})
+			truth = append(truth, map[string]string{"id": id, "answer": in.Answer})
+		}
+		save("contour", contourVersion, raw, nil)
+		save("binary", contourVersion, nil, binary)
+		save("legacy", "r028-r029", nil, old.Image)
+		save("clear", control.Renderer, clearPNG, nil)
+	}
+	r032WriteJSON(t, filepath.Join(root, "private/ground-truth.json"), truth)
+	r032WriteJSON(t, filepath.Join(root, "public/manifest.json"), rows)
+	r032WriteJSON(t, filepath.Join(root, "public/generation.json"), map[string]int{
+		"scheduled": len(inputs), "failed": failed, "attempts": attempts, "legacy_guard_rejections": oldRejected,
+	})
+	if failed != 0 || len(rows) != 1200 {
+		t.Fatalf("generation failed for %d/300 pairs; no replacements", failed)
+	}
+}

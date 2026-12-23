@@ -10,7 +10,9 @@ import (
 	"strings"
 )
 
-const contourVersion = "r036.1"
+const contourVersion = "r036.2"
+
+var errContourBounds = errors.New("contour layout out of bounds")
 
 // A shared ramp keeps grain and antialiasing inside the single-frame PNG budget.
 var contourPalette = func() color.Palette {
@@ -71,14 +73,16 @@ func contourShape(mask fogMask, protected bool, phase float64, rng *rand.Rand) c
 func contourCurves(rng *rand.Rand) *image.Alpha {
 	lines := image.NewAlpha(image.Rect(0, 0, frameWidth, frameHeight))
 	for _, direction := range []float64{-1, 1} {
-		a, b := 16+10*rng.Float64(), 22+13*rng.Float64()
-		c, d := 22+13*rng.Float64(), 14+12*rng.Float64()
+		a, b := 14+13*rng.Float64(), 18+14*rng.Float64()
+		c, d := 18+14*rng.Float64(), 14+13*rng.Float64()
+		// Move the two control points together to avoid a fixed X at the centre.
+		bend := (rng.Float64()*2 - 1) * 18
 		radius := .95 + .23*rng.Float64()
 		var last brushPoint
 		for x := 6; x < frameWidth-6; x++ {
 			t := float64(x-6) / (frameWidth - 13)
 			u := 1 - t
-			y := 48 + direction*(a*u*u*u+3*b*u*u*t-3*c*u*t*t-d*t*t*t)
+			y := 48 + direction*(a*u*u*u+3*b*u*u*t-3*c*u*t*t-d*t*t*t) + 3*bend*u*t
 			next := brushPoint{float64(x) + .5, y, radius}
 			if x > 6 {
 				brushSegment(lines, last, next)
@@ -89,33 +93,51 @@ func contourCurves(rng *rand.Rand) *image.Alpha {
 	return lines
 }
 
-func contourOutline(g contourGlyph, wave *[frameWidth]float64, cover, core []uint8, rng *rand.Rand) ([]uint8, int, int) {
-	body := make([]uint8, candidatePixels)
-	edge := make([]uint8, candidatePixels)
+type contourInk struct {
+	body      []uint8
+	span      image.Rectangle
+	shift     int
+	protected bool
+}
+
+func contourProject(g contourGlyph, wave *[frameWidth]float64) contourInk {
+	ink := contourInk{body: make([]uint8, candidatePixels), protected: g.protected}
 	for x := g.x - 1; x <= g.x+g.width; x++ {
 		px := float64(g.box.Min.X) - .5 + (float64(x-g.x)+.5)*float64(g.box.Dx())/float64(g.width)
 		for y := 6; y < frameHeight-6; y++ {
-			if x < 0 || x >= frameWidth {
-				continue
-			}
 			py := float64(y-g.dy) - wave[x]
-			body[y*frameWidth+x] = uint8(255*sampleFogAlpha(g.mask, px, py) + .5)
+			a := uint8(255*sampleFogAlpha(g.mask, px, py) + .5)
+			ink.body[y*frameWidth+x] = a
+			if a >= 128 {
+				ink.span = ink.span.Union(image.Rect(x, y, x+1, y+1))
+			}
 		}
 	}
+	// A radius-one outline adds a strong pixel at each extreme. Move the
+	// sampled layer as a unit: resampling the wave would change those bounds.
+	if !ink.span.Empty() {
+		ink.span = ink.span.Inset(-1)
+	}
+	return ink
+}
+
+func contourOutline(g contourInk, cover, core []uint8, rng *rand.Rand) ([]uint8, int, int) {
+	edge := make([]uint8, candidatePixels)
 	var cuts []int
 	count, removed := 0, 0
-	for x := g.x - 2; x <= g.x+g.width+1; x++ {
+	for x := g.span.Min.X - 2; x < g.span.Max.X+2; x++ {
 		for y := 5; y < frameHeight-5; y++ {
 			p := y*frameWidth + x
-			inner := candidateMorph(body, x, y, 1, false)
-			edge[p] = candidateMorph(body, x, y, 1, true) - inner
-			cover[p] = max(cover[p], body[p])
-			core[p] = max(core[p], inner)
-			if edge[p] >= 128 {
+			q := p + g.shift
+			inner := candidateMorph(g.body, x, y, 1, false)
+			edge[q] = candidateMorph(g.body, x, y, 1, true) - inner
+			cover[q] = max(cover[q], g.body[p])
+			core[q] = max(core[q], inner)
+			if edge[q] >= 128 {
 				count++
-				rel := y - g.dy - g.box.Min.Y
-				if !g.protected && rel > g.box.Dy()/4 && rel < 3*g.box.Dy()/4 {
-					cuts = append(cuts, p)
+				rel := y - g.span.Min.Y
+				if !g.protected && x > g.span.Min.X+1 && x < g.span.Max.X-2 && rel > g.span.Dy()/4 && rel < 3*g.span.Dy()/4 {
+					cuts = append(cuts, q)
 				}
 			}
 		}
@@ -160,11 +182,11 @@ func renderContour(answer string, seed uint64) (*image.Paletted, candidateFrame,
 		}
 		g := contourShape(styles[style], protected, phase, rng)
 		if g.box.Empty() || !g.box.In(g.mask.Rect.Inset(1)) || g.box.Dy() > 72 {
-			return nil, f, errors.New("contour source bounds")
+			return nil, f, errContourBounds
 		}
 		if i > 0 {
-			span := min(g.width, glyphs[i-1].width)
-			width -= int(math.Ceil(float64(span) * (.10 + .07*rng.Float64())))
+			// This position only selects a region of the continuous wave.
+			width -= min(g.width, glyphs[i-1].width) / 7
 		}
 		g.x = width
 		width += g.width
@@ -174,11 +196,35 @@ func renderContour(answer string, seed uint64) (*image.Paletted, candidateFrame,
 	for x := range wave {
 		wave[x] = 3.1*math.Sin(float64(x)/19+drift) + .9*math.Cos(float64(x)/8+phase)
 	}
-	cover, core := make([]uint8, candidatePixels), make([]uint8, candidatePixels)
-	strokes, broken := 0, 0
+	var layers [letterCount]contourInk
+	pen := 0
 	for i, g := range glyphs {
 		g.x += (frameWidth - width) / 2
-		edge, n, removed := contourOutline(g, &wave, cover, core, rng)
+		ink := contourProject(g, &wave)
+		if ink.span.Dx() < 10 || !ink.span.In(image.Rect(2, 2, frameWidth-2, frameHeight-2)) {
+			return nil, f, errContourBounds
+		}
+		if i > 0 {
+			prev := layers[i-1]
+			n := min(prev.span.Dx(), ink.span.Dx())
+			lo, hi := (n+9)/10, n/4
+			if prev.protected || ink.protected {
+				hi = max(lo, n/6)
+			}
+			pen -= lo + rng.IntN(hi-lo+1)
+		}
+		ink.shift = pen - ink.span.Min.X
+		pen += ink.span.Dx()
+		layers[i] = ink
+	}
+	if pen > frameWidth-12 {
+		return nil, f, errContourBounds
+	}
+	cover, core := make([]uint8, candidatePixels), make([]uint8, candidatePixels)
+	strokes, broken := 0, 0
+	for i, ink := range layers {
+		ink.shift += (frameWidth - pen) / 2
+		edge, n, removed := contourOutline(ink, cover, core, rng)
 		f.Glyphs[i] = edge
 		strokes += n
 		broken += removed
@@ -228,7 +274,7 @@ func validateContour(f candidateFrame) string {
 	if candidateValidate(f) != nil || f.RemovedRatio > .08 {
 		return "contour-geometry"
 	}
-	previous := 0
+	prevLeft, prevRight := 0, 0
 	for i, edge := range f.Glyphs {
 		left, right := frameWidth, 0
 		strong, shared, small := 0, 0, 0
@@ -241,20 +287,24 @@ func validateContour(f candidateFrame) string {
 			left, right = min(left, x), max(right, x)
 			if i > 0 && f.Glyphs[i-1][p] >= 128 || i+1 < letterCount && f.Glyphs[i+1][p] >= 128 {
 				shared++
+				continue
 			}
-			// Nearest-neighbour samples retained at 220 x 80, excluding the
-			// skipped last pixel of every six-pixel run on each axis.
-			if x%6 != 5 && y%6 != 5 && int(f.Background.RGBAAt(x, y).G)-int(f.Image.RGBAAt(x, y).G) >= 75 {
+			// Pixel centres at 220×80 map to source offsets 0,1,3,4,5 of each six.
+			if x%6 != 2 && y%6 != 2 && int(f.Background.RGBAAt(x, y).G)-int(f.Image.RGBAAt(x, y).G) >= 75 {
 				small++
 			}
-		}
-		if i > 0 && left > previous {
-			return "contour-separation"
 		}
 		if strong < 90 || small < 55 || shared*100 > strong*22 {
 			return "contour-fusion"
 		}
-		previous = right
+		if i > 0 {
+			n := min(prevRight-prevLeft, right-left) + 1
+			overlap := prevRight - left + 1
+			if overlap*10 < n || overlap*4 > n {
+				return "contour-spacing"
+			}
+		}
+		prevLeft, prevRight = left, right
 	}
 	return ""
 }
@@ -270,6 +320,10 @@ func contourAtlas(ctx context.Context, answer, level string, seed uint64) (*imag
 		}
 		report.Attempts++
 		atlas, frame, err := renderContour(answer, seed+uint64(attempt)*0x9e3779b97f4a7c15)
+		if err == errContourBounds {
+			report.Reasons["contour-bounds"]++
+			continue
+		}
 		if err != nil {
 			return nil, report, err
 		}

@@ -2,7 +2,7 @@
 
 ## R036 · Contour 静态轮廓
 
-使用 `/play/text-recognition?level=hell&render_mode=contour` 或 SDK 的 `level:"hell", renderMode:"contour"`。站点及全局仍须同时授权。`presentation:"static"` 对应 264×96 单帧内联 PNG；`renderer_version:"r036.1"` 标识本轮候选，`r028-r029` 是旧版。没有附加文字、定位表或第二幅清晰底图。既有地址不因本地修改自动升级。
+使用 `/play/text-recognition?level=hell&render_mode=contour` 或 SDK 的 `level:"hell", renderMode:"contour"`。站点及全局仍须同时授权。`presentation:"static"` 对应 264×96 单帧内联 PNG；`renderer_version:"r036.2"` 标识本轮候选，`r028-r029` 是旧版。没有附加文字、定位表或第二幅清晰底图。既有地址不因本地修改自动升级。
 
 ## R034 · 单独使用冷蓝流形动画
 

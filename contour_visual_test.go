@@ -23,7 +23,7 @@ func TestR036ContourPublic(t *testing.T) {
 		return g, err
 	}
 	q, err := e.issueVisualReplacing(t.Context(), "test", "https://test.example", "hell", "text-recognition", "visual", "", "contour")
-	if err != nil || q.RendererVersion != "r036.1" || q.RenderMode != "contour" || q.Presentation != "static" || !validTextAnswer(answer) {
+	if err != nil || q.RendererVersion != "r036.2" || q.RenderMode != "contour" || q.Presentation != "static" || !validTextAnswer(answer) {
 		t.Fatal("missing live static contour", err)
 	}
 	public, err := json.Marshal(q)

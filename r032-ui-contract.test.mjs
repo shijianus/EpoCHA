@@ -16,7 +16,7 @@ class Element {
     this.children = [];
     this.dataset = {};
     this.listeners = new Map();
-    this.hidden = this.disabled = this.checked = this.open = false;
+    this.hidden = this.disabled = false;
     this.textContent = this._value = '';
   }
   append(...children) {
@@ -26,8 +26,8 @@ class Element {
     }
   }
   replaceChildren(...children) { this.children = []; this._value = ''; this.append(...children); }
-  get options() { return this.children.filter(child => child.tagName === 'OPTION'); }
-  get value() { return this.tagName === 'SELECT' ? this.options.find(option => option.value === this._value)?.value ?? this.options[0]?.value ?? '' : this._value; }
+  get options() { return this.children.flatMap(child => child.tagName === 'OPTGROUP' ? child.options : [child]); }
+  get value() { return this.tagName === 'SELECT' ? this.options.find(option => option.value === this._value)?.value ?? '' : this._value; }
   set value(value) { this._value = value; }
   setAttribute(name, value) { this[name] = value; }
   addEventListener(name, fn) { this.listeners.set(name, [...this.listeners.get(name) ?? [], fn]); }
@@ -51,11 +51,9 @@ async function page(query = '', available = modes, defaultMode = 'adaptive-negat
   add('div', 'hold-widget'); add('p', 'result'); add('button', 'retry');
   if (question === 'text-recognition') {
     add('select', 'preview-mode');
-    const settings = add('fieldset', 'visual-settings');
-    add('div', 'current-render-modes', settings);
-    const history = add('details', 'historical-settings', settings);
-    add('div', 'historical-render-modes', history);
-    add('p', 'profile-note'); add('p', 'visual-note');
+    const settings = add('div', 'visual-settings');
+    add('select', 'render-mode', settings);
+    add('p', 'profile-note');
   }
   const get = id => elements.get(id);
   const mounts = [];
@@ -72,96 +70,84 @@ async function page(query = '', available = modes, defaultMode = 'adaptive-negat
     history:{replaceState(state, title, url) { location.href = String(url); location.search = new URL(url).search; }}
   });
   assert.equal(get('result').textContent, '', 'page initialization failed');
-  const inputs = (element = get('visual-settings')) => element.children.flatMap(child => child.tagName === 'INPUT' ? [child] : inputs(child));
-  const toggle = id => {
-    const box = inputs().find(input => input.value === id);
-    assert.ok(box && !box.disabled, 'missing enabled checkbox for ' + id);
-    box.checked = !box.checked; box.dispatch('change');
+  const visual = get('render-mode');
+  const choose = id => {
+    assert.ok(!visual.disabled && visual.options.some(option => option.value === id));
+    visual.value = id; visual.dispatch('change');
   };
   const level = id => { get('preview-mode').value = id; get('preview-mode').dispatch('change'); };
   const selected = expected => {
-    assert.deepEqual(inputs().filter(input => input.checked).map(input => input.value).sort(), [...expected].sort());
-    assert.deepEqual(new URL(location.href).searchParams.getAll('render_mode'), expected);
-    assert.deepEqual(Array.from(mounts.at(-1).renderModes), expected);
-    assert.equal(Object.hasOwn(mounts.at(-1), 'renderMode'), false);
+    assert.equal(visual.value, expected);
+    assert.deepEqual(new URL(location.href).searchParams.getAll('render_mode'), [expected]);
+    assert.equal(mounts.at(-1).renderMode, expected);
+    assert.equal(Object.hasOwn(mounts.at(-1), 'renderModes'), false);
   };
-  return {get, mounts, inputs, toggle, level, selected, location, destroyed:() => destroyed};
+  return {get, mounts, visual, choose, level, selected, location, destroyed:() => destroyed};
 }
 
-test('R033 native checkboxes separate current candidates from collapsed historical modes and keep one checked', async () => {
+test('R035 one mode from either group replaces the previous selection and widget', async () => {
   const p = await page('?level=hell');
-  const settings = p.get('visual-settings');
-  assert.ok(!settings.hidden && !settings.disabled);
-  assert.deepEqual(p.inputs(p.get('current-render-modes')).map(input => input.value), ['adaptive-negative', 'relief']);
-  const history = p.get('historical-settings');
-  assert.ok(!history.hidden && !history.open);
-  assert.deepEqual(p.inputs(history).map(input => input.value), ['negative', 'adaptive']);
-  for (const input of p.inputs()) {
-    assert.equal(input.parentElement.tagName, 'LABEL');
-    assert.equal(input.type, 'checkbox');
-    assert.equal(input.name, 'render_mode');
-  }
-  p.selected(['adaptive-negative']);
-  p.toggle('adaptive-negative');
-  p.selected(['adaptive-negative']);
-  assert.equal(p.destroyed(), 0, 'an empty selection must not discard an active widget');
-  assert.match(p.get('visual-note').textContent, /至少/);
-  p.toggle('relief');
-  p.selected(['adaptive-negative', 'relief']);
-  history.open = true;
-  p.toggle('adaptive');
-  p.selected(['adaptive-negative', 'relief', 'adaptive']);
-  assert.ok(history.open);
-  p.toggle('relief');
-  p.selected(['adaptive-negative', 'adaptive']);
-  assert.equal(p.destroyed(), 3);
-  assert.deepEqual(Array.from(p.mounts[0].renderModes), ['adaptive-negative'], 'mounted options must be a snapshot');
+  assert.ok(!p.get('visual-settings').hidden && !p.visual.disabled);
+  assert.deepEqual(p.visual.children.map(group => [group.tagName, group.label, group.options.map(option => option.value)]), [
+    ['OPTGROUP', '当前实验候选', ['adaptive-negative', 'relief']],
+    ['OPTGROUP', '历史对照', ['negative', 'adaptive']]
+  ]);
+  for (const option of p.visual.options) assert.equal(option.textContent, modes.find(mode => mode.id === option.value).name);
+  p.selected('adaptive-negative');
+  p.choose('relief');
+  p.selected('relief');
+  p.choose('adaptive');
+  p.selected('adaptive');
+  assert.equal(p.destroyed(), 2);
+  assert.equal(p.mounts.length, 3);
+  assert.equal(p.mounts[0].renderMode, 'adaptive-negative');
 });
 
-test('R033 repeated URL values preserve first-seen order, discard stale values and reveal selected history', async () => {
-  const p = await page('?level=hell&render_mode=adaptive&render_mode=r027&render_mode=relief&render_mode=adaptive&render_mode=missing&from=archive');
-  p.selected(['adaptive', 'relief']);
-  assert.equal(p.get('historical-settings').open, true);
+test('R035 legacy links keep only the first authorized mode and preserve unrelated parameters', async () => {
+  const p = await page('?level=hell&render_mode=missing&render_mode=r027&render_mode=adaptive&render_mode=relief&render_mode=adaptive&from=archive');
+  p.selected('adaptive');
+  assert.equal(new URL(p.location.href).searchParams.get('from'), 'archive');
+  p.choose('relief');
+  p.selected('relief');
   assert.equal(new URL(p.location.href).searchParams.get('from'), 'archive');
   const single = await page('?level=hell&render_mode=negative');
-  single.selected(['negative']);
-  assert.equal(single.get('historical-settings').open, true);
+  single.selected('negative');
 });
 
-test('R033 all four other levels remove selections, dispose the old instance and restore only the authorized default on return', async () => {
+test('R035 all four other levels remove selections, dispose the old instance and restore only the authorized default on return', async () => {
   const p = await page('?level=hell&render_mode=adaptive&render_mode=relief');
   for (const level of ['classic', 'easy', 'standard', 'enhanced']) {
     p.level(level);
     assert.equal(p.get('visual-settings').hidden, true);
-    assert.equal(p.get('visual-settings').disabled, true);
-    assert.ok(p.inputs().every(box => !box.checked && box.disabled));
+    assert.equal(p.visual.disabled, true);
+    assert.equal(p.visual.value, '');
     assert.equal(new URL(p.location.href).searchParams.has('render_mode'), false);
     assert.equal(p.mounts.at(-1).level, level);
     for (const key of ['renderMode', 'renderModes']) assert.equal(Object.hasOwn(p.mounts.at(-1), key), false);
     p.level('hell');
-    p.selected(['adaptive-negative']);
-    assert.equal(p.get('historical-settings').open, false);
+    p.selected('adaptive-negative');
   }
   assert.equal(p.destroyed(), 8);
 });
 
-test('R033 catalog policy controls fallback, singleton, history-only and unavailable hell profiles', async () => {
+test('R035 catalog policy controls fallback, singleton, history-only and unavailable hell profiles', async () => {
   const relief = await page('?level=hell&render_mode=adaptive-negative', [modes[0], modes[3]], 'relief');
-  relief.selected(['relief']);
+  relief.selected('relief');
   const single = await page('?level=hell&render_mode=r027', [modes[3]], 'relief');
-  single.selected(['relief']);
-  assert.ok(!single.get('visual-settings').hidden && single.get('historical-settings').hidden);
+  single.selected('relief');
+  assert.ok(!single.get('visual-settings').hidden);
+  assert.deepEqual(single.visual.children.map(group => group.label), ['当前实验候选']);
   const history = await page('?level=hell', modes.slice(0, 2), 'negative');
-  history.selected(['negative']);
-  assert.ok(history.get('historical-settings').open);
+  history.selected('negative');
+  assert.deepEqual(history.visual.children.map(group => group.label), ['历史对照']);
   for (const available of [[], [baseline]]) {
     const p = await page('?level=hell&render_mode=r027&render_mode=adaptive', available, '');
     assert.ok(p.get('preview-mode').options.find(option => option.value === 'hell').disabled);
     assert.equal(p.get('preview-mode').value, 'standard');
-    assert.ok(p.get('visual-settings').hidden);
+    assert.ok(p.get('visual-settings').hidden && p.visual.disabled);
     assert.equal(new URL(p.location.href).searchParams.has('render_mode'), false);
     assert.equal(p.mounts.at(-1).level, 'standard');
-    assert.equal(p.inputs().length, 0);
+    assert.equal(p.visual.options.length, 0);
   }
 });
 

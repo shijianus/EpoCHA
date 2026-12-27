@@ -83,6 +83,10 @@ func newHandler() http.Handler {
 		{"/play/letters", "web/letters.html", "text/html; charset=utf-8"},
 		{"/play/letters-veil", "web/letters-veil.html", "text/html; charset=utf-8"},
 		{"/play/text-recognition", "web/text-recognition.html", "text/html; charset=utf-8"},
+		{"/play/depth-letters", "web/depth-letters.html", "text/html; charset=utf-8"},
+		{"/depth-letters-frame", "web/depth-letters-frame.html", "text/html; charset=utf-8"},
+		{"/depth-letters.js", "web/depth-letters.js", "text/javascript; charset=utf-8"},
+		{"/depth-letters.css", "web/depth-letters.css", "text/css; charset=utf-8"},
 		{"/text-recognition-frame", "web/letters-frame.html", "text/html; charset=utf-8"},
 		{"/letters-frame", "web/letters-frame.html", "text/html; charset=utf-8"},
 		{"/letters-veil-frame", "web/letters-frame.html", "text/html; charset=utf-8"},
@@ -109,7 +113,7 @@ func newHandler() http.Handler {
 	routes["/healthz"] = resource{[]byte("foundation-preview\n"), "text/plain; charset=utf-8"}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ancestors := "frame-ancestors 'none'"
-		if r.URL.Path == "/frame" || r.URL.Path == "/hold-frame" || r.URL.Path == "/letters-frame" || r.URL.Path == "/letters-veil-frame" || r.URL.Path == "/text-recognition-frame" {
+		if r.URL.Path == "/frame" || r.URL.Path == "/hold-frame" || r.URL.Path == "/letters-frame" || r.URL.Path == "/letters-veil-frame" || r.URL.Path == "/text-recognition-frame" || r.URL.Path == "/depth-letters-frame" {
 			ancestors = "frame-ancestors https: http://localhost:* http://127.0.0.1:*"
 		}
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; "+ancestors)
@@ -149,6 +153,9 @@ func newHandler() http.Handler {
 		}
 		if path == "/play" && r.URL.Query().Get("type") == "hold" {
 			path = "/play/hold"
+		}
+		if path == "/play" && r.URL.Query().Get("type") == depthLettersType.ID {
+			path = "/play/depth-letters"
 		}
 		v, ok := routes[path]
 		if !ok {
@@ -314,6 +321,9 @@ func initConfig(path, base string) error {
 	demo := "epocha-public-trial"
 	secret := base64.RawURLEncoding.EncodeToString(e.digest("demo-client", demo))
 	cfg := configuration{Master: base64.RawURLEncoding.EncodeToString(key), Base: base, DemoSite: demo, Sites: []siteConfig{{ID: demo, Digest: base64.RawURLEncoding.EncodeToString(e.digest("secret", secret)), Origins: []string{base}}}}
+	for _, item := range publishedTypes() {
+		cfg.Sites[0].Types = append(cfg.Sites[0].Types, item.ID)
+	}
 	b, _ := json.MarshalIndent(cfg, "", "  ")
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {

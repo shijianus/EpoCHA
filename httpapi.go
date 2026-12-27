@@ -62,7 +62,7 @@ func newAPIHandler(e *engine, base, demoSite, demoSecret string) http.Handler {
 				return
 			}
 			kind := r.URL.Query().Get("type")
-			if isLettersType(kind) {
+			if isLettersType(kind) || kind == depthLettersType.ID {
 				sendJSON(w, 400, map[string]string{"error": "invalid-request"})
 				return
 			}

@@ -56,6 +56,7 @@ type challengeDTO struct {
 	Instruction     string     `json:"instruction"`
 	CaseSensitive   bool       `json:"case_sensitive,omitempty"`
 	Image           string     `json:"image,omitempty"`
+	Frames          []string   `json:"frames,omitempty"`
 	Mime            string     `json:"mime,omitempty"`
 	Rows            int        `json:"rows"`
 	Choices         int        `json:"choices"`
@@ -204,7 +205,8 @@ func (e *engine) issueReplacing(ctx context.Context, site, origin, level, kind, 
 func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, kind, mode, replace, renderMode string) (challengeDTO, error) {
 	var q challengeDTO
 	kind = canonicalQuestionType(kind)
-	if kind != "entry" && kind != "hold" && kind != textRecognitionType.ID {
+	depth := kind == depthLettersType.ID
+	if kind != "entry" && kind != "hold" && kind != textRecognitionType.ID && !depth {
 		return q, errRejected
 	}
 	if !validOrigin(origin) || len(site) > 80 {
@@ -216,7 +218,7 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 			return q, errRejected
 		}
 		renderMode = available[0].ID
-	} else if renderMode == "" {
+	} else if renderMode == "" && !depth {
 		renderMode = "r027"
 	}
 	if !validRenderSelection(kind, level, renderMode) {
@@ -230,39 +232,31 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	if replace != "" {
 		var err error
 		previous, err = e.parse(replace, "challenge")
-		if err != nil || kind != textRecognitionType.ID || mode != "visual" || previous.Site != site || previous.Origin != origin {
+		if err != nil || (kind != textRecognitionType.ID && !depth) || mode != "visual" || previous.Site != site || previous.Origin != origin {
 			return q, errRejected
 		}
 	}
 	if err := e.allowed(ctx, site, origin); err != nil {
 		return q, err
 	}
-	if err := e.visualModeAllowed(ctx, site, renderMode); err != nil {
-		return q, err
+	if !depth {
+		if err := e.visualModeAllowed(ctx, site, renderMode); err != nil {
+			return q, err
+		}
 	}
 	var types, levels string
 	err := e.db.QueryRowContext(ctx, "SELECT types,levels FROM policies WHERE site=?", site).Scan(&types, &levels)
 	if err == nil {
-		var ts, ls []string
-		if json.Unmarshal([]byte(types), &ts) != nil || json.Unmarshal([]byte(levels), &ls) != nil {
-			return q, errRejected
-		}
-		has := func(xs []string, s string) bool {
-			for _, x := range xs {
-				if x == s {
-					return true
-				}
-			}
-			return false
-		}
-		if len(ls) > 0 && !has(ls, level) || len(ts) > 0 && !has(ts, kind) {
+		if !siteAllowsQuestion(types, levels, kind, level) {
 			return q, errRejected
 		}
 	} else if err != sql.ErrNoRows {
 		return q, err
+	} else if depth {
+		return q, errRejected
 	}
 	render := e.generateQuestion
-	if kind == textRecognitionType.ID {
+	if kind == textRecognitionType.ID || depth {
 		release, err := e.acquireRender(ctx, site)
 		if err != nil {
 			return q, err
@@ -342,6 +336,8 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	verifier := e.digest("answer", id+":"+g.answer)
 	if kind == textRecognitionType.ID {
 		verifier = append([]byte{textVerifierVersion}, e.digest(textAnswerPurpose, id+":"+g.answer)...)
+	} else if depth {
+		verifier = append([]byte{depthVerifierVersion}, e.digest(depthAnswerPurpose, id+":"+g.answer)...)
 	}
 	r, err := tx.ExecContext(ctx, `INSERT INTO challenges(id,site,origin,kind,mode,level,expires,issued,verifier,nonce,bits) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM challenges)<4096 AND (SELECT COUNT(*) FROM challenges WHERE site=? AND state=0 AND expires>?)<128`, id, site, origin, kind, mode, level, expires, now, verifier, nonce, bits, site, now)
 	if err != nil {
@@ -386,7 +382,10 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	if q.CaseSensitive {
 		q.RenderMode, q.Presentation, q.RendererVersion = renderMode, visualPresentation(renderMode), visualVersion(renderMode)
 	}
-	if isLettersType(kind) {
+	if depth {
+		q.Frames, q.Presentation, q.RendererVersion = g.frames, "animated", "r038.1"
+	}
+	if isLettersType(kind) || depth {
 		q.Choices = 0
 	}
 	return q, nil
@@ -486,6 +485,13 @@ func (e *engine) redeem(ctx context.Context, token, origin, nonce, answer string
 }
 
 func (e *engine) matchesAnswer(kind, id string, verifier []byte, answer string) bool {
+	if kind == depthLettersType.ID {
+		normalized, ok := normalizeDepthAnswer(answer)
+		if !ok || len(verifier) != 1+sha256.Size || verifier[0] != depthVerifierVersion {
+			return false
+		}
+		return subtle.ConstantTimeCompare(verifier[1:], e.digest(depthAnswerPurpose, id+":"+normalized)) == 1
+	}
 	if kind == textRecognitionType.ID {
 		if len(verifier) != 1+sha256.Size || verifier[0] != textVerifierVersion || !validTextAnswer(answer) {
 			return false

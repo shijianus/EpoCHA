@@ -1,0 +1,24 @@
+body[data-question="depth-letters"] main { width:min(420px,calc(100% - 24px)); padding-bottom:20px; }
+body[data-question="depth-letters"] .trial-nav { justify-content:space-between; margin-inline:2px; }
+body[data-question="depth-letters"] .research-settings { margin-top:0; border-top:4px solid #296580; }
+body[data-question="depth-letters"] .research-intro { margin-bottom:12px; }
+body[data-question="depth-letters"] main > .technique { margin:20px auto 0; font-size:13px; color:#526881; }
+.depth-frame .ec-panel-head { padding-top:12px; }
+.depth-frame .ec-brand { width:48px; height:44px; }
+.depth-frame .ec-panel-head h1 { margin-top:6px; }
+.depth-frame #sample { display:block; min-height:0; min-width:0; image-rendering:pixelated; }
+.depth-frame .ec-panel-footer { gap:6px; align-items:center; }
+.depth-frame .ec-panel-footer label { flex:none; font-size:12px; color:#54647a; }
+.depth-frame .ec-panel-footer .text-action { flex:none; min-width:44px; padding-inline:9px; color:#245bad; }
+.depth-frame #view { min-width:0; flex:1 1 120px; max-width:164px; height:44px; margin:0; accent-color:#245bad; cursor:ew-resize; }
+.depth-frame #view:focus-visible { outline:2px solid #245bad; outline-offset:1px; }
+.depth-frame #answer { text-transform:uppercase; letter-spacing:.24em; }
+@media (max-height:340px) {
+  .depth-frame .ec-panel-head { display:flex; align-items:center; justify-content:center; gap:8px; padding-top:5px; }
+  .depth-frame .ec-panel-head .ec-brand { width:34px; height:32px; }
+  .depth-frame .ec-panel-head h1 { margin:0; font-size:18px; white-space:nowrap; }
+  .depth-frame .ec-panel-head #account { min-width:0; margin:0; }
+  .depth-frame .ec-panel-actions #instruction { font-size:13px; margin-bottom:4px; }
+  .depth-frame .ec-panel-actions { padding-top:4px; }
+  .depth-frame #feedback { min-height:18px; }
+}

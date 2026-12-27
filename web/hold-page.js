@@ -8,7 +8,7 @@
     const reply = await fetch("/api/catalog");
     if (!reply.ok) throw Error();
     const catalog = await reply.json();
-    const mounts = {"text-recognition": EpoCHA.mountTextRecognition, hold: EpoCHA.mountHold};
+    const mounts = {"text-recognition": EpoCHA.mountTextRecognition, "depth-letters": EpoCHA.mountDepthLetters, hold: EpoCHA.mountHold};
     const mount = mounts[document.body.dataset.question] || EpoCHA.mountHold;
     const preview = document.getElementById("preview-mode");
     const settings = document.getElementById("visual-settings");
@@ -29,7 +29,7 @@
       widget?.destroy();
       delete slot.dataset.verification;
       status.textContent = "";
-      const level = preview?.value || "easy";
+      const level = preview?.value || (document.body.dataset.question === "depth-letters" ? "standard" : "easy");
       const renderMode = level === "hell" ? visual?.value : "";
       if (settings) {
         const url = new URL(location.href);

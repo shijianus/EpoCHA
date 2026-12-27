@@ -31,6 +31,9 @@ type textProfile struct {
 }
 
 func validRenderSelection(kind, level, mode string) bool {
+	if kind == depthLettersType.ID {
+		return level == "standard" && mode == ""
+	}
 	if canonicalQuestionType(kind) == textRecognitionType.ID && level == "hell" {
 		return slices.Contains(allVisualModes(), mode)
 	}
@@ -108,6 +111,9 @@ func generateVisualQuestion(kind, level, mode string) (generated, error) {
 func generateVisualQuestionContext(ctx context.Context, kind, level, mode string) (generated, error) {
 	if !validRenderSelection(kind, level, mode) {
 		return generated{}, errRejected
+	}
+	if kind == depthLettersType.ID {
+		return generateDepthLetters(ctx)
 	}
 	if mode == "texture" || mode == "contour" || mode == "relief" || slices.Contains(adaptiveModes, mode) {
 		if canonicalQuestionType(kind) != textRecognitionType.ID {

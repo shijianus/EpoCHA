@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>三维扰字 · EpoCHA</title>
+  <link rel="stylesheet" href="/hold.css">
+  <link rel="stylesheet" href="/challenge-shell.css">
+  <link rel="stylesheet" href="/letters.css">
+  <link rel="stylesheet" href="/depth-letters.css">
+  <script src="/question-proof.js" defer></script>
+  <script src="/depth-letters.js" defer></script>
+  <script src="/letters-frame.js" defer></script>
+</head>
+<body class="depth-frame">
+  <main class="ec-card" aria-labelledby="heading">
+    <header class="ec-panel-head">
+      <img class="ec-brand" src="/epocha-logo.svg" width="64" height="59" alt="EpoCHA">
+      <h1 id="heading">三维扰字</h1>
+      <p id="account" hidden></p>
+    </header>
+    <div class="ec-panel-stage">
+      <canvas id="sample" width="264" height="96" role="img" aria-label="运动点阵中的四个立体字符"></canvas>
+    </div>
+    <form class="ec-panel-actions" id="letters-form">
+      <label for="answer" id="instruction">输入浮起的四位字符，不分大小写。</label>
+      <div class="answer-row">
+        <input id="answer" type="text" inputmode="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" aria-describedby="feedback" disabled>
+        <button id="submit" type="submit" disabled>验证</button>
+      </div>
+      <p id="feedback" role="status" aria-live="polite">正在准备题面…</p>
+    </form>
+    <footer class="ec-panel-footer">
+      <button class="text-action" id="motion" type="button" disabled>播放</button>
+      <label for="view">视角</label>
+      <input id="view" type="range" min="0" max="16" value="8" step="1" aria-label="左右拖动或按方向键改变视角" disabled>
+      <button class="text-action" id="refresh" type="button">换一题</button>
+    </footer>
+  </main>
+</body>
+</html>

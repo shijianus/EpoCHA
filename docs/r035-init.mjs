@@ -25,7 +25,7 @@ try {
   assert.deepEqual(site.origins, [base]);
   config.experimental_visual_modes = ['adaptive-negative', 'relief', 'negative', 'deconstructed', 'contour', 'fragmented', 'gestalt', 'texture', 'adaptive'];
   site.visual_modes = config.experimental_visual_modes;
-  site.types = ['entry', 'hold', 'text-recognition'];
+  site.types = ['entry', 'hold', 'text-recognition', 'depth-letters'];
   site.levels = ['classic', 'easy', 'standard', 'enhanced', 'hell'];
   writeFileSync(join(runtime, 'config.json'), JSON.stringify(config, null, 2)+'\n', {flag:'wx', mode:0o600});
 } finally {

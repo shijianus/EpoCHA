@@ -6,7 +6,20 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"slices"
 )
+
+// An empty legacy allowlist predates depth letters and must not opt a site in.
+func siteAllowsQuestion(types, levels, kind, level string) bool {
+	var ts, ls []string
+	if json.Unmarshal([]byte(types), &ts) != nil || json.Unmarshal([]byte(levels), &ls) != nil {
+		return false
+	}
+	if len(ls) > 0 && !slices.Contains(ls, level) {
+		return false
+	}
+	return (len(ts) == 0 && kind != depthLettersType.ID) || slices.Contains(ts, kind)
+}
 
 func (e *engine) syncSites(sites []siteConfig) error {
 	if len(sites) > 32 {
@@ -50,7 +63,7 @@ func (e *engine) syncSites(sites []siteConfig) error {
 			}
 		}
 		for _, kind := range site.Types {
-			found := isLettersType(kind)
+			found := isLettersType(kind) || kind == depthLettersType.ID
 			for _, item := range catalog() {
 				if item.ID == kind {
 					found = true

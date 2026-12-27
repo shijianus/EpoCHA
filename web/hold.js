@@ -30,7 +30,7 @@
     entry.setAttribute("aria-describedby", status.id);
     const dialog = document.createElement("dialog");
     dialog.className = "ec-question-dialog";
-    const textDialog = framePath === "/text-recognition-frame";
+    const textDialog = framePath === "/text-recognition-frame" || framePath === "/depth-letters-frame";
     const viewport = window.visualViewport;
     function fitVisibleViewport() {
       if (!textDialog || !viewport) return;
@@ -215,11 +215,18 @@
     }
     return mountQuestion(container, {...options, level, renderModes:[...new Set(modes)]}, "/text-recognition-frame");
   };
+  api.mountDepthLetters = (container, options = {}) => {
+    if ((options.level !== undefined && options.level !== "standard") || options.renderMode !== undefined || options.renderModes !== undefined) {
+      throw new TypeError("EpoCHA depth letters requires standard level without a render mode");
+    }
+    return mountQuestion(container, {...options, level:"standard", renderModes:[]}, "/depth-letters-frame");
+  };
   api.mountLetters = api.mountVeiledLetters = api.mountTextRecognition;
   const mount = api.mount;
   if (mount) api.mount = (container, options = {}) => {
     if (!options.mode || options.mode === "visual") {
       if (["text-recognition", "letters", "letters-veil"].includes(options.type)) return api.mountTextRecognition(container, options);
+      if (options.type === "depth-letters") return api.mountDepthLetters(container, options);
       if (options.type === "hold") return api.mountHold(container, options);
     }
     return mount(container, options);

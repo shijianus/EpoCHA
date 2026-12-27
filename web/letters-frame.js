@@ -6,10 +6,11 @@
   const input = byID("answer"), submit = byID("submit"), refresh = byID("refresh");
   const canvas = byID("sample"), ctx = canvas.getContext("2d");
   const instruction = byID("instruction");
-  const kind = "text-recognition";
-  const level = params.get("level") || "easy";
+  const depth = location.pathname === "/depth-letters-frame";
+  const kind = depth ? "depth-letters" : "text-recognition";
+  const level = params.get("level") || (depth ? "standard" : "easy");
   const modes = [...new Set(params.getAll("render_mode"))];
-  if (level !== "hell" && !modes.length) modes.push("r027");
+  if (!depth && level !== "hell" && !modes.length) modes.push("r027");
   function validMode(mode) {
     if (level !== "hell") return mode === "r027";
     return ["adaptive-negative", "relief", "adaptive", "negative", "deconstructed", "contour", "fragmented", "gestalt", "texture"].includes(mode);
@@ -58,6 +59,11 @@
       motion.textContent = "静态实验模式";
       return;
     }
+    if (depth) {
+      motion.textContent = paused ? "播放" : "暂停";
+      if (!paused && !document.hidden) clock = setInterval(() => depthLetters.advance(atlas), 50);
+      return;
+    }
     if (scanning()) {
       motion.textContent = slow ? "恢复速度（1×）" : "放慢速度（0.5×）";
       if (!document.hidden) animation = requestAnimationFrame(tick);
@@ -69,7 +75,7 @@
     }
   }
   function enabled() {
-    const format = question?.case_sensitive === true ? /^[A-Za-z0-9]{6}$/ : /^[A-Za-z]{6}$/;
+    const format = depth ? /^[A-HJ-NP-Za-hj-np-z2-9]{4}$/ : question?.case_sensitive === true ? /^[A-Za-z0-9]{6}$/ : /^[A-Za-z]{6}$/;
     submit.disabled = busy || !proof || !format.test(input.value);
   }
   function clear() {
@@ -78,7 +84,8 @@
     stopPlayback();
     question = atlas = null;
     elapsed = frame = 0;
-    motion.textContent = "动画速度";
+    motion.textContent = depth ? "播放" : "动画速度";
+    if (depth) depthLetters.slider.disabled = true;
     proof = "";
     busy = false;
     input.value = "";
@@ -98,7 +105,7 @@
   let credentials = "omit";
   if (origin === location.origin) {
     try {
-      if (parent.location.origin === origin && parent.location.pathname === "/play/text-recognition") {
+      if (parent.location.origin === origin && parent.location.pathname === "/play/" + kind) {
         credentials = "same-origin";
       }
     } catch { /* Cross-origin parents cannot be inspected. */ }
@@ -122,24 +129,33 @@
       const q = await api("/api/challenge", {type:kind, mode:"visual", site_key:params.get("site"),
         origin, level, render_mode:requested, ...(replace ? {replace_challenge:replace} : {})}, signal);
       if (signal.aborted) return;
-      if (q.type !== kind || q.mode !== "visual" || q.level !== level || q.case_sensitive !== true ||
-          typeof q.challenge !== "string" || !q.challenge || q.mime !== "image/png" || typeof q.image !== "string" ||
-          q.image.length > 87384 || !Number.isSafeInteger(q.expires) || q.expires * 1000 <= Date.now()) throw Error();
-      if (!validMode(q.render_mode) || (requested !== undefined && q.render_mode !== requested)) throw Error();
-      const still = q.render_mode !== "r027" && q.render_mode !== "adaptive";
-      if (q.presentation !== (still ? "static" : "animated")) throw Error();
-      const image = new Image();
-      image.src = "data:image/png;base64," + q.image;
-      await image.decode();
-      if (signal.aborted) return;
-      if (image.naturalWidth !== (still ? 1 : 4) * canvas.width || image.naturalHeight !== (still ? 1 : 3) * canvas.height) throw Error();
-      atlas = image;
-      question = q;
-      instruction.textContent = scanning() ? "随光带依次输入六位，区分大小写。" : "从左到右输入六位字符，区分大小写。";
-      input.autocapitalize = "none";
-      canvas.setAttribute("aria-label", scanning() ? "从左到右循环显影的六位大小写字母与数字，可放慢速度" : "六位大小写字母与数字");
-      if (scanning()) paintScan(); else paint();
-      canvas.dataset.renderMode = q.render_mode;
+      if (q.type !== kind || q.mode !== "visual" || q.level !== level || q.mime !== "image/png" ||
+          typeof q.challenge !== "string" || !q.challenge || !Number.isSafeInteger(q.expires) || q.expires * 1000 <= Date.now()) throw Error();
+      if (depth) {
+        const views = await depthLetters.decode(q);
+        if (signal.aborted) return;
+        if (q.expires * 1000 <= Date.now()) throw Error();
+        atlas = views;
+        question = q;
+        depthLetters.start(views);
+      } else {
+        if (q.case_sensitive !== true || typeof q.image !== "string" || q.image.length > 87384) throw Error();
+        if (!validMode(q.render_mode) || (requested !== undefined && q.render_mode !== requested)) throw Error();
+        const still = q.render_mode !== "r027" && q.render_mode !== "adaptive";
+        if (q.presentation !== (still ? "static" : "animated")) throw Error();
+        const image = new Image();
+        image.src = "data:image/png;base64," + q.image;
+        await image.decode();
+        if (signal.aborted) return;
+        if (image.naturalWidth !== (still ? 1 : 4) * canvas.width || image.naturalHeight !== (still ? 1 : 3) * canvas.height) throw Error();
+        atlas = image;
+        question = q;
+        instruction.textContent = scanning() ? "随光带依次输入六位，区分大小写。" : "从左到右输入六位字符，区分大小写。";
+        input.autocapitalize = "none";
+        canvas.setAttribute("aria-label", scanning() ? "从左到右循环显影的六位大小写字母与数字，可放慢速度" : "六位大小写字母与数字");
+        if (scanning()) paintScan(); else paint();
+        canvas.dataset.renderMode = q.render_mode;
+      }
       canvas.dataset.ready = "true";
       playback();
       input.disabled = refresh.disabled = false;
@@ -167,6 +183,7 @@
       stopPlayback();
       atlas = null;
       motion.disabled = true;
+      if (depth) depthLetters.slider.disabled = true;
       post("success", {response:r.response, expires:r.expires, assurance:r.assurance, deadlineAt:Date.now() + 6000});
     } catch (error) {
       if (signal.aborted) return;
@@ -184,9 +201,17 @@
     if (scanning()) slow = !slow; else paused = !paused;
     playback();
   });
+  if (depth) {
+    depthLetters.slider.addEventListener("input", () => {
+      if (!atlas) return;
+      paused = true;
+      playback();
+      depthLetters.draw(atlas, depthLetters.slider.valueAsNumber);
+    });
+  }
   preference.addEventListener("change", () => {
     slow = paused = preference.matches;
-    if (paused && atlas && !scanning()) { frame = 0; paint(); }
+    if (!depth && paused && atlas && !scanning()) { frame = 0; paint(); }
     playback();
   });
   document.addEventListener("visibilitychange", playback);
@@ -194,7 +219,7 @@
   let valid = false;
   try { valid = parent !== window && !!channel && channel.length < 100 && new URL(origin).origin === origin &&
     ["http:", "https:"].includes(new URL(origin).protocol); } catch {}
-  if (!valid || !modes.every(validMode)) { refresh.disabled = true; feedback.textContent = "请从验证入口打开题目。"; return; }
+  if (!valid || (depth ? level !== "standard" || modes.length : !modes.every(validMode))) { refresh.disabled = true; feedback.textContent = "请从验证入口打开题目。"; return; }
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") { event.preventDefault(); clear(); post("cancel"); }
   });

@@ -51,6 +51,7 @@ type generated struct {
 	renderReport                     renderReport
 	instruction, image, mime, answer string
 	rows                             int
+	frames                           []string
 	text                             [][]string
 	hints                            []string
 }
@@ -80,7 +81,7 @@ func canonicalQuestionType(kind string) string {
 // library lists only questions with a playable, server-verified interaction.
 func publishedTypes() []catalogItem {
 	archive := catalog()
-	return []catalogItem{archive[0], archive[1], textRecognitionType}
+	return []catalogItem{archive[0], archive[1], textRecognitionType, depthLettersType}
 }
 
 func pick(n int) int {

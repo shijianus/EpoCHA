@@ -35,6 +35,15 @@ h1 { font: 650 clamp(2.2rem, 5vw, 3.7rem)/1.15 "Noto Serif CJK SC", "Songti SC",
 @media (min-width:900px) { .cards { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 .plate::before { content: ""; position: absolute; inset: 0; opacity: .32; background-image: radial-gradient(#729283 0.55px, transparent 0.8px); background-size: 5px 5px; }
 .plate img { position: relative; width: 66%; height: 86%; object-fit: contain; }
+.depth-stock { background: radial-gradient(ellipse at 60% 30%, #215872, #102e45); }
+.depth-stock::before { background-image: radial-gradient(#bceff3 1px, transparent 1.3px); background-size: 8px 8px; transform: skewY(-11deg) scale(1.4); }
+.depth-stock span, .depth-stock span::before, .depth-stock span::after {
+  width: 100%; height: 100%; border-radius: 12%; border: 1px solid #adeaeb;
+  background: radial-gradient(#c3fdf4 1px, transparent 1.5px) 0 0 / 8px 8px #28647b;
+}
+.depth-stock span { position: relative; width: 34%; height: auto; aspect-ratio: 1; transform: translateY(24%) rotateX(58deg) rotateZ(-40deg); transform-style: preserve-3d; }
+.depth-stock span::before, .depth-stock span::after { content: ""; position: absolute; inset: 0; transform: translateZ(1.35rem); }
+.depth-stock span::after { transform: translateZ(2.7rem); background-color: #3a8794; }
 .caption { display: grid; grid-template-rows: auto 1fr auto; justify-items: start; padding: clamp(20px, 3vw, 30px); }
 h2 { font-size: clamp(1.35rem, 2.5vw, 1.7rem); line-height: 1.4; }
 .caption p { margin-top: 6px; color: #4d625b; }

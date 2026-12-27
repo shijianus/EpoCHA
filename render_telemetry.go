@@ -182,14 +182,14 @@ func (e *engine) issuancePolicyTx(ctx context.Context, tx *sql.Tx, site, origin,
 	if err != nil && err != sql.ErrNoRows {
 		return err
 	}
-	if err == nil {
-		var ts, ls []string
-		if json.Unmarshal([]byte(types), &ts) != nil || json.Unmarshal([]byte(levels), &ls) != nil {
+	if err == nil && !siteAllowsQuestion(types, levels, kind, level) {
+		return errRejected
+	}
+	if kind == depthLettersType.ID {
+		if err == sql.ErrNoRows || !validRenderSelection(kind, level, mode) {
 			return errRejected
 		}
-		if len(ts) > 0 && !slices.Contains(ts, kind) || len(ls) > 0 && !slices.Contains(ls, level) {
-			return errRejected
-		}
+		return nil
 	}
 	if mode != "r027" {
 		if !e.visualModes[mode] {

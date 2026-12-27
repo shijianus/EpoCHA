@@ -101,6 +101,33 @@
 
 抗 AI、抗 OCR、身份判定、性能容量、真机移动端、屏幕阅读器和正式生产资格均不属于本次交付，不继承旧测试结论。
 
+## 2026-12-28 · R038 单帧与交互验收
+
+分支 `codex/wip-r038-depth-letters`，仅在指定 `instabox-epocha`（Debian 13，Linux 6.18.60-instabox x86_64）测试。Go 1.27.3 linux/amd64，Node v22.23.3，Chromium 154.0.8037.57，Docker 29.8.2，Git 2.47.3。工作树从私有 GitHub 检出，按 `git archive --format=tar HEAD | sha256sum` 记录源码。`GOTOOLCHAIN=local GOWORK=off GOPROXY=off GOFLAGS=-mod=readonly`，`TMPDIR`、`GOCACHE`、`GOMODCACHE` 和浏览器输出均在检出树外。本轮不是正式 Linux/arm64 验收，没有部署公网服务。
+
+- 红灯 `e2154c609d63d1b7c98719815fe68753e6689881`，源码 SHA-256 `6e0df55d704428aaf926e79f1c2778b873567dbd06a31561ac17cb9c4ec87d04`。`CGO_ENABLED=0 go test -count=1 -run '^TestR038' .` 退出 1：缺失 `depthMask`、`depthSource`、`renderDepthFrames` 和 DTO `Frames` 等，未生成产物。
+- 实现 `035dab030509289d2c614cd86616312e20c98c8d`，源码 SHA-256 `a57ef856688339b385413d88de2451babbfc6ad6597b353527a09f34e725650b`。`CGO_ENABLED=0 go test -count=1 -v -run '^TestR038|^TestR029BrowserIntegration$' .` 退出 0，4 项专项与 Chromium 交互通过。每个视角逐像素核查随机位来源不重复；遍历全部 32 字符并独立核对编码后的测试图。该检查不是 OCR 通过率。
+- 带离线测试的检出 `a2edd584d6c1a71ba51ecc9b493e1ea3ed788b03`，源码 SHA-256 `35b681bf22337b625974bd66574453c2945f9e73a583ebbc66e96a9eec57acca`。`CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags='-s -w' -o "$run/epocha-a2edd58" .` 及 `CGO_ENABLED=0 go vet -tags depthocr ./...` 退出 0。二进制 `[实测]` 12,370,080 字节，SHA-256 `d0b5d389c5a69bd0d92be80d5ced899356918dbd30ac619e7b6db7eb4018e719`，`vcs.modified=false`。
+- 用该二进制 `-init -config <临时配置> -base http://127.0.0.1:<动态端口>` 后 `-listen 127.0.0.1:<动态端口> -config <临时配置> -db <临时库>`，仅主机回环。`GET /api/catalog` 与 `POST /api/challenge` 均 200；本题 17 个 PNG 共 56,984 B。以原始视角无混合拼成 20 fps、6.4 秒的无损取样视频，逐帧对账 128 帧及原始中间视角。二进制初始化、进程正常退出和打包检查均退出 0。归档 SHA-256 `a0dd26bf888ea9002341ec553879e8e66127cdd3fb53c610902afbad57589cfc`。无答案、凭据或数据库出机。人工验证项未完成。
+- 同一二进制另起隔离回环测试（退出 0）：Linux 上 `node --input-type=module` 以 Chromium DevTools 协议操作 375×667 视口，启用减少动态效果，核对初始中间视角。用 Home 与方向键逐个读取 Canvas RGBA，与该次 `/api/challenge` 各 PNG 解码后的 RGBA 做 SHA-256 对账，`[实测]` 17/17 相同。鼠标从最右拖到最左后仍与左端原帧相同，Escape 移除题面。仅说明内部画布没有混帧，不含屏幕物理余辉、截屏工具多帧合成或真人可读性。
+- 退出码分层另测：同一检出在缺少 `-config` 时直接运行 `"$run/epocha-a2edd58"`、`go run .`、`make --no-print-directory -f Makefile --eval='missing-config: ; @go run .' missing-config`，分别为 1、1、2，均为预期的 `private configuration is required`。未启动服务。这不是语法检查、OCR 或单测的退出码。
+- `CGO_ENABLED=1 go test -race -count=1 -run '^TestR038' -v .` 退出 0，4 项三维专项通过。`depthocr` 仅显式启用，另列于下。
+- `gofmt -l -- *.go` 无差异、`CGO_ENABLED=0 go vet ./...`、逐文件 `node --check`（`web/*.js`、`docs/r029-browser.mjs`、`hold-browser-check.mjs`、`docs/r035-init.mjs`）、`node --test linux-policy.test.mjs r032-ui-contract.test.mjs experiments/visual-language/ocr/score.test.mjs` 均退出 0。Node 12 项，0 跳过。
+- `CGO_ENABLED=0 go test -count=1 -v ./...` 与 `CGO_ENABLED=1 go test -race -count=1 -v ./...` 分别退出 0，均为 104 项顶层测试通过、0 失败、0 跳过。两轮 Chromium 均核对四题入口、原二维 13 种档位/渲染组合、三维题动效、减少动态偏好、键盘逐视角、换题、答错重试和服务端业务核验；三维布局检查为 375×667、320×480、568×320、320×320。正确答案来自测试私有夹具，不能算人眼辨读。未运行 Firefox 独立脚本。日志 SHA-256 分别为 `c24e0dd02960590e853d367eb539a34776a0adc08a523c1dd2986bd3807aeeb5`、`daa482569ac332da057a4bc8b942f03d9fb79c66a3ac73ef96920a052bec36bf`；两份浏览器 `result.json` 分别为 `597a7e0c0b548b39e1480ad22663d1a4aaabb1cd7bec98f297c1ebcbbfbc4abc`、`e2a0a5291b023331b1e9342ba796e603cbdea9a5969498a5c175144a9ba9ba08`。
+
+### R038 单帧 OCR · `a2edd58`
+
+`CGO_ENABLED=0 go test -tags depthocr -count=1 -timeout=15m -run '^TestR038OfflineOCR$' -v .`，退出 0，`[实测]` 350.98 秒，输出日志 SHA-256 `4fcbf4ca2496e61a8f06fc0caa8daf15ba1b0cee264c0ab7fa4ec79be102dcc0`。镜像 `epocha-r033-ocr:rdmkumlh`（ID `sha256:591bd3cad345c960626a79bd92b3fff223ada7588efddc742a105a3d20bddf3d`），Tesseract 5.3.4、eng 4.1.0，OEM 1。两个独立断网容器分别只读挂载原帧或清晰对照；各限 1 CPU、512 MiB，不挂载真值。100 道随机题，每题 17 个视角和 1 个同字形黑白对照。共 3,600 次调用。按实际四位规范化判分，仅去掉输出末尾的换行，大小写折叠。工具非零记失败；空白和语法不合规记畸形，全部保留在分母。
+
+| `[实测]` 原始 PNG | 整串命中图数 | 任一图命中题数 | 畸形（含空输出） | 工具失败 | 单图 p95 墙钟 ms |
+|---|---:|---:|---:|---:|---:|
+| 单帧 PSM 7 | 0/1,700 | 0/100 | 1,700 | 0 | 171.64 |
+| 单帧 PSM 13 | 0/1,700 | 0/100 | 1,700 | 0 | 178.30 |
+| 清晰对照 PSM 7 | 80/100 | 80/100 | 15 | 0 | 81.17 |
+| 清晰对照 PSM 13 | 77/100 | 77/100 | 13 | 0 | 80.06 |
+
+预定的两组单帧门槛 **PASS**。M4 仅测每次单图调用（含工具启动，不含制图、网络或 PoW），同机有并行回归。独立单位是题，不将同题视角或两种配置相加冒充独立样本；按独立同分布二项假设，单配置 0/100 的单侧 95% 上限约 2.95%。没有评测多帧联合、专用模型、真人首次辨读、真机及辅助技术，均为 **NOT_RUN**。不改变 `experimental-visual` 和生产准入。
+
 ## R027 · 二维扰字 / Fog Letters 2.2
 
 当前显示名为「二维扰字」：二维字形形变、局部笔画遮断与分割干扰构成的实验视觉题。

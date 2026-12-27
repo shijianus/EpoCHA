@@ -2,6 +2,37 @@
 
 > R037 · 2026-12-28。仅地狱档 `texture` 静态实验采用同一纸墨色与等占空比的半周期错位纹理，见 [DECISIONS R037](DECISIONS.md)。低频亮度、识别率和真人辨读分别验收，旧结果不继承。
 
+<details>
+<summary>R037 · Texture 静态纹理实测（仅 0154b22）</summary>
+
+指定 `instabox-epocha`，Debian 13 / Linux 6.18.60-instabox x86_64，Go 1.27.3（`GOTOOLCHAIN=local`）、Node v22.23.3、Docker 29.8.2。源码 `0154b225d3754bc95cac7859373e2da564633469`，`git archive --format=tar HEAD` 的 SHA-256 `2b523949a5d7ca99d17e24beb4892768dfe45144e0533123a57c689201ff9d25`。全程在独立临时检出与缓存执行，非公网部署，不扩展正式支持范围。
+
+`gofmt -l -- *.go` 无差异，`CGO_ENABLED=0 go vet ./...`、`CGO_ENABLED=0 go test -count=1 -v ./...`、`CGO_ENABLED=1 go test -race -count=1 -v ./...` 均退出 0（`GOFLAGS=-mod=readonly`）。两轮各 101 个顶层用例，无跳过，浏览器矩阵均覆盖 13 个模式/档位组合；两份 `result.json` 的 SHA-256 分别为 `fae6e97709e93c093ccb3ae4845f394daf07d0e9098bc8df01d7e24cc7707eed`、`4b320836eebf00b7f994088980c442bad9cb2e398053a2a1c60fdb79e71c3da6`。
+
+生产构建 `CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$run/epocha-0154b22" .` 退出 0，12,345,504 字节，二进制 SHA-256 `b24ce7e6377a489fb537cd6e1dd50859354d0415240223fcf816da5db95fd9ba`，`go version -m` 确认 `linux/amd64`、`vcs.modified=false`。`go test -mod=readonly -count=20 -run '^TestR029LiveMatrixAndPrivateBoundary$/^texture$/^hell$' .` 退出 0；逐文件 `node --check` 及 `node --test linux-policy.test.mjs r032-ui-contract.test.mjs experiments/visual-language/ocr/score.test.mjs` 退出 0（12 项，无跳过）。
+
+`go test -mod=readonly -count=1 -run '^TestR037' -v .` 退出 0。旧版在 `234abed` 上因非双色图及版本不符退出 1；`76b448c` 的内缘损失率测试也曾退出 1。修正后，50 组几何样本的八邻域内缘融合率在 15%–20%，全字符集 62 张图的 L1 最大差 0.1103。L2 固定 6 张图的最强共轭峰对占比至多 1.50%，八方向能量分组与字形的最大绝对相关系数 0.2790。仅为数值回归，不判定人眼能否辨认滤波轮廓。
+
+`go test -mod=readonly -count=500 -run '^TestR037TextureLive$' -json .` 单独写入临时结果文件后核对 500/500 次通过，无跳过，退出 0。首轮将输出直接送计数管道时因计数端引号错误退出 141，废弃该轮，不算作生成失败或有效样本。该抽测与 OCR 配对集分开。
+
+`bash docs/r037-ocr.sh "$run/paired-0154b22"` 退出 0。300 组随机配对、300 次新图生成、无缺样、旧版首图守卫拒绝 0 次；新 PNG 最大 2,288 B。σ=4 高斯模糊后缩至 25%，最大字内外亮度均值差 0.1615。另测完整、不重叠 14×14 / 16×16 块相对中灰的绝对亮度偏差 p95 为 2.97 / 2.27；排除 16 px 外缘，模糊缩图局部偏差 p95 为 0.70、最大 2.66。**亮度接近不等于每个像素恒定，也不是视觉编码器测试。**
+
+| 六位大小写精确命中 / 各 300 组 | 新图 | 新图二值 | 旧版首图 | 清晰对照 | 新图 CPU p95 |
+|---|---:|---:|---:|---:|---:|
+| Tesseract 5.3.4 eng OEM 1，PSM 7 | 0 | 0 | 0 | 188 | 80 ms |
+| Tesseract 5.3.4 eng OEM 1，PSM 13 | 0 | 0 | 94 | 153 | 80 ms |
+| 既有 `fixed-template-v2` | 0 | 0 | 271 | 300 | 7.09 ms |
+
+OCR 容器断网、1 CPU、512 MiB，仅挂载只读样本及独立输出。2,400 次调用无工具失败，去分隔符后新图也无命中。新原图 PSM 7 空输出 300 次，PSM 13 空输出 253 次、长度错误 47 次，均计入分母，不能据此估计逐字分类能力。固定模板单独运行 `./experiments/visual-language/recognize` 的编译产物，传入同批公开清单和图目录，退出 0；1,200 次预测无失败，独立按位置计分，新原图 38/1,800，旧版 1,771/1,800。不能将各配置或同题变体合并扩大样本量。
+
+OCR 镜像 SHA-256 `591bd3cad345c960626a79bd92b3fff223ada7588efddc742a105a3d20bddf3d`，eng 4.1.0 模型 `7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2`。本批公开清单、调用记录、OCR 汇总及模板汇总 SHA-256 依次为 `e9237eaab525d58e10887b3ee66433b5bc279c24d603eae4a48989f4a9479468`、`92a4f60d54c1f099cfcf44087ddb9021e349806935e793a053d190d99307f369`、`bb2bea58bcf8a932e3a3b5cc98c93ac387b3d5c75de82e18e3a4a902e1868f65`、`90a0abf5af86681956641feb97ae0741441ea61d2786388634014d867b3f3dc1`。
+
+Linux Chromium 154.0.8037.57 在 375×667 视口从目录选择 `hell / texture`，换题后提交测试夹具持有的正确答案，业务核验成功。浏览器记录中的 `humanTrials` 和 `realMobile` 均为 `NOT_RUN`；不是人眼识别结果。`texture-375.png`（单测轮）SHA-256 `c09aba89dc7b319ef94d7f9a510d6cc76212917167b37dff150eec4ad2c35f45`。
+
+L3 多模型零样本与 L4 灰盒微调 **BLOCKED**：指定主机未提供获准的离线视觉模型和训练环境。未外发题面。人工验证项未完成，真人首读、真机与辅助技术 **NOT_RUN**。不据此宣称通用抗 OCR/AI 或生产可用。
+
+</details>
+
 > R036 · 2026-12-23。仅地狱档 `contour` 使用静态空心轮廓，仍是实验模式。`r036.3` 在描边和开口后检查每对字符的投影重叠及缩小显示的独立笔画，三条曲线在字身内减弱。保留旧版作离线对照，验收约束见 [DECISIONS R036](DECISIONS.md)。`r036.2` 的二值图 PSM 13 命中 1/300，未通过；当前候选待回归和独立复测，人工验证项未完成。
 
 > R035 · 2026-12-23。二维扰字试玩页的「视觉模式」与「题目难度」使用相同的单选下拉框。地狱档一次选一种，换题和答错不切模式。此项取代下方 R033 的试玩页多选规则，见 DECISIONS R035。

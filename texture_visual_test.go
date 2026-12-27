@@ -84,6 +84,7 @@ func TestR037TexturePhaseAndGeometry(t *testing.T) {
 				t.Fatal("invalid accepted texture frame", err)
 			}
 			inside := textureCoverage(f)
+			boundary, missing := 0, 0
 			for p, index := range atlas.Pix {
 				x, y := p%frameWidth, p/frameWidth
 				bg := f.Background.RGBAAt(x, y)
@@ -100,9 +101,18 @@ func TestR037TexturePhaseAndGeometry(t *testing.T) {
 						}
 					}
 				}
+				if edge && inside[p] {
+					boundary++
+					if atlas.Palette[index] == bg {
+						missing++
+					}
+				}
 				if !edge && (atlas.Palette[index] != bg) != inside[p] {
 					t.Fatal("phase changed outside the edge band")
 				}
+			}
+			if boundary == 0 || missing*100 < 15*boundary || missing*100 > 20*boundary {
+				t.Errorf("group %d seed %d: %d/%d inner edge pixels fused with background, want 15–20%%", i, seed, missing, boundary)
 			}
 			bad := f
 			bad.Image = f.Background

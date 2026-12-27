@@ -92,9 +92,12 @@ try {
  const hell=profiles.find(profile=>profile.id==='hell'),modes=hell.render_modes;
  assert.equal(hell.default_render_mode,currentCandidate);
  assert.ok(!modes.some(mode=>mode.id==='r027'));
- assert.deepEqual(modes.filter(mode=>mode.group==='candidate').map(mode=>mode.id).sort(),[currentCandidate,'relief']);
+ const candidates=[currentCandidate,'relief'];
+ if(privateLedger || modes.some(mode=>mode.id==='slide'))candidates.push('slide');
+ assert.deepEqual(modes.filter(mode=>mode.group==='candidate').map(mode=>mode.id).sort(),candidates);
  for(const mode of modes){
-  if([currentCandidate,'relief'].includes(mode.id))assert.equal(mode.presentation,'static');
+  if(mode.id==='slide')assert.equal(mode.presentation,'interactive');
+  else if([currentCandidate,'relief'].includes(mode.id))assert.equal(mode.presentation,'static');
   else assert.equal(mode.group,'historical');
  }
  assert.equal(modes.find(mode=>mode.id==='adaptive')?.presentation,'animated');
@@ -147,7 +150,7 @@ try {
    s.offsetHeight===level.offsetHeight&&s.offsetWidth===level.offsetWidth&&s.offsetLeft===level.offsetLeft;
  })()`));
  assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#render-mode optgroup"),g=>[g.label,Array.from(g.children,o=>o.value)])'),[
-  ['当前实验候选',[currentCandidate,'relief']],['历史对照',modes.filter(mode=>mode.group==='historical').map(mode=>mode.id)]
+  ['当前实验候选',candidates],['历史对照',modes.filter(mode=>mode.group==='historical').map(mode=>mode.id)]
  ]);
  assert.equal(await evaluate('document.querySelector("#preview-mode").options.length'),profiles.length);
  assert.ok(await evaluate('EpoCHA.mountLetters===EpoCHA.mountTextRecognition&&EpoCHA.mountVeiledLetters===EpoCHA.mountTextRecognition'));
@@ -203,11 +206,25 @@ try {
    assert.equal(await evaluate('document.querySelector("#visual-settings").hidden'),level!=='hell');
    assert.deepEqual(await frameModes(),level==='hell'?[mode.id]:[]);
    const before=await pixels();assert.ok(!seen.has(before),'repeated generated canvas');seen.add(before);
-   assert.equal(await evaluate(lookup('#motion')+'.disabled'),mode.presentation==='static');
+   if(mode.id==='slide'){
+    assert.ok(await exists('#slide-range:enabled'));
+    assert.equal(await evaluate(lookup('#motion')+'.hidden'),true);
+   }else{
+    assert.equal(await exists('#slide-range'),false);
+    assert.equal(await evaluate(lookup('#motion')+'.disabled'),mode.presentation==='static');
+   }
    assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth'));
    assert.ok(await evaluate(`(()=>{const d=document.querySelector('iframe').contentDocument;return d.documentElement.scrollWidth<=d.documentElement.clientWidth&&['#sample','#answer','#submit','#refresh'].every(s=>{const r=d.querySelector(s).getBoundingClientRect();return r.x>=0&&r.y>=0&&r.right<=d.documentElement.clientWidth+1&&r.bottom<=d.documentElement.clientHeight+1})})()`));
    if(level==='hell')await shot(mode.id+'-375.png');
+   if(mode.id==='slide'){
+    const {checkSlide}=await import('./r039-slide.mjs');
+    await checkSlide({call,evaluate,lookup,pixels,until,stable,shot});
+    await expectChallenge(()=>input('AAAAA0'),'hell','slide');
+    assert.match(await evaluate(lookup('#feedback')+'.textContent'),/已换一题/);
+    assert.equal(await evaluate(lookup('#slide-range')+'.valueAsNumber'),0);
+   }
    await expectChallenge(refreshText,level,mode.id,true);
+   if(mode.id==='slide')assert.equal(await evaluate(lookup('#slide-range')+'.valueAsNumber'),0);
    assert.notEqual(await pixels(),before,'fresh image after replacement');
    if(privateLedger){const a=await ledger();await input(a.answer);await until('business accepted',()=>evaluate('document.querySelector("#hold-widget").dataset.verification==="accepted"'))}
    else {await input('AAAAA0');await until('wrong answer rejected and replaced',()=>evaluate('!!'+lookup('#sample[data-ready]')+'&&'+lookup('#feedback')+'.textContent.includes("已换一题")'));await evaluate('document.querySelector(".ec-dismiss").click()')}

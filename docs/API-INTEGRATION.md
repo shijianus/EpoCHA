@@ -1,5 +1,13 @@
 # API 接入
 
+## R039 · 滑动显字
+
+在全局 `experimental_visual_modes` 与目标站点 `visual_modes` 两处都追加 `slide`，保留各自原有项。试玩入口为 `/play/text-recognition?level=hell&render_mode=slide`，也可从「地狱 → 当前实验候选 → 滑动显字」进入。SDK 使用 `EpoCHA.mountTextRecognition(container, {siteKey, level:"hell", renderMode:"slide"})`。新选项不自动加入旧站点。
+
+`/api/challenge` 使用 `type:"text-recognition"`、`mode:"visual"`、`level:"hell"`、`render_mode:"slide"`。返回 `presentation:"interactive"`、`renderer_version:"r039.1"`。PNG 左右各 264×96；两层均为 16 级灰度点纹。仅在移动读窗内将对应像素的红通道字节按位异或，0 为亮纸，187 为深墨，具体着色见 `web/slide-reveal.js`。不要当作自动播放图集或普通静态图。前四档拒绝此模式。
+
+左右拖动题面或滑块，或聚焦滑块使用方向键、Home、End。停下后窗口关闭，再移动即可重读。按从左到右的顺序输入六位，区分大小写；换题或答错重试会重新遮住。没有新增手势字段或网络请求来判分。
+
 ## R036 · Contour 静态轮廓
 
 使用 `/play/text-recognition?level=hell&render_mode=contour` 或 SDK 的 `level:"hell", renderMode:"contour"`。站点及全局仍须同时授权。`presentation:"static"` 对应 264×96 单帧内联 PNG；`renderer_version:"r036.3"` 标识本轮候选，`r028-r029` 是旧版。没有附加文字、定位表或第二幅清晰底图。既有地址不因本地修改自动升级。

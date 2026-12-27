@@ -1,5 +1,11 @@
 # API 接入
 
+## R038 · 三维扰字
+
+试玩 `/play/depth-letters`。先加载 `/widget.js` 和 `/hold.js`，再调用 `EpoCHA.mountDepthLetters(container, {siteKey, onSuccess})`，或在通用 `mount` 中指定 `type:"depth-letters"`、`mode:"visual"`。后端仍须用 `/siteverify` 核验一次性凭证。新建试玩配置已列出第四题；既有站点只有在 `types` 显式添加 `depth-letters` 且 `levels` 允许 `standard` 时才能签发。若原本省略 `types`，保留其他三型时使用 `["entry","hold","text-recognition","depth-letters"]`；策略更新会使旧凭证失效。不修改二维 `visual_modes`，不传 `renderMode` 或 `renderModes`。
+
+`/api/challenge` 使用 `type:"depth-letters"`、`mode:"visual"`、`level:"standard"`，不带 `render_mode`。响应为 `presentation:"animated"`、`renderer_version:"r038.1"`、`mime:"image/png"` 和按视角排列的 `frames`（17 个独立 Base64 PNG，264×96，解码后文件合计不超过 64 KiB），没有 `image` 图集。整帧替换，禁止淡入混帧。自动播放每 50 ms 移动一档，端点折返，手动调节后暂停。答案为四位 ASCII `A–Z`（去除 I、O）或 `2–9`，不区分大小写。`experimental-visual` 仅表示实验，单帧特性不代表多帧安全性。
+
 ## R036 · Contour 静态轮廓
 
 使用 `/play/text-recognition?level=hell&render_mode=contour` 或 SDK 的 `level:"hell", renderMode:"contour"`。站点及全局仍须同时授权。`presentation:"static"` 对应 264×96 单帧内联 PNG；`renderer_version:"r036.3"` 标识本轮候选，`r028-r029` 是旧版。没有附加文字、定位表或第二幅清晰底图。既有地址不因本地修改自动升级。
@@ -75,7 +81,7 @@ SDK 可选 `{renderMode:"negative"}`；`render_mode` URL 参数只请求模式�
 历史素材仍可通过 `/api/material` 浏览；R029 禁止把这些素材通过 `/api/challenge` 签发。
 验收及独立部署见 [R029-INTEGRATION](R029-INTEGRATION.md)。
 
-示例历史域名 `https://8500-agrddwzirdph7xgmckzvdett74.instabox.tech`。当前源码的首页和 `/library` 展示三题，`/materials` 保留历次素材。文字题统一为 `/play/text-recognition` 和 `EpoCHA.mountTextRecognition`；旧文字题地址与 SDK 方法仅作别名。以下命令在 Linux 执行。
+示例历史域名 `https://8500-agrddwzirdph7xgmckzvdett74.instabox.tech`。R029 的首页和 `/library` 展示三题，`/materials` 保留历次素材。文字题统一为 `/play/text-recognition` 和 `EpoCHA.mountTextRecognition`；旧文字题地址与 SDK 方法仅作别名。以下命令在 Linux 执行。
 
 ## 二维扰字（R027，沿用 R026 字符契约）
 

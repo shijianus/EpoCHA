@@ -348,12 +348,12 @@ try {
  assert.ok(statuses.some(([p,s])=>p==='/api/redeem'&&s===200));
  assert.ok(statuses.some(([p,s])=>p==='/api/demo/verify'&&s===200));
  assert.equal(exceptions.length,0);
- const report={platform:process.platform,base,currentCandidate,browser:await call('Browser.getVersion'),matrix,display,stability,transitions,entry:true,hold:true,materials:true,aliases:true,motion:true,historicalMotion:{mode:'r027',level:'classic',pause:true,resume:true,reduced:true},wrongAnswer:true,singleSelect:{keyboard:true,refresh:true,wrongRetry:true,levelReset:true,legacyLink:true},textRequests:requests,networkStatuses:statuses,privateFixture:!!privateLedger,humanTrials:'NOT_RUN',realMobile:'NOT_RUN'};
+ const report={platform:process.platform,base,currentCandidate,browser:await call('Browser.getVersion'),matrix,display,stability,transitions,depthLetters:{motion:true,manual:true,refresh:true,keyboard:true,viewports:4,business:privateLedger?'PASS':'NOT_RUN'},entry:true,hold:true,materials:true,aliases:true,motion:true,historicalMotion:{mode:'r027',level:'classic',pause:true,resume:true,reduced:true},wrongAnswer:true,singleSelect:{keyboard:true,refresh:true,wrongRetry:true,levelReset:true,legacyLink:true},textRequests:requests,networkStatuses:statuses,privateFixture:!!privateLedger,humanTrials:'NOT_RUN',realMobile:'NOT_RUN'};
  if(publicUI){
   await writeFile(join(out,'public-ui.json'),JSON.stringify({...report,publicUI:'PASS',correctTextAnswer:'NOT_RUN'},null,2)+'\n');
   console.log('PASS Linux public UI: '+matrix.length+' catalog combinations, '+display.length+' display conditions, single-mode selection, refresh and wrong-answer retry. Correct text answer: NOT_RUN');
  }else{
   await writeFile(join(out,'result.json'),JSON.stringify({status:'PASS',...report},null,2)+'\n');
-  console.log('PASS Linux browser: three original questions, archive, '+matrix.length+' catalog render/level combinations, '+currentCandidate+' static display conditions, single-mode dropdown, same mode on refresh and wrong answer, real redeem/business verification, classic r027 motion');
+  console.log('PASS Linux browser: four questions including depth motion, archive, '+matrix.length+' catalog render/level combinations, '+currentCandidate+' static display conditions, single-mode dropdown, same mode on refresh and wrong answer, real redeem/business verification, classic r027 motion');
  }
 }finally{ws?.close();if(browser.exitCode===null)browser.kill('SIGTERM');await exited;await rm(profile,{recursive:true,force:true,maxRetries:10,retryDelay:150})}

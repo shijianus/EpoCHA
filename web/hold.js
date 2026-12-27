@@ -200,7 +200,7 @@
 
   const api = window.EpoCHA || (window.EpoCHA = {});
   api.mountHold = (container, options = {}) => mountQuestion(container, options, "/hold-frame");
-  const hellModes = new Set(["adaptive-negative", "relief", "adaptive", "negative", "deconstructed", "contour", "fragmented", "gestalt", "texture"]);
+  const hellModes = new Set(["adaptive-negative", "relief", "adaptive", "negative", "deconstructed", "contour", "fragmented", "gestalt", "texture", "slide"]);
   api.mountTextRecognition = (container, options = {}) => {
     const {renderMode, renderModes} = options;
     const level = options.level || "easy";

@@ -12,7 +12,7 @@
   if (level !== "hell" && !modes.length) modes.push("r027");
   function validMode(mode) {
     if (level !== "hell") return mode === "r027";
-    return ["adaptive-negative", "relief", "adaptive", "negative", "deconstructed", "contour", "fragmented", "gestalt", "texture"].includes(mode);
+    return ["adaptive-negative", "relief", "adaptive", "negative", "deconstructed", "contour", "fragmented", "gestalt", "texture", "slide"].includes(mode);
   }
   let nextMode = 0;
   const motion = byID("motion"), preference = matchMedia("(prefers-reduced-motion: reduce)");
@@ -126,24 +126,35 @@
           typeof q.challenge !== "string" || !q.challenge || q.mime !== "image/png" || typeof q.image !== "string" ||
           q.image.length > 87384 || !Number.isSafeInteger(q.expires) || q.expires * 1000 <= Date.now()) throw Error();
       if (!validMode(q.render_mode) || (requested !== undefined && q.render_mode !== requested)) throw Error();
+      const sliding = q.render_mode === "slide";
       const still = q.render_mode !== "r027" && q.render_mode !== "adaptive";
-      if (q.presentation !== (still ? "static" : "animated")) throw Error();
+      if (q.presentation !== (sliding ? "interactive" : still ? "static" : "animated")) throw Error();
+      if (sliding && q.renderer_version !== "r039.1") throw Error();
       const image = new Image();
       image.src = "data:image/png;base64," + q.image;
       await image.decode();
       if (signal.aborted) return;
-      if (image.naturalWidth !== (still ? 1 : 4) * canvas.width || image.naturalHeight !== (still ? 1 : 3) * canvas.height) throw Error();
-      atlas = image;
+      if (image.naturalWidth !== (sliding ? 2 : still ? 1 : 4) * canvas.width || image.naturalHeight !== (still ? 1 : 3) * canvas.height) throw Error();
+      const slide = sliding ? await import("/slide-reveal.js") : null;
+      if (signal.aborted) return;
       question = q;
-      instruction.textContent = scanning() ? "随光带依次输入六位，区分大小写。" : "从左到右输入六位字符，区分大小写。";
+      let focus = input;
+      if (slide) {
+        focus = slide.mountSlide(ctx, image, motion, signal);
+        instruction.textContent = q.instruction;
+        canvas.setAttribute("aria-label", "左右拖动或用下方滑块逐段显字，停下后重新遮住");
+      } else {
+        atlas = image;
+        instruction.textContent = scanning() ? "随光带依次输入六位，区分大小写。" : "从左到右输入六位字符，区分大小写。";
+        canvas.setAttribute("aria-label", scanning() ? "从左到右循环显影的六位大小写字母与数字，可放慢速度" : "六位大小写字母与数字");
+        if (scanning()) paintScan(); else paint();
+      }
       input.autocapitalize = "none";
-      canvas.setAttribute("aria-label", scanning() ? "从左到右循环显影的六位大小写字母与数字，可放慢速度" : "六位大小写字母与数字");
-      if (scanning()) paintScan(); else paint();
       canvas.dataset.renderMode = q.render_mode;
       canvas.dataset.ready = "true";
       playback();
       input.disabled = refresh.disabled = false;
-      input.focus({preventScroll:true});
+      focus.focus({preventScroll:true});
       feedback.textContent = message;
       expiry = setTimeout(() => unavailable("题目已过期，请换一题。"), q.expires * 1000 - Date.now());
       present();
@@ -158,6 +169,7 @@
     if (!question || submit.disabled || busy) return;
     const {signal} = controller;
     busy = submit.disabled = input.disabled = refresh.disabled = true;
+    if (question.render_mode === "slide") byID("slide-range").disabled = true;
     feedback.textContent = "正在核验…";
     input.setAttribute("aria-invalid", "false");
     try {

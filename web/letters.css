@@ -20,3 +20,36 @@
   .ec-panel-actions { padding-top:2px; }
   .ec-panel-actions #instruction { margin-bottom:3px; }
 }
+
+.ec-panel-stage:has(#slide-range) { grid-template-rows:minmax(0,1fr) 44px; gap:4px; }
+#sample[data-render-mode="slide"] {
+  min-width:0; min-height:0; max-height:100%; height:auto; align-self:end; border-radius:9px;
+  cursor:ew-resize; touch-action:pan-y; user-select:none; -webkit-user-select:none;
+}
+#slide-range {
+  --grip:linear-gradient(90deg,white 2px,transparent 2px 5px,white 5px 7px,transparent 7px 10px,white 10px) center/12px 12px no-repeat #1769d2;
+  display:block; appearance:none; width:100%; min-width:0; height:44px; margin:0; padding:0; border:0;
+  background:linear-gradient(#d1e4f4,#d1e4f4) center/100% 8px no-repeat;
+  cursor:ew-resize; touch-action:pan-y; border-radius:8px;
+}
+#slide-range::-webkit-slider-thumb {
+  appearance:none; width:40px; height:32px; border-radius:10px; background:var(--grip); box-shadow:0 2px 5px #173c6733;
+}
+#slide-range::-moz-range-thumb {
+  width:40px; height:32px; border:0; border-radius:10px; background:var(--grip); box-shadow:0 2px 5px #173c6733;
+}
+#slide-range:active { cursor:grabbing; }
+@media (min-height:371px) {
+  .ec-card:has(#slide-range) .ec-panel-head { padding-top:12px; }
+  .ec-card:has(#slide-range) .ec-brand { width:48px; height:44px; }
+  .ec-card:has(#slide-range) h1 { margin-top:7px; font-size:20px; }
+}
+@media (max-height:370px) {
+  .ec-card:has(#slide-range) .ec-panel-head { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 8px; padding-top:6px; }
+  .ec-card:has(#slide-range) .ec-brand { width:32px; height:30px; margin:0; }
+  .ec-card:has(#slide-range) h1 { margin:0; font-size:18px; }
+  .ec-card:has(#slide-range) #account { flex-basis:100%; margin:0; }
+}
+@media (forced-colors:active) {
+  #slide-range { appearance:auto; }
+}

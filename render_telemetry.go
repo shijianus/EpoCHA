@@ -40,9 +40,12 @@ type renderIdentity struct {
 }
 
 func allVisualModes() []string {
-	return append(append(append([]string{}, candidateModes...), adaptiveModes...), "relief")
+	return append(append(append([]string{}, candidateModes...), adaptiveModes...), "relief", "slide")
 }
 func visualVersion(mode string) string {
+	if mode == "slide" {
+		return slideVersion
+	}
 	if mode == "texture" {
 		return textureVersion
 	}
@@ -64,6 +67,9 @@ func visualVersion(mode string) string {
 	return "r028-r029"
 }
 func visualPresentation(mode string) string {
+	if mode == "slide" {
+		return "interactive"
+	}
 	if mode == "r027" || mode == "adaptive" {
 		return "animated"
 	}

@@ -18,14 +18,14 @@ const completeTextAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx
 
 func TestTextRecognitionSingleCatalogAndAliases(t *testing.T) {
 	items := publishedTypes()
-	if len(items) != 3 || items[2].ID != "text-recognition" || items[2].Name != "二维扰字" {
+	if len(items) != 4 || items[2].ID != "text-recognition" || items[2].Name != "二维扰字" || items[3].ID != "depth-letters" {
 		t.Fatalf("text recognition is not one neutral catalog item: %v", items)
 	}
 	h := newHandler()
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
 	page := w.Body.String()
-	if strings.Count(page, "<article") != 3 || strings.Contains(page, "流动字母") || strings.Contains(page, "雾纹字母") || !strings.Contains(page, `href="/play/text-recognition"`) {
+	if strings.Count(page, "<article") != 4 || strings.Contains(page, "流动字母") || strings.Contains(page, "雾纹字母") || !strings.Contains(page, `href="/play/text-recognition"`) {
 		t.Fatal("library still presents separate text questions")
 	}
 	for _, path := range []string{"/play/letters", "/play/letters-veil", "/play?type=letters", "/play?type=letters-veil"} {

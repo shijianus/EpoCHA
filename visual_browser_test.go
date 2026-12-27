@@ -31,8 +31,12 @@ func TestR029BrowserIntegration(t *testing.T) {
 	var mu sync.Mutex
 	e.generateQuestion = func(kind, level, mode string) (generated, error) {
 		g, err := generateVisualQuestion(kind, level, mode)
-		if err == nil && isLettersType(kind) {
-			raw, _ := base64.StdEncoding.DecodeString(g.image)
+		if err == nil && (isLettersType(kind) || kind == "depth-letters") {
+			encoded := g.image
+			if kind == "depth-letters" {
+				encoded = g.frames[0]
+			}
+			raw, _ := base64.StdEncoding.DecodeString(encoded)
 			sum := sha256.Sum256(raw)
 			mu.Lock()
 			err = json.NewEncoder(private).Encode(map[string]string{"sha256": hex.EncodeToString(sum[:]), "answer": g.answer})
@@ -47,7 +51,7 @@ func TestR029BrowserIntegration(t *testing.T) {
 	if err = e.configureVisualModes(allVisualModes()); err != nil {
 		t.Fatal(err)
 	}
-	site := siteConfig{ID: "test", Digest: base64.RawURLEncoding.EncodeToString(e.digest("secret", "test-secret")), Origins: []string{s.URL}, VisualModes: allVisualModes()}
+	site := siteConfig{ID: "test", Digest: base64.RawURLEncoding.EncodeToString(e.digest("secret", "test-secret")), Origins: []string{s.URL}, Types: []string{"entry", "hold", "text-recognition", "depth-letters"}, VisualModes: allVisualModes()}
 	if err = e.syncSites([]siteConfig{site}); err != nil {
 		t.Fatal(err)
 	}

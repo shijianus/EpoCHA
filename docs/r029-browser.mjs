@@ -59,9 +59,52 @@ try {
  const ledger=async()=>JSON.parse((await readFile(privateLedger,'utf8')).trim().split('\n').at(-1));
  await call('Page.enable');await call('Runtime.enable');await call('Network.enable',{maxPostDataSize:8192});
  await call('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});
- await nav('/');assert.equal(await evaluate('document.querySelectorAll("article").length'),3);
+ await nav('/');assert.equal(await evaluate('document.querySelectorAll("article").length'),4);
+ assert.ok(await evaluate('!!document.querySelector(\'a[href="/play/depth-letters"]\')'));
  assert.ok(await evaluate('!!document.querySelector(\'a[href="/materials"]\')'));
  await shot('home.png');
+ await nav('/play/depth-letters');
+ await until('3D entry',()=>evaluate('!!document.querySelector(".epocha-entry")'));
+ await evaluate('document.querySelector(".epocha-entry").focus()');
+ const depthKey=async (key,code,vk)=>{
+  for(const type of ['keyDown','keyUp'])await call('Input.dispatchKeyEvent',{type,key,code,windowsVirtualKeyCode:vk});
+ };
+ await depthKey(' ','Space',32);
+ await until('3D decoded',()=>exists('#sample[data-ready]'));
+ await stable(true);
+ assert.equal(await evaluate('new URL(document.querySelector("iframe").src).pathname'),'/depth-letters-frame');
+ const initialDepth=await pixels();
+ await until('3D motion',async()=>(await pixels())!==initialDepth);
+ await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+ await until('3D manual mode',()=>evaluate(lookup('#motion')+'.textContent.includes("播放")'));
+ const pausedDepth=await pixels();await delay(180);assert.equal(await pixels(),pausedDepth);
+ await evaluate(lookup('#view')+'.focus()');
+ await depthKey('Home','Home',36);
+ const leftDepth=await pixels();
+ await depthKey('ArrowRight','ArrowRight',39);
+ assert.notEqual(await pixels(),leftDepth);
+ await depthKey('ArrowLeft','ArrowLeft',37);
+ assert.equal(await pixels(),leftDepth,'one view must not retain the preceding frame');
+ for(const [width,height] of [[375,667],[320,480],[568,320],[320,320]]){
+  await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+  await stable(true);
+  assert.ok(await evaluate(`(()=>{const d=document.querySelector('iframe').contentDocument;
+   const rects=['#sample','#view','#answer','#submit','#motion','#refresh'].map(s=>d.querySelector(s).getBoundingClientRect());
+   return rects.every((r,i)=>r.width>=40&&r.height>=40&&r.left>=0&&r.top>=0&&r.right<=d.documentElement.clientWidth+1&&r.bottom<=d.documentElement.clientHeight+1&&
+    rects.slice(i+1).every(o=>r.right<=o.left||r.left>=o.right||r.bottom<=o.top||r.top>=o.bottom));})()`),'3D control bounds at '+width+'x'+height);
+  if(width===375)await shot('depth-375.png');
+ }
+ await evaluate(lookup('#refresh')+'.click()');
+ await until('fresh 3D views',async()=>await exists('#sample[data-ready]')&&(await pixels())!==leftDepth);
+ if(privateLedger){
+  const fixture=await ledger();
+  await input(fixture.answer==='ABCD'?'ABCE':'ABCD');
+  await until('3D rejected and replaced',()=>evaluate('!!'+lookup('#sample[data-ready]')+'&&'+lookup('#feedback')+'.textContent.includes("已换一题")'));
+  await input((await ledger()).answer.toLowerCase());
+  await until('3D business accepted',()=>evaluate('document.querySelector("#hold-widget").dataset.verification==="accepted"'));
+ }else await depthKey('Escape','Escape',27);
+ await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+ await call('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});
  await nav('/materials');await until('archive materials',()=>evaluate('document.querySelectorAll(".question-card").length===12'));
  await nav('/play');await until('entry',()=>evaluate('!!document.querySelector(".epocha-entry")'));
  await evaluate('document.querySelector(".epocha-entry").click()');

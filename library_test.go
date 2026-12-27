@@ -21,7 +21,7 @@ func TestLibraryAndArtwork(t *testing.T) {
 	if page != get("/library") || strings.Count(page, "<article") != len(publishedTypes()) {
 		t.Fatal("library does not match the playable catalog")
 	}
-	for _, path := range []string{"/play", "/play/hold", "/play/text-recognition", "/materials"} {
+	for _, path := range []string{"/play", "/play/hold", "/play/text-recognition", "/play/depth-letters", "/materials"} {
 		if !strings.Contains(page, `href="`+path+`"`) {
 			t.Fatalf("missing navigation to %s", path)
 		}

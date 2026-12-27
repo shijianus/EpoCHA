@@ -220,7 +220,7 @@ func TestLettersPublishedCatalogAndArchiveBoundary(t *testing.T) {
 	if err := json.Unmarshal(get("/api/catalog").Body.Bytes(), &listing); err != nil {
 		t.Fatal(err)
 	}
-	if len(listing.Published) != 3 || listing.Published[2].ID != "text-recognition" || len(listing.Archive) != len(catalog()) {
+	if len(listing.Published) != 4 || listing.Published[2].ID != "text-recognition" || listing.Published[3].ID != "depth-letters" || len(listing.Archive) != len(catalog()) {
 		t.Fatal("wrong catalog")
 	}
 	if get("/api/material?type=letters&level=easy").Code != 400 {

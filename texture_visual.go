@@ -105,7 +105,20 @@ func renderTexture(answer string, seed uint64) (*image.Paletted, candidateFrame,
 	if rng.IntN(2) == 0 {
 		slope = -slope
 	}
-	changed, total := 0, 0
+	// Count the original inner boundary, not just crossings in one direction.
+	// Otherwise near-horizontal and near-vertical strokes lose different shares.
+	total, boundary := 0, 0
+	for p, a := range mask {
+		if a != 0 {
+			total++
+			if candidateMorph(mask[:], p%frameWidth, p/frameWidth, 1, false) == 0 {
+				boundary++
+			}
+		}
+	}
+	remove := (boundary*(16+rng.IntN(4)) + 50) / 100
+	type crossing struct{ in, out int }
+	seams := make([]crossing, 0, boundary/2)
 	for v := range frameHeight {
 		t := 2 * math.Pi * float64(v) / frameHeight
 		shift := frameWidth + int(math.Round(slope*float64(v)+2*math.Sin(2*t+drift)+1.4*math.Cos(t+phase)))
@@ -114,30 +127,37 @@ func renderTexture(answer string, seed uint64) (*image.Paletted, candidateFrame,
 			x1 := (x + 1) % frameWidth
 			p := (v+vertical[x])%frameHeight*frameWidth + x
 			q := (v+vertical[x1])%frameHeight*frameWidth + x1
-			// 0110 -> 1001 is a half-cycle shift. Dither only straddling
-			// pairs, never individual pixels: both choices cost one ink dot.
-			left, right := mask[p] != 0, mask[q] != 0
-			flip := left && right || left != right && rng.IntN(2) == 0
-			for j, pos := range [2]int{p, q} {
-				bg := uint8((u/2 + j) & 1)
-				index := bg
-				if flip {
-					index ^= 1
-				}
-				if mask[pos] != 0 {
-					total++
-					if flip {
-						changed++
-					}
-				}
-				atlas.Pix[pos] = index
-				f.Background.SetRGBA(pos%frameWidth, pos/frameWidth, texturePalette[bg].(color.RGBA))
-				f.Image.SetRGBA(pos%frameWidth, pos/frameWidth, texturePalette[index].(color.RGBA))
+			atlas.Pix[p] = uint8(u / 2 & 1)
+			atlas.Pix[q] = 1 - atlas.Pix[p]
+			if mask[p] != 0 && mask[q] == 0 {
+				seams = append(seams, crossing{p, q})
+			} else if mask[p] == 0 && mask[q] != 0 {
+				seams = append(seams, crossing{q, p})
 			}
 		}
 	}
-	f.FeatureRatio = float64(changed) / float64(max(1, total))
-	f.RemovedRatio = 1 - f.FeatureRatio
+	if remove == 0 || remove > len(seams) {
+		return nil, f, errTextureBounds
+	}
+	// 0110 -> 1001 is a half-cycle shift. Dither whole straddling pairs:
+	// either choice still has exactly one ink dot, never a darker outline.
+	rng.Shuffle(len(seams), func(i, j int) { seams[i], seams[j] = seams[j], seams[i] })
+	for i, pair := range seams {
+		if i < remove {
+			mask[pair.in] = 0
+		} else {
+			mask[pair.out] = 255
+		}
+	}
+	for p, bg := range atlas.Pix {
+		if mask[p] != 0 {
+			atlas.Pix[p] ^= 1
+		}
+		f.Background.SetRGBA(p%frameWidth, p/frameWidth, texturePalette[bg].(color.RGBA))
+		f.Image.SetRGBA(p%frameWidth, p/frameWidth, texturePalette[atlas.Pix[p]].(color.RGBA))
+	}
+	f.RemovedRatio = float64(remove) / float64(total)
+	f.FeatureRatio = 1 - f.RemovedRatio
 	return atlas, f, nil
 }
 

@@ -94,7 +94,7 @@ func TestR032ModeVersionsPreserveLegacy(t *testing.T) {
 		{"contour", "r036.3", "static"},
 		{"fragmented", "r028-r029", "static"},
 		{"gestalt", "r028-r029", "static"},
-		{"texture", "r028-r029", "static"},
+		{"texture", "r037.1", "static"},
 		{"adaptive", "r034.2", "animated"},
 		{"adaptive-negative", "r033.1", "static"},
 		{"relief", "r032.1", "static"},

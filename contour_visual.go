@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-const contourVersion = "r036.2"
+const contourVersion = "r036.3"
 
 var errContourBounds = errors.New("contour layout out of bounds")
 
@@ -72,17 +72,13 @@ func contourShape(mask fogMask, protected bool, phase float64, rng *rand.Rand) c
 
 func contourCurves(rng *rand.Rand) *image.Alpha {
 	lines := image.NewAlpha(image.Rect(0, 0, frameWidth, frameHeight))
-	for _, direction := range []float64{-1, 1} {
-		a, b := 14+13*rng.Float64(), 18+14*rng.Float64()
-		c, d := 18+14*rng.Float64(), 14+13*rng.Float64()
-		// Move the two control points together to avoid a fixed X at the centre.
-		bend := (rng.Float64()*2 - 1) * 18
+	stroke := func(a, b, c, d float64) {
 		radius := .95 + .23*rng.Float64()
 		var last brushPoint
 		for x := 6; x < frameWidth-6; x++ {
 			t := float64(x-6) / (frameWidth - 13)
 			u := 1 - t
-			y := 48 + direction*(a*u*u*u+3*b*u*u*t-3*c*u*t*t-d*t*t*t) + 3*bend*u*t
+			y := 48 + a*u*u*u + 3*b*u*u*t + 3*c*u*t*t + d*t*t*t
 			next := brushPoint{float64(x) + .5, y, radius}
 			if x > 6 {
 				brushSegment(lines, last, next)
@@ -90,6 +86,22 @@ func contourCurves(rng *rand.Rand) *image.Alpha {
 			last = next
 		}
 	}
+	var bends float64
+	for _, direction := range []float64{-1, 1} {
+		a, b := 14+13*rng.Float64(), 18+14*rng.Float64()
+		c, d := 18+14*rng.Float64(), 14+13*rng.Float64()
+		bend := (rng.Float64()*2 - 1) * 18
+		bends += bend
+		stroke(direction*a, direction*b+bend, -direction*c+bend, -direction*d)
+	}
+	// Counter-bend away from the pair so the middle of the row doesn't
+	// accumulate all three strokes at a single crossing.
+	bias := -math.Copysign(14+6*rng.Float64(), bends)
+	swing := 36 + 12*rng.Float64()
+	if rng.IntN(2) == 0 {
+		swing = -swing
+	}
+	stroke(10*rng.Float64()-5, bias+swing, bias-swing, 10*rng.Float64()-5)
 	return lines
 }
 

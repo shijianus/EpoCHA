@@ -36,6 +36,9 @@ export async function checkSlide({call, evaluate, lookup, pixels, until, stable,
   const mouse = (type, x) => call('Input.dispatchMouseEvent', {
     type, x:track.x+x, y:track.y, button:'left', buttons:type==='mouseReleased'?0:1, clickCount:1
   });
+  await mouse('mousePressed', track.width * .55);
+  await mouse('mouseReleased', track.width * .55);
+  assert.ok((await pixels()) === cover, 'clicking the track without dragging must not reveal letters');
   await mouse('mousePressed', 15);
   await mouse('mouseMoved', track.width * .28);
   const first = await windowBounds();
@@ -58,10 +61,20 @@ export async function checkSlide({call, evaluate, lookup, pixels, until, stable,
   assert.equal(await pixels(), cover, 'answer focus re-covers the plate');
 
   const sample = await box('#sample');
-  const touch = (type, part) => call('Input.dispatchTouchEvent', {type,
-    touchPoints:part === undefined ? [] : [{x:sample.x+part*sample.width, y:sample.y, id:1}]});
+  const touch = (type, part, area = sample) => call('Input.dispatchTouchEvent', {type,
+    touchPoints:part === undefined ? [] : [{x:area.x+part*area.width, y:area.y, id:1}]});
   await call('Emulation.setTouchEmulationEnabled', {enabled:true});
   try {
+    await touch('touchStart', .4, track);
+    await touch('touchEnd');
+    await delay(100);
+    assert.ok((await pixels()) === cover, 'a tap on the slider must not reveal letters');
+    await touch('touchStart', .1, track);
+    await touch('touchMove', .4, track);
+    await touch('touchMove', .8, track);
+    await touch('touchEnd');
+    await until('slider touch drag', async () => (await position()) > 70 && (await pixels()) !== cover);
+    await until('touch re-cover', async () => (await pixels()) === cover, 4000);
     await touch('touchStart', .8);
     assert.equal(await pixels(), cover, 'holding still must not reveal letters');
     await touch('touchMove', .7);
@@ -73,5 +86,19 @@ export async function checkSlide({call, evaluate, lookup, pixels, until, stable,
   } finally {
     await call('Emulation.setTouchEmulationEnabled', {enabled:false});
     await evaluate('delete window.slideCover');
+  }
+  for (const [width, height] of [[320, 568], [667, 320], [375, 667]]) {
+    await call('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor:1, mobile:false});
+    await stable(true);
+    assert.ok(await evaluate(`(() => {
+      const d = document.querySelector('iframe').contentDocument;
+      const rect = s => d.querySelector(s).getBoundingClientRect();
+      const image = rect('#sample'), slider = rect('#slide-range');
+      return image.height >= 70 && image.bottom <= slider.top && slider.height >= 44 &&
+        ['#sample','#slide-range','#answer','#submit','#refresh'].every(s => {
+          const r = rect(s);
+          return r.left >= 0 && r.top >= 0 && r.right <= d.documentElement.clientWidth + 1 && r.bottom <= d.documentElement.clientHeight + 1;
+        });
+    })()`), `slide controls clipped or overlapping at ${width}x${height}`);
   }
 }

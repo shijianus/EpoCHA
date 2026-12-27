@@ -43,10 +43,15 @@ export function mountSlide(ctx, atlas, motion, signal) {
   range.setAttribute("aria-label", "左右滑动显字，可用方向键");
   range.setAttribute("aria-describedby", "instruction");
   range.setAttribute("aria-controls", canvas.id);
-  canvas.after(range);
+  // A native range jumps on a track tap. Keep its keyboard semantics, but
+  // require horizontal movement on either pointer surface before revealing.
+  const track = document.createElement("div");
+  track.className = "slide-track";
+  track.append(range);
+  canvas.after(track);
   motion.hidden = true;
 
-  let timer, pointer, startX;
+  let timer, drag;
   function hide() {
     clearTimeout(timer);
     ctx.putImageData(cover, 0, 0);
@@ -79,8 +84,8 @@ export function mountSlide(ctx, atlas, motion, signal) {
     timer = setTimeout(hide, 1200);
   }
   function release() {
-    if (pointer !== undefined && canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer);
-    pointer = undefined;
+    if (drag && drag.surface.hasPointerCapture(drag.id)) drag.surface.releasePointerCapture(drag.id);
+    drag = undefined;
   }
   function cancel() {
     release();
@@ -88,36 +93,37 @@ export function mountSlide(ctx, atlas, motion, signal) {
   }
   range.addEventListener("input", reveal, {signal});
   range.addEventListener("blur", cancel, {signal});
-  range.addEventListener("pointercancel", cancel, {signal});
-  canvas.addEventListener("pointerdown", event => {
-    if (!event.isPrimary || event.button !== 0 || range.disabled || pointer !== undefined) return;
-    range.focus({preventScroll:true});
-    pointer = event.pointerId;
-    startX = event.clientX;
-    canvas.setPointerCapture(pointer);
-  }, {signal});
-  canvas.addEventListener("pointermove", event => {
-    if (event.pointerId !== pointer || Math.abs(event.clientX - startX) < 1) return;
-    startX = event.clientX;
-    const box = canvas.getBoundingClientRect();
-    const span = Math.min(box.width, box.height * width / height);
-    if (!span) return;
-    range.value = String(Math.round(50 + (event.clientX - box.left - box.width / 2) * 100 / span));
-    reveal();
-  }, {signal});
-  canvas.addEventListener("pointerup", event => {
-    if (event.pointerId === pointer) release();
-  }, {signal});
-  for (const type of ["pointercancel", "lostpointercapture"]) {
-    canvas.addEventListener(type, event => {
-      if (event.pointerId === pointer) cancel();
+  for (const surface of [canvas, track]) {
+    surface.addEventListener("pointerdown", event => {
+      if (!event.isPrimary || event.button !== 0 || range.disabled || drag) return;
+      event.preventDefault();
+      range.focus({preventScroll:true});
+      drag = {surface, id:event.pointerId, x:event.clientX};
+      surface.setPointerCapture(drag.id);
     }, {signal});
+    surface.addEventListener("pointermove", event => {
+      if (event.pointerId !== drag?.id || Math.abs(event.clientX - drag.x) < 2) return;
+      drag.x = event.clientX;
+      const box = surface.getBoundingClientRect();
+      const span = surface === canvas ? Math.min(box.width, box.height * width / height) : box.width - 40;
+      if (span <= 0) return;
+      range.value = String(Math.round(50 + (event.clientX - box.left - box.width / 2) * 100 / span));
+      reveal();
+    }, {signal});
+    surface.addEventListener("pointerup", event => {
+      if (event.pointerId === drag?.id) release();
+    }, {signal});
+    for (const type of ["pointercancel", "lostpointercapture"]) {
+      surface.addEventListener(type, event => {
+        if (event.pointerId === drag?.id) cancel();
+      }, {signal});
+    }
   }
   document.addEventListener("visibilitychange", cancel, {signal});
   window.addEventListener("blur", cancel, {signal});
   signal.addEventListener("abort", () => {
     cancel();
-    range.remove();
+    track.remove();
     motion.hidden = false;
   }, {once:true});
   return range;

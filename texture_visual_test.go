@@ -69,3 +69,51 @@ func TestR037TextureLive(t *testing.T) {
 		t.Fatal("canceled request issued a texture")
 	}
 }
+
+func TestR037TexturePhaseAndGeometry(t *testing.T) {
+	for i, answer := range []string{"O0oI1l", "Ww9WMW", "Ii1ljI", "g9Qypj", "Za7Df0"} {
+		var previous []byte
+		for seed := range uint64(10) {
+			atlas, report, err := textureAtlas(t.Context(), answer, "hell", seed)
+			if err != nil || bytes.Equal(previous, atlas.Pix) {
+				t.Fatalf("group %d: missing seed variation: %v (%+v)", i, err, report)
+			}
+			previous = atlas.Pix
+			_, f, err := renderTexture(answer, seed+uint64(report.Attempts-1)*0x9e3779b97f4a7c15)
+			if err != nil || validateTexture(f) != "" {
+				t.Fatal("invalid accepted texture frame", err)
+			}
+			inside := textureCoverage(f)
+			for p, index := range atlas.Pix {
+				x, y := p%frameWidth, p/frameWidth
+				bg := f.Background.RGBAAt(x, y)
+				if atlas.Palette[index] != f.Image.RGBAAt(x, y) {
+					t.Fatal("pixel guard differs from PNG raster")
+				}
+				// At a contour a balanced pair can straddle the stroke. Away
+				// from it every pixel must have exactly the intended phase.
+				edge := false
+				if x > 0 && y > 0 && x+1 < frameWidth && y+1 < frameHeight {
+					for dy := -1; dy <= 1; dy++ {
+						for dx := -1; dx <= 1; dx++ {
+							edge = edge || inside[p] != inside[p+dy*frameWidth+dx]
+						}
+					}
+				}
+				if !edge && (atlas.Palette[index] != bg) != inside[p] {
+					t.Fatal("phase changed outside the edge band")
+				}
+			}
+			bad := f
+			bad.Image = f.Background
+			if validateTexture(bad) == "" {
+				t.Fatal("background alone counted as a glyph")
+			}
+			bad = f
+			bad.Glyphs[2] = bad.Glyphs[1]
+			if validateTexture(bad) == "" {
+				t.Fatal("fused glyphs accepted")
+			}
+		}
+	}
+}

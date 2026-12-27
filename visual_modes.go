@@ -109,7 +109,7 @@ func generateVisualQuestionContext(ctx context.Context, kind, level, mode string
 	if !validRenderSelection(kind, level, mode) {
 		return generated{}, errRejected
 	}
-	if mode == "contour" || mode == "relief" || slices.Contains(adaptiveModes, mode) {
+	if mode == "texture" || mode == "contour" || mode == "relief" || slices.Contains(adaptiveModes, mode) {
 		if canonicalQuestionType(kind) != textRecognitionType.ID {
 			return generated{}, errRejected
 		}
@@ -127,6 +127,8 @@ func generateVisualQuestionContext(ctx context.Context, kind, level, mode string
 		var report renderReport
 		seed64 := binary.LittleEndian.Uint64(seed[:])
 		switch mode {
+		case "texture":
+			atlas, report, err = textureAtlas(ctx, answer, level, seed64)
 		case "contour":
 			atlas, report, err = contourAtlas(ctx, answer, level, seed64)
 		case "relief":

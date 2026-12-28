@@ -3,6 +3,15 @@
 > R040 · 2026-12-28。仅地狱档新增「手电寻字」`flashlight`。在近全屏的黑色题面自由滑动，从左到右找出六个错开行列的字符。横竖投影、局部照明、授权和验收边界见 [DECISIONS R040](DECISIONS.md) 与 [接入说明](API-INTEGRATION.md)。R039 横向滑动及其它模式均保留。
 >
 > `codex/wip-r040-flashlight` 从 `697e370` 独立检出。手电题打开时搜索框占满可见视口，宿主页面不留滚动条；切回普通题面或关闭时恢复。验收包括 320×568、667×320、375×667（含 DPR 2）、1440×900、3840×2160 的真实 Chromium 视口、逐字投影和跨域切换。以上尺寸是测试条件，不代表真机或人工可读性通过。
+>
+> **指定 Linux 工程实测 · 2026-12-28 UTC / 12-29 本地**：`instabox-epocha`，Debian 13，Linux 6.18.60-instabox x86_64；Go 1.27.3、Node v22.23.3、Chromium 154.0.8037.57。产品提交 `98efd03ed3bc1fe1c21e02c64a3fe890b5fa432b`，干净检出，`git archive --format=tar HEAD | sha256sum` 为 `ce61d8d2b2710450f620a02f660d8817417037c7b983abbd1926ddfd48e8db9d`。`GOTOOLCHAIN=local GOPROXY=off`，运行数据及构建缓存置于独立临时目录。以下命令退出码均为 0：
+>
+> - `gofmt -l -- *.go`（输出为空）、`go vet ./...`、逐个 `node --check` 检查 `web/*.js` 及 `docs/{r029-browser,r029-sdk,r040-flashlight}.mjs`，`node --test linux-policy.test.mjs r032-ui-contract.test.mjs`（11 项）。
+> - `go test -count=1 -v ./...` 和 `CGO_ENABLED=1 go test -race -count=1 -v -timeout=15m ./...` 各 106 项通过、无跳过。两轮各随机生成 500 题，均覆盖 62 字符，PNG 大小分别为 30,524–30,963 B 和 30,475–31,016 B。另逐像素核对六字投影，逐列替换核对阅读顺序。
+> - 两轮 Chromium 在回环 HTTP 服务各测 15 个模式/难度组合，含错答、换题、正确兑换和业务确认。手电实测初始及轻点不显字、双轴拖动、松开与触控取消熄灭、键盘、边角、六行六列各一字、跨域切回普通题面。普通轮 4K 搜索区 3792×2008 CSS px，采样光斑占画布 4.54%；375 视口中心向外 12 个环带的红通道 P80 为 247、225、191、155、122、99、83、55、28、8、0、0。正答由测试进程私有记录提供，不是人读题成功。浏览器 `result.json` SHA-256：普通 `e73fcfbbd82377e2a857b36813fa448cea0e687266b2d8e5661bf2cd2fa5bf1b`、竞态 `d2b68216a51a0b070839fdc2bf53957c80d1a0e71a47984682ba7368d102042f`。
+> - `CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$root/epocha-98efd03" .`，12,378,272 B，SHA-256 `2308c30b2545ce10fb31f3a496b3dbe546c84ee22fc9f63475f5788faf2fa6e1`。另在仅追加工装的 `6212bfa` 检出执行 `node --check docs/r040-binary.mjs` 与 `node docs/r040-binary.mjs "$root/epocha-98efd03"`：两个全新回环实例，未启用返回 400，双重授权后地狱档 200、普通档仍 400，五份内嵌资源逐字节一致。没有改站点配置或发布公网服务。
+>
+> 初次失败记录：`05a3f07` 缺实现（rc=1），`ecc888e` 的测试把公共固定 `rows:0` 误判为位置表（rc=1），`d6fa4d0` 改为精确字段集和零值检查后连续十轮通过；`7fede59` 增强检查实测 320 像素视口只覆盖 305 像素（rc=1），`98efd03` 限定手电弹框打开期间隐藏宿主滚动条，原断言复测通过。真机、辅助技术、真人可读性、主观光感与 M4 均 **NOT_RUN**，不改变正式支持范围。
 
 > R039 · 2026-12-28。二维扰字仅在地狱档新增「滑动显字」交互候选 `slide`。横向滑动题面或下方滑块，透过随手移动的窄窗读字，停下后复遮。原有默认值及渲染器不变。见 [DECISIONS R039](DECISIONS.md) 与 [接入说明](API-INTEGRATION.md)。
 

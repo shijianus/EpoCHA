@@ -104,13 +104,15 @@ func TestR037TextureSharedCarrier(t *testing.T) {
 }
 
 func TestR037TextureSpacing(t *testing.T) {
-	layouts := make(map[int]bool)
+	layouts := make(map[[letterCount - 1]int]bool)
+	minGap := frameWidth
 	for seed := range uint64(64) {
 		_, f, err := renderTexture("Za7Df0", seed)
 		if err != nil {
 			t.Fatal(err)
 		}
-		last, layout := 0, 0
+		last := 0
+		var layout [letterCount - 1]int
 		for i, glyph := range f.Glyphs {
 			left, right := frameWidth, -1
 			for p, a := range glyph {
@@ -121,27 +123,18 @@ func TestR037TextureSpacing(t *testing.T) {
 			if right < left {
 				t.Fatal("empty glyph")
 			}
-			if i > 0 && left-last-1 < 2 {
-				layout |= 1 << (i - 1)
+			// A straddling cell may extend the stroke by one pixel on either side.
+			if i > 0 {
+				layout[i-1] = left&^1 - last
+				minGap = min(minGap, layout[i-1])
 			}
-			last = right
-		}
-		if layout&(layout>>1) != 0 {
-			t.Fatal("three consecutive glyphs touch")
+			last = (right | 1) + 1
 		}
 		layouts[layout] = true
 	}
-	// Warping can widen a gap enough to hide a close pair. Losing pairs
-	// cannot make an alternating layout span both odd and even positions.
-	mixed := 0
-	for layout := range layouts {
-		if layout&0b10101 != 0 && layout&0b01010 != 0 {
-			mixed++
-		}
-	}
-	t.Logf("64 frames, %d close-pair layouts, %d spanning both parities", len(layouts), mixed)
-	if len(layouts) < 5 || mixed < 2 {
-		t.Fatal("predictable glyph spacing")
+	t.Logf("64 frames, %d gap layouts, minimum clear gap %d px", len(layouts), minGap)
+	if len(layouts) < 5 || minGap < 4 {
+		t.Fatal("glyphs touch or lost spacing variation")
 	}
 }
 

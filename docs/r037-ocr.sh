@@ -36,7 +36,12 @@ const versions = {texture:'r037.2', binary:'r037.2', legacy:'r028-r029', clear:'
 const pairs = new Map(), samples = new Map();
 assert.equal(generation.scheduled, 300);
 assert.equal(generation.failed, 0);
-for (const [value, limit] of [[generation.max_blurred_delta, 1.5], [generation.max_blurred_pixel_deviation, 1]]) {
+assert.equal(generation.spectrum_samples, 300);
+for (const [value, limit] of [
+  [generation.max_blurred_delta, 1.5], [generation.max_blurred_pixel_deviation, 1],
+  [generation.max_blurred_rgb_deviation, .5], [generation.max_peak_pair, .2],
+  [generation.max_mask_correlation, .4], [generation.max_edge_correlation, .4]
+]) {
   assert.ok(Number.isFinite(value) && value >= 0 && value < limit);
 }
 assert.equal(manifest.length, 1200);

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/base64"
 	"image"
 	"image/color"
@@ -10,6 +11,21 @@ import (
 	"testing"
 )
 
+// With exactly two colors each channel is affine in the same ink coverage.
+// A normalized Gaussian preserves that relation, including at reflected edges.
+func textureRGBPeak(t *testing.T, im *image.Paletted, grayPeak float64) float64 {
+	t.Helper()
+	paper, ink := im.Palette[0], im.Palette[1]
+	r, g, b, _ := paper.RGBA()
+	r1, g1, b1, _ := ink.RGBA()
+	if r+r1 != 270*257 || g+g1 != 270*257 || b+b1 != 270*257 {
+		t.Fatal("unexpected texture midpoint")
+	}
+	gray := func(c color.Color) float64 { return float64(color.GrayModel.Convert(c).(color.Gray).Y) }
+	diff := func(a, b uint32) float64 { return math.Abs(float64(a)-float64(b)) / 257 }
+	return grayPeak * max(diff(r, r1), diff(g, g1), diff(b, b1)) / math.Abs(gray(paper)-gray(ink))
+}
+
 // Offline only. Reuse the paired sampler and clear control, not a second
 // approximation of the live Texture renderer. The container sees PNGs only.
 func TestR037Export(t *testing.T) {
@@ -17,8 +33,9 @@ func TestR037Export(t *testing.T) {
 	r032NewRoot(t, root)
 	inputs := r032InputSet(t, 300)
 	var rows, truth []map[string]string
-	var attempts, failed, oldRejected int
-	var worst, peak float64
+	var attempts, failed, oldRejected, spectra int
+	var worst, peak, rgbPeak, peakPair, maskCorr, edgeCorr float64
+	signal := make([]float64, candidatePixels)
 	for _, in := range inputs {
 		atlas, report, err := textureAtlas(t.Context(), in.Answer, "hell", in.Seed)
 		attempts += report.Attempts
@@ -35,13 +52,21 @@ func TestR037Export(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, f, err := renderTexture(in.Answer, in.Seed+uint64(report.Attempts-1)*0x9e3779b97f4a7c15)
-		if err != nil {
-			t.Fatal(err)
+		replay, f, err := renderTexture(in.Answer, in.Seed+uint64(report.Attempts-1)*0x9e3779b97f4a7c15)
+		if err != nil || !bytes.Equal(replay.Pix, im.Pix) {
+			t.Fatal("texture replay differs from the scored PNG", err)
 		}
 		texturePatchBalance(t, im)
-		delta, local := textureLowFrequency(t, im, textureCoverage(f))
+		inside := textureCoverage(f)
+		delta, local := textureLowFrequency(t, im, inside)
 		worst, peak = math.Max(worst, delta), math.Max(peak, local)
+		rgbPeak = max(rgbPeak, textureRGBPeak(t, im, local))
+		for p, index := range im.Pix {
+			signal[p] = float64(index)
+		}
+		pair, mask, edge := textureSeparation(t, signal, inside)
+		peakPair, maskCorr, edgeCorr = max(peakPair, pair), max(maskCorr, mask), max(edgeCorr, edge)
+		spectra++
 		binary := image.NewGray(im.Bounds())
 		for p := range binary.Pix {
 			if color.GrayModel.Convert(im.At(p%frameWidth, p/frameWidth)).(color.Gray).Y >= 150 {
@@ -80,9 +105,13 @@ func TestR037Export(t *testing.T) {
 	r032WriteJSON(t, filepath.Join(root, "public/manifest.json"), rows)
 	r032WriteJSON(t, filepath.Join(root, "public/generation.json"), map[string]any{
 		"scheduled": len(inputs), "failed": failed, "attempts": attempts, "legacy_guard_rejections": oldRejected,
-		"max_blurred_delta": worst, "max_blurred_pixel_deviation": peak,
+		"max_blurred_delta": worst, "max_blurred_pixel_deviation": peak, "max_blurred_rgb_deviation": rgbPeak,
+		"spectrum_samples": spectra, "max_peak_pair": peakPair, "max_mask_correlation": maskCorr, "max_edge_correlation": edgeCorr,
 	})
-	if failed != 0 || len(rows) != 1200 || !(worst < 1.5 && peak < 1) {
-		t.Fatalf("texture batch: %d failures, %d records, max blurred delta %.4f, peak %.4f", failed, len(rows), worst, peak)
+	if failed != 0 || len(rows) != 1200 || spectra != 300 {
+		t.Fatalf("texture batch: %d failures, %d records, %d spectra", failed, len(rows), spectra)
+	}
+	if !(worst < 1.5 && peak < 1 && rgbPeak < .5 && peakPair < .2 && maskCorr < .4 && edgeCorr < .4) {
+		t.Fatalf("texture maxima: delta %.5f, gray %.5f, RGB %.5f, pair %.5f, mask %.5f, edge %.5f", worst, peak, rgbPeak, peakPair, maskCorr, edgeCorr)
 	}
 }

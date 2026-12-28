@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-const textureVersion = "r037.2"
+const textureVersion = "r037.3"
 
 var texturePalette = color.Palette{color.RGBA{238, 232, 220, 255}, color.RGBA{32, 38, 50, 255}}
 
@@ -26,9 +26,12 @@ func textureMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 		return f, err
 	}
 	// Reuse only the warped *body*, before Contour adds outlines or curves.
-	// Alternate overlap with breathing room so three glyphs cannot fuse.
+	// Each bit joins neighbouring projections. No two set bits touch, so
+	// the schedule is not locked to alternating slots or three-way joins.
+	layouts := [...]int{0b00101, 0b01001, 0b10001, 0b01010, 0b10010, 0b10100, 0b10101}
+	overlap := layouts[rng.IntN(len(layouts))]
 	var glyphs [letterCount]contourGlyph
-	width, overlap := 0, rng.IntN(2)
+	width := 0
 	for i, c := range answer {
 		protected := ambiguousFogChar(byte(c)) || c == 'i' || c == 'j'
 		style := rng.IntN(2)
@@ -42,7 +45,7 @@ func textureMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 		}
 		if i > 0 {
 			switch {
-			case i%2 != overlap:
+			case overlap&(1<<(i-1)) == 0:
 				width += 4 + rng.IntN(3)
 			case protected || glyphs[i-1].protected:
 				width--
@@ -62,8 +65,11 @@ func textureMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 	for x := range wave {
 		wave[x] = 2.8*math.Sin(float64(x)/18+phase) + 1.1*math.Cos(float64(x)/8+drift)
 	}
+	margin := (frameWidth - width) / 2
+	jitter := min(8, margin-6)
+	left := margin + rng.IntN(2*jitter+1) - jitter
 	for i, g := range glyphs {
-		g.x += (frameWidth - width) / 2
+		g.x += left
 		ink := contourProject(g, &wave)
 		if ink.span.Empty() || !ink.span.In(image.Rect(3, 3, frameWidth-3, frameHeight-3)) {
 			return f, errTextureBounds
@@ -80,20 +86,34 @@ func textureMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 
 type textureCells [frameHeight / 2][frameWidth / 2]uint8
 
+func textureDrift(rng *rand.Rand, step int) func(int, int) float64 {
+	stride := frameWidth/2/step + 2
+	nodes := make([]float64, stride*(frameHeight/2/step+2))
+	for i := range nodes {
+		nodes[i] = 2*rng.Float64() - 1
+	}
+	// Zero slope at the knots keeps the grid itself out of the phase contours.
+	blend := func(a, b float64, i int) float64 {
+		t := float64(i%step) / float64(step)
+		return a + (b-a)*t*t*(3-2*t)
+	}
+	return func(x, y int) float64 {
+		p := y/step*stride + x/step
+		top := blend(nodes[p], nodes[p+1], x)
+		bottom := blend(nodes[p+stride], nodes[p+stride+1], x)
+		return blend(top, bottom, y)
+	}
+}
+
 func textureCarrier(seed uint64) textureCells {
 	// The paper must not depend on how many glyph edges consumed randomness.
-	rng := rand.New(rand.NewPCG(seed, seed^0x3702face))
-	sin, cos := math.Sincos(math.Pi * rng.Float64())
-	a, b := 2*math.Pi*rng.Float64(), 2*math.Pi*rng.Float64()
-	// Alternating two-pixel cells give a four-pixel repeat. The slower
-	// displacement moves phase breaks without changing the ink density.
-	bendScale, offset := 24+8*rng.Float64(), 2*rng.Float64()
+	rng := rand.New(rand.NewPCG(seed, seed^0x3703face))
+	coarse := textureDrift(rng, 6+rng.IntN(3))
+	fine := textureDrift(rng, 3+rng.IntN(2))
 	var cells textureCells
 	for y := range cells {
 		for x := range cells[y] {
-			u := 2 * (float64(x)*cos + float64(y)*sin)
-			v := 2 * (float64(y)*cos - float64(x)*sin)
-			bend := u/bendScale + offset + .58*math.Sin(v/14+a) + .28*math.Sin((u+v)/9+b)
+			bend := 1.45*coarse(x, y) + .32*fine(x, y)
 			cells[y][x] = uint8((x + y + int(math.Floor(bend))) & 1)
 		}
 	}

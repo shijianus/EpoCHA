@@ -66,5 +66,19 @@
   .ec-flashlight .ec-panel-head { min-height:44px; padding:1px 44px 1px 6px; gap:5px; }
   .ec-flashlight .ec-panel-head h1 { font-size:14px; gap:2px; }
   .ec-flashlight .ec-panel-head h1::before { width:18px; height:18px; }
-  .ec-flashlight .beam-hint { font-size:11px; line-height:14px; }
+  .ec-flashlight .beam-hint { font-size:11px; line-height:12px; }
+  .ec-flashlight #sample:focus-visible { outline-offset:0; }
+}
+@media (max-height:230px) {
+  .ec-flashlight .ec-panel-head { background:#101419; }
+  .ec-flashlight .ec-panel-stage { min-height:108px; }
+}
+@media (max-width:220px) {
+  .ec-flashlight .ec-panel-head {
+    display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto;
+    gap:0 4px; padding:1px 44px 1px 6px;
+  }
+  .ec-flashlight .ec-panel-head h1 { font-size:13px; line-height:18px; }
+  .ec-flashlight .ec-panel-head #account { grid-area:1/2; max-width:100%; }
+  .ec-flashlight .beam-hint { grid-area:2/1/3/-1; }
 }

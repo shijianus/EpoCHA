@@ -35,10 +35,12 @@
     function fitVisibleViewport() {
       const width = viewport.width ?? document.documentElement.clientWidth;
       const height = viewport.height ?? document.documentElement.clientHeight;
-      // Limit the border box, not each axis. The question and its feedback never size the dialog.
-      const scale = Math.min(1, Math.sqrt(width * height / (3 * 400 * 456)));
-      dialog.style.width = Math.max(1, Math.floor(Math.min(400 * scale, width - 24))) + "px";
-      dialog.style.height = Math.max(1, Math.floor(Math.min(456 * scale, height - 24))) + "px";
+      // Leave room for the controls below the picture even on narrow screens.
+      const area = width * height / 3;
+      const boxHeight = Math.max(1, Math.floor(Math.min(456, height - 24, Math.sqrt(area * 4 / 3))));
+      const boxWidth = Math.max(1, Math.floor(Math.min(400, width - 24, area / boxHeight)));
+      dialog.style.width = boxWidth + "px";
+      dialog.style.height = boxHeight + "px";
       dialog.style.left = (viewport.offsetLeft || 0) + width / 2 + "px";
       dialog.style.top = (viewport.offsetTop || 0) + height / 2 + "px";
     }

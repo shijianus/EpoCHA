@@ -141,7 +141,7 @@ export async function checkFlashlight({call, evaluate, lookup, until, stable, sh
   assert.ok(await dark(), 'input focus extinguishes light');
 
   const viewports = [];
-  for (const [width,height,dpr] of [[320,568,1],[667,320,1],[375,667,2],[1440,900,1],[3840,2160,1],[375,667,1]]) {
+  for (const [width,height,dpr] of [[320,480,1],[320,568,1],[667,320,1],[375,667,2],[1440,900,1],[3840,2160,1],[375,667,1]]) {
     await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:dpr,mobile:false});
     await stable(true);
     box = await bounds();
@@ -166,7 +166,7 @@ export async function checkFlashlight({call, evaluate, lookup, until, stable, sh
     await until('round localized beam after resize', () => at(.67,.50));
     const {fraction,span} = await measure();
     viewports.push({width,height,dpr,dialogWidth,dialogHeight,searchWidth:box.w,searchHeight:box.h,litFraction:fraction,beamAspect:span});
-    if (width === 1440 || width === 667 || width === 3840) await shot(`flashlight-beam-${width}.png`);
+    if (width === 1440 || width === 667 || width === 3840 || height === 480) await shot(`flashlight-beam-${width}.png`);
     if (width === 1440) {
       await mouse('mouseMoved', .5/6,firstRow);
       await until('return to the same column after rotation', async () => (await measure()).left === 0);

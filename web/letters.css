@@ -25,11 +25,26 @@
   .ec-card:has(#motion[hidden]) #letters-form { display:contents; }
   .ec-card:has(#motion[hidden]) #instruction { grid-area:instruction; margin:5px 6px 0; }
   .ec-card:has(#motion[hidden]) #feedback { grid-area:feedback; margin:0 6px 1px; }
-  #slide-range:focus-visible { outline-offset:0; }
+  #slide-range:focus-visible, .answer-row :focus-visible { outline-offset:0; }
   .ec-card:has(#motion[hidden]) .answer-row { grid-area:answer; margin-left:6px; min-width:0; }
   .ec-card:has(#motion[hidden]) #refresh { padding-inline:5px; }
 }
 
+@media (max-width:220px) {
+  .ec-panel-head { padding-left:6px; }
+  .answer-row button { flex-basis:44px; padding-inline:2px; }
+  .ec-card:has(#motion[hidden]) #refresh { min-width:44px; padding-inline:2px; font-size:12px; }
+  .ec-card:has(#motion[hidden]) .answer-row { margin-left:4px; }
+  .ec-panel-footer .text-action { padding-inline:3px; }
+  .answer-row input { font-size:15px; letter-spacing:0; padding-inline:2px; }
+}
+@media (max-height:230px) {
+  /* If a soft keyboard leaves too little height, scroll within the frame rather than flattening the picture. */
+  .ec-panel-stage { min-height:56px; }
+  .ec-panel-stage:has(#slide-range) { min-height:104px; }
+  .ec-card { height:auto; min-height:100%; }
+  .ec-panel-head { position:sticky; top:0; z-index:1; }
+}
 .ec-panel-stage:has(#slide-range) { grid-template-rows:minmax(0,1fr) 44px; gap:4px; }
 #sample[data-render-mode="slide"] {
   min-width:0; min-height:0; max-height:100%; height:auto; align-self:end; border-radius:9px;

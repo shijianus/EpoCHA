@@ -94,9 +94,10 @@ try {
  assert.ok(!modes.some(mode=>mode.id==='r027'));
  const candidates=[currentCandidate,'relief'];
  if(privateLedger || modes.some(mode=>mode.id==='slide'))candidates.push('slide');
- assert.deepEqual(modes.filter(mode=>mode.group==='candidate').map(mode=>mode.id).sort(),candidates);
+ if(privateLedger || modes.some(mode=>mode.id==='flashlight'))candidates.push('flashlight');
+ assert.deepEqual(modes.filter(mode=>mode.group==='candidate').map(mode=>mode.id),candidates);
  for(const mode of modes){
-  if(mode.id==='slide')assert.equal(mode.presentation,'interactive');
+  if(mode.id==='slide'||mode.id==='flashlight')assert.equal(mode.presentation,'interactive');
   else if([currentCandidate,'relief'].includes(mode.id))assert.equal(mode.presentation,'static');
   else assert.equal(mode.group,'historical');
  }
@@ -205,8 +206,13 @@ try {
    await expectChallenge(openText,level,mode.id);
    assert.equal(await evaluate('document.querySelector("#visual-settings").hidden'),level!=='hell');
    assert.deepEqual(await frameModes(),level==='hell'?[mode.id]:[]);
+   if(mode.id==='flashlight')await stable(true);
    const before=await pixels();assert.ok(!seen.has(before),'repeated generated canvas');seen.add(before);
-   if(mode.id==='slide'){
+   if(mode.id==='flashlight'){
+    assert.equal(await exists('#slide-range'),false);
+    assert.equal(await evaluate(lookup('#motion')+'.hidden'),true);
+    assert.ok(await evaluate('document.querySelector("dialog[open]").classList.contains("ec-flashlight-dialog")'));
+   }else if(mode.id==='slide'){
     assert.ok(await exists('#slide-range:enabled'));
     assert.equal(await evaluate(lookup('#motion')+'.hidden'),true);
    }else{
@@ -223,9 +229,20 @@ try {
     assert.match(await evaluate(lookup('#feedback')+'.textContent'),/已换一题/);
     assert.equal(await evaluate(lookup('#slide-range')+'.valueAsNumber'),0);
    }
+   const flashlight=mode.id==='flashlight'?await import('./r040-flashlight.mjs'):null;
+   if(flashlight){
+    await flashlight.checkFlashlight({call,evaluate,lookup,until,stable,shot});
+    await expectChallenge(()=>input('AAAAA0'),'hell','flashlight');
+    await flashlight.assertBlack({evaluate,lookup,stable});
+    assert.match(await evaluate(lookup('#feedback')+'.textContent'),/已换一题/);
+   }
+   const previousAsset=privateLedger&&flashlight?(await ledger()).sha256:null;
    await expectChallenge(refreshText,level,mode.id,true);
    if(mode.id==='slide')assert.equal(await evaluate(lookup('#slide-range')+'.valueAsNumber'),0);
-   assert.notEqual(await pixels(),before,'fresh image after replacement');
+   if(flashlight){
+    await flashlight.assertBlack({evaluate,lookup,stable});
+    if(privateLedger)assert.notEqual((await ledger()).sha256,previousAsset,'fresh dot plates after replacement');
+   }else assert.notEqual(await pixels(),before,'fresh image after replacement');
    if(privateLedger){const a=await ledger();await input(a.answer);await until('business accepted',()=>evaluate('document.querySelector("#hold-widget").dataset.verification==="accepted"'))}
    else {await input('AAAAA0');await until('wrong answer rejected and replaced',()=>evaluate('!!'+lookup('#sample[data-ready]')+'&&'+lookup('#feedback')+'.textContent.includes("已换一题")'));await evaluate('document.querySelector(".ec-dismiss").click()')}
    matrix.push({mode:mode.id,level,viewport:[width,height],refresh:true,serverResult:privateLedger?'correct+business accepted':'wrong rejected'});

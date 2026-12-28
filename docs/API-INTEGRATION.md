@@ -1,5 +1,13 @@
 # API 接入
 
+## R040 · 手电寻字
+
+仅在全局 `experimental_visual_modes` 与目标站点 `visual_modes` **都追加** `flashlight` 后可用。入口 `/play/text-recognition?level=hell&render_mode=flashlight` 或「二维扰字 → 地狱 → 当前实验候选 → 手电寻字」。SDK：`EpoCHA.mountTextRecognition(container, {siteKey, level:"hell", renderMode:"flashlight"})`。请使用同版 SDK、样式和 iframe；无需请求浏览器全屏权限。
+
+按住黑屏向任意方向滑动，触屏光心略高于手指。移动后按住可以看清，松开熄灭。也可聚焦黑屏用方向键移动，按住 Shift 加快，停下后自动熄灭。每个字左侧两道浅刻度标出大写字高。六个字符按**所在位置从左到右**输入，不按发现顺序或上下顺序，区分大小写。换题后位置重新随机。
+
+`/api/challenge`：`type:"text-recognition"`、`mode:"visual"`、`level:"hell"`、`render_mode:"flashlight"`。响应须为 `presentation:"interactive"`、`renderer_version:"r040.1"`、672×336 内联 PNG。左右对应灰度字节异或得到局部墨量，0 为纸面、255 为深墨。每半幅由 6×6 个 56 像素方块组成；保持方块比例，在各自对应的横纵区间留白。不得直接展示图集。交互不增加网络请求，答案及凭证流程不变。
+
 ## R039 · 滑动显字
 
 在全局 `experimental_visual_modes` 与目标站点 `visual_modes` 两处都追加 `slide`，保留各自原有项。试玩入口为 `/play/text-recognition?level=hell&render_mode=slide`，也可从「地狱 → 当前实验候选 → 滑动显字」进入。SDK 使用 `EpoCHA.mountTextRecognition(container, {siteKey, level:"hell", renderMode:"slide"})`。新选项不自动加入旧站点。

@@ -46,7 +46,7 @@ try{
   const invalid=[{renderMode:'r027'},{renderModes:['relief','r027']},{renderModes:[]},{renderModes:'relief'},
    {renderModes:['']},{renderModes:[null]},{renderModes:['relief'],renderMode:'adaptive'}].map(o=>({level:'hell',...o}));
   for(const level of ['classic','easy','standard','enhanced']){
-   for(const renderMode of ['negative','relief','adaptive-negative'])invalid.push({level,renderMode});
+   for(const renderMode of ['negative','relief','adaptive-negative','flashlight'])invalid.push({level,renderMode});
    invalid.push({level,renderModes:['adaptive-negative','relief']});
   }
   for(const options of invalid)for(const method of ['mountTextRecognition','mountLetters','mountVeiledLetters','mount']){
@@ -71,6 +71,7 @@ try{
   ['mountTextRecognition','hell',{},[]],
   ['mountTextRecognition','hell',{renderMode:'negative'},['negative']],
   ['mountTextRecognition','hell',{renderMode:'relief'},['relief']],
+  ['mountTextRecognition','hell',{renderModes:['flashlight','relief']},['flashlight','relief']],
   ['mount','hell',{renderModes:['adaptive-negative','adaptive','relief']},['adaptive-negative','adaptive','relief']],
   ['mountLetters','standard',{},[]],
   ['mountVeiledLetters','classic',{renderMode:'r027'},['r027']],
@@ -103,6 +104,19 @@ try{
     await until('decoded '+mode,()=>inFrame('!!document.querySelector("#sample[data-ready]")'));
     assert.equal(await inFrame('document.querySelector("#sample").dataset.renderMode'),mode);
     assert.equal(await inFrame('document.querySelector("#motion").disabled'),!['adaptive','r027'].includes(mode));
+    if(expected.includes('flashlight')){
+     const active=mode==='flashlight';
+     await until('dialog geometry '+mode,()=>evaluate(`(() => {
+      const dialog=document.querySelector('dialog[open]'),rect=dialog.getBoundingClientRect();
+      return dialog.classList.contains('ec-flashlight-dialog')===${active} &&
+        (${active} ? rect.width>=innerWidth-1 && rect.height>=innerHeight-1 : rect.width<=380 && rect.height<=432);
+     })()`));
+     await until('canvas restored '+mode,()=>inFrame(`(() => {
+      const c=document.querySelector('#sample');
+      return document.querySelector('#motion').hidden===${active} &&
+        (${active} ? c.width>264 && c.height>96 && c.tabIndex===0 : c.width===264 && c.height===96 && !c.hasAttribute('tabindex'));
+     })()`));
+    }
    };
    await ready(first??'adaptive-negative');
    if(expected.length>1){

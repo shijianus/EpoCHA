@@ -37,7 +37,7 @@ func TestR032CatalogReliefIdentityAndPolicy(t *testing.T) {
 	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &catalog) != nil || len(catalog.Profiles) != 5 {
 		t.Fatal("classified catalog missing")
 	}
-	wantModes := []string{"adaptive-negative", "relief", "negative", "deconstructed", "contour", "fragmented", "gestalt", "texture", "adaptive", "slide"}
+	wantModes := []string{"adaptive-negative", "relief", "negative", "deconstructed", "contour", "fragmented", "gestalt", "texture", "adaptive", "slide", "flashlight"}
 	for i, profile := range catalog.Profiles {
 		if profile.ID != candidateLevels[i] || profile.Name == "" {
 			t.Fatalf("profile identity changed: %+v", profile)
@@ -53,7 +53,7 @@ func TestR032CatalogReliefIdentityAndPolicy(t *testing.T) {
 		}
 		for j, mode := range profile.RenderModes {
 			group := "historical"
-			if j < 2 || wantModes[j] == "slide" {
+			if j < 2 || wantModes[j] == "slide" || wantModes[j] == "flashlight" {
 				group = "candidate"
 			}
 			if mode.ID != wantModes[j] || mode.Group != group || !slices.Equal(mode.Levels, []string{"hell"}) || mode.Assurance != "experimental-visual" || mode.Presentation != visualPresentation(mode.ID) {

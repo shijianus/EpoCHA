@@ -69,7 +69,22 @@ func TestR040FlashlightPolicyAndRedemption(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, private := range []string{answer, `"answer"`, `"seed"`, `"positions"`, `"rows"`, `"mask"`, `"verifier"`} {
+	// The common DTO always contains numeric rows and choices. Neither is
+	// allowed to carry layout data for text recognition.
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(body, &fields); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"renderer_version", "render_mode", "presentation", "challenge", "expires", "type", "mode", "level", "instruction", "case_sensitive", "image", "mime", "rows", "choices", "pow", "assurance"}
+	if len(fields) != len(want) || string(fields["rows"]) != "0" || string(fields["choices"]) != "0" {
+		t.Fatal("unexpected flashlight payload or nonempty layout fields")
+	}
+	for _, name := range want {
+		if _, ok := fields[name]; !ok {
+			t.Fatalf("missing public field %s", name)
+		}
+	}
+	for _, private := range []string{answer, `"answer"`, `"seed"`, `"positions"`, `"glyphs"`, `"mask"`, `"verifier"`} {
 		if bytes.Contains(body, []byte(private)) {
 			t.Fatal("unexpected private challenge data")
 		}

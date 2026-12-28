@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-const textureVersion = "r037.1"
+const textureVersion = "r037.2"
 
 var texturePalette = color.Palette{color.RGBA{238, 232, 220, 255}, color.RGBA{32, 38, 50, 255}}
 
@@ -78,86 +78,106 @@ func textureMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 	return f, nil
 }
 
-func renderTexture(answer string, seed uint64) (*image.Paletted, candidateFrame, error) {
-	rng := rand.New(rand.NewPCG(seed, seed^0x3701face))
-	f, err := textureMasks(answer, rng)
-	if err != nil {
-		return nil, f, err
+type textureCells [frameHeight / 2][frameWidth / 2]uint8
+
+func textureCarrier(seed uint64) textureCells {
+	// The paper must not depend on how many glyph edges consumed randomness.
+	rng := rand.New(rand.NewPCG(seed, seed^0x3702face))
+	sin, cos := math.Sincos(math.Pi * rng.Float64())
+	a, b := 2*math.Pi*rng.Float64(), 2*math.Pi*rng.Float64()
+	// Alternating two-pixel cells give a four-pixel repeat. The slower
+	// displacement moves phase breaks without changing the ink density.
+	bendScale, offset := 24+8*rng.Float64(), 2*rng.Float64()
+	var cells textureCells
+	for y := range cells {
+		for x := range cells[y] {
+			u := 2 * (float64(x)*cos + float64(y)*sin)
+			v := 2 * (float64(y)*cos - float64(x)*sin)
+			bend := u/bendScale + offset + .58*math.Sin(v/14+a) + .28*math.Sin((u+v)/9+b)
+			cells[y][x] = uint8((x + y + int(math.Floor(bend))) & 1)
+		}
 	}
+	return cells
+}
+
+func texturePhases(f *candidateFrame, rng *rand.Rand) (textureCells, error) {
 	var mask [candidatePixels]uint8
 	for _, glyph := range f.Glyphs {
 		for p, a := range glyph {
 			mask[p] = max(mask[p], a)
 		}
 	}
+	var phase textureCells
+	total, boundary := 0, 0
+	for p, a := range mask {
+		if a == 0 {
+			continue
+		}
+		x, y := p%frameWidth, p/frameWidth
+		phase[y/2][x/2]++
+		total++
+		if candidateMorph(mask[:], x, y, 1, false) == 0 {
+			boundary++
+		}
+	}
+	// Only mixed cells can change the outline. Prefer to drop a one-pixel
+	// sliver over a nearly full cell, breaking ties independently of the weave.
+	var seams [4][]image.Point
+	for y, row := range phase {
+		for x, n := range row {
+			if n == 0 {
+				continue
+			}
+			if n < 4 {
+				seams[n] = append(seams[n], image.Pt(x, y))
+			}
+			phase[y][x] = 1
+		}
+	}
+	target := (boundary*(16+rng.IntN(4)) + 50) / 100
+	removed := 0
+	for n := 1; n < len(seams) && removed < target; n++ {
+		band := seams[n]
+		rng.Shuffle(len(band), func(i, j int) { band[i], band[j] = band[j], band[i] })
+		for _, cell := range band {
+			phase[cell.Y][cell.X] = 0
+			removed += n
+			if removed >= target {
+				break
+			}
+		}
+	}
+	if boundary == 0 || removed*100 < 15*boundary || removed*100 > 20*boundary {
+		return phase, errTextureBounds
+	}
+	f.RemovedRatio = float64(removed) / float64(total)
+	f.FeatureRatio = 1 - f.RemovedRatio
+	return phase, nil
+}
+
+func renderTexture(answer string, seed uint64) (*image.Paletted, candidateFrame, error) {
+	rng := rand.New(rand.NewPCG(seed, seed^0x3701face))
+	f, err := textureMasks(answer, rng)
+	if err != nil {
+		return nil, f, err
+	}
+	phase, err := texturePhases(&f, rng)
+	if err != nil {
+		return nil, f, err
+	}
+	carrier := textureCarrier(seed)
 	rect := image.Rect(0, 0, frameWidth, frameHeight)
 	atlas := image.NewPaletted(rect, texturePalette)
 	f.Image, f.Background = image.NewRGBA(rect), image.NewRGBA(rect)
-	// Integer cyclic shears are bijections. Each carrier pair still owns two
-	// distinct pixels after bending; even at a seam no pixel is overpainted.
-	var vertical [frameWidth]int
-	phase, drift := 2*math.Pi*rng.Float64(), 2*math.Pi*rng.Float64()
-	for x := range vertical {
-		t := 2 * math.Pi * float64(x) / frameWidth
-		vertical[x] = frameHeight + int(math.Round(3.2*math.Sin(3*t+phase)+1.2*math.Sin(7*t+drift)))
+	// 01/10 and 10/01 have equal mass and centroid. Exchanging diagonals
+	// preserves both row and column sums, including at the edge of a glyph.
+	for p := range atlas.Pix {
+		x, y := p%frameWidth, p/frameWidth
+		bg := carrier[y/2][x/2] ^ uint8((x+y)&1)
+		atlas.Pix[p] = bg ^ phase[y/2][x/2]
+		f.Background.SetRGBA(x, y, texturePalette[bg].(color.RGBA))
+		f.Image.SetRGBA(x, y, texturePalette[atlas.Pix[p]].(color.RGBA))
 	}
-	slope := .75
-	if rng.IntN(2) == 0 {
-		slope = -slope
-	}
-	// Count the original inner boundary, not just crossings in one direction.
-	// Otherwise near-horizontal and near-vertical strokes lose different shares.
-	total, boundary := 0, 0
-	for p, a := range mask {
-		if a != 0 {
-			total++
-			if candidateMorph(mask[:], p%frameWidth, p/frameWidth, 1, false) == 0 {
-				boundary++
-			}
-		}
-	}
-	remove := (boundary*(16+rng.IntN(4)) + 50) / 100
-	type crossing struct{ in, out int }
-	seams := make([]crossing, 0, boundary/2)
-	for v := range frameHeight {
-		t := 2 * math.Pi * float64(v) / frameHeight
-		shift := frameWidth + int(math.Round(slope*float64(v)+2*math.Sin(2*t+drift)+1.4*math.Cos(t+phase)))
-		for u := 0; u < frameWidth; u += 2 {
-			x := (u + shift) % frameWidth
-			x1 := (x + 1) % frameWidth
-			p := (v+vertical[x])%frameHeight*frameWidth + x
-			q := (v+vertical[x1])%frameHeight*frameWidth + x1
-			atlas.Pix[p] = uint8(u / 2 & 1)
-			atlas.Pix[q] = 1 - atlas.Pix[p]
-			if mask[p] != 0 && mask[q] == 0 {
-				seams = append(seams, crossing{p, q})
-			} else if mask[p] == 0 && mask[q] != 0 {
-				seams = append(seams, crossing{q, p})
-			}
-		}
-	}
-	if remove == 0 || remove > len(seams) {
-		return nil, f, errTextureBounds
-	}
-	// 0110 -> 1001 is a half-cycle shift. Dither whole straddling pairs:
-	// either choice still has exactly one ink dot, never a darker outline.
-	rng.Shuffle(len(seams), func(i, j int) { seams[i], seams[j] = seams[j], seams[i] })
-	for i, pair := range seams {
-		if i < remove {
-			mask[pair.in] = 0
-		} else {
-			mask[pair.out] = 255
-		}
-	}
-	for p, bg := range atlas.Pix {
-		if mask[p] != 0 {
-			atlas.Pix[p] ^= 1
-		}
-		f.Background.SetRGBA(p%frameWidth, p/frameWidth, texturePalette[bg].(color.RGBA))
-		f.Image.SetRGBA(p%frameWidth, p/frameWidth, texturePalette[atlas.Pix[p]].(color.RGBA))
-	}
-	f.RemovedRatio = float64(remove) / float64(total)
-	f.FeatureRatio = 1 - f.RemovedRatio
 	return atlas, f, nil
 }
 

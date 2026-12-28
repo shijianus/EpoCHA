@@ -230,8 +230,9 @@ try {
     assert.equal(await evaluate(lookup('#slide-range')+'.valueAsNumber'),0);
    }
    const flashlight=mode.id==='flashlight'?await import('./r040-flashlight.mjs'):null;
+   let flashlightDisplay;
    if(flashlight){
-    await flashlight.checkFlashlight({call,evaluate,lookup,until,stable,shot});
+    flashlightDisplay=await flashlight.checkFlashlight({call,evaluate,lookup,until,stable,shot});
     await expectChallenge(()=>input('AAAAA0'),'hell','flashlight');
     await flashlight.assertBlack({evaluate,lookup,stable});
     assert.match(await evaluate(lookup('#feedback')+'.textContent'),/已换一题/);
@@ -245,7 +246,8 @@ try {
    }else assert.notEqual(await pixels(),before,'fresh image after replacement');
    if(privateLedger){const a=await ledger();await input(a.answer);await until('business accepted',()=>evaluate('document.querySelector("#hold-widget").dataset.verification==="accepted"'))}
    else {await input('AAAAA0');await until('wrong answer rejected and replaced',()=>evaluate('!!'+lookup('#sample[data-ready]')+'&&'+lookup('#feedback')+'.textContent.includes("已换一题")'));await evaluate('document.querySelector(".ec-dismiss").click()')}
-   matrix.push({mode:mode.id,level,viewport:[width,height],refresh:true,serverResult:privateLedger?'correct+business accepted':'wrong rejected'});
+   if(flashlight)await until('flashlight releases host scrolling',()=>evaluate(`!document.querySelector('dialog[open]') && getComputedStyle(document.documentElement).overflowY !== 'hidden'`));
+   matrix.push({mode:mode.id,level,viewport:[width,height],refresh:true,serverResult:privateLedger?'correct+business accepted':'wrong rejected',flashlightDisplay});
   }
  }
  assert.equal(matrix.length,4+modes.length);

@@ -186,6 +186,30 @@ func TestR040FlashlightProjections(t *testing.T) {
 	}
 }
 
+func TestR040FlashlightRandomBatch(t *testing.T) {
+	const total = 500
+	var seen [len(fogAlphabet)]bool
+	minBytes, maxBytes := 65536, 0
+	for i := range total {
+		g, err := generateVisualQuestion("text-recognition", "hell", "flashlight")
+		if err != nil || !validTextAnswer(g.answer) || g.renderReport.Attempts != 1 {
+			t.Fatalf("sample %d rejected: %v", i, err)
+		}
+		for _, ch := range g.answer {
+			seen[strings.IndexRune(fogAlphabet, ch)] = true
+		}
+		n := pngPayloadBytes(g.image)
+		if n <= 0 || n > 65536 {
+			t.Fatalf("sample %d: invalid PNG size %d", i, n)
+		}
+		minBytes, maxBytes = min(n, minBytes), max(n, maxBytes)
+	}
+	if slices.Contains(seen[:], false) {
+		t.Fatal("missing character coverage")
+	}
+	t.Logf("generated=%d alphabet=%d PNG bytes=%d..%d", total, len(seen), minBytes, maxBytes)
+}
+
 func TestR040FlashlightReadingOrder(t *testing.T) {
 	// Changing just one answer position must change exactly its column, even
 	// though fresh dot plates are sampled on every call.

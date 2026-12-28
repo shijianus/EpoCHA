@@ -73,6 +73,7 @@ export async function checkFlashlight({call, evaluate, lookup, until, stable, sh
   // The lamp alone would also pass the falloff check. Test the illuminated
   // ink, not a server-supplied list of occupied positions or a debug overlay.
   const rows = Array(6).fill(0), columns = Array(6).fill(0);
+  let firstRow;
   for (let col = 0; col < 6; col++) {
     for (let row = 0; row < 6; row++) {
       const x = (col+.5)/6, y = (row+.5)/6;
@@ -94,7 +95,10 @@ export async function checkFlashlight({call, evaluate, lookup, until, stable, sh
       if (ink) {
         columns[col]++;
         rows[row]++;
-        if (col === 0) await shot('flashlight-illuminated-375.png');
+        if (col === 0) {
+          firstRow = y;
+          await shot('flashlight-illuminated-375.png');
+        }
       }
     }
   }
@@ -136,10 +140,16 @@ export async function checkFlashlight({call, evaluate, lookup, until, stable, sh
   await evaluate(lookup('#answer')+'.focus()');
   assert.ok(await dark(), 'input focus extinguishes light');
 
-  for (const [width,height,dpr] of [[320,568,1],[667,320,1],[375,667,2],[1440,900,1],[375,667,1]]) {
+  const viewports = [];
+  for (const [width,height,dpr] of [[320,568,1],[667,320,1],[375,667,2],[1440,900,1],[3840,2160,1],[375,667,1]]) {
     await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:dpr,mobile:false});
     await stable(true);
     box = await bounds();
+    const dialog = await evaluate(`(() => {
+      const r = document.querySelector('dialog[open]').getBoundingClientRect();
+      return [r.left, r.top, r.width, r.height];
+    })()`);
+    assert.deepEqual(dialog, [0,0,width,height], 'host scrollbar or uncovered viewport');
     assert.ok(box.w >= width*.90 && box.h >= height*.61, `small search area: ${JSON.stringify(box)}`);
     assert.ok(await evaluate(`(() => {
       const d = document.querySelector('iframe').contentDocument;
@@ -153,8 +163,21 @@ export async function checkFlashlight({call, evaluate, lookup, until, stable, sh
     await mouse('mousePressed', .3,.3);
     await mouse('mouseMoved', .67,.50);
     await until('round localized beam after resize', () => at(.67,.50));
-    if (width === 1440 || width === 667) await shot(`flashlight-beam-${width}.png`);
-    await mouse('mouseReleased', .67,.50);
+    const {fraction,span} = await measure();
+    viewports.push({width,height,dpr,searchWidth:box.w,searchHeight:box.h,litFraction:fraction,beamAspect:span});
+    if (width === 1440 || width === 667 || width === 3840) await shot(`flashlight-beam-${width}.png`);
+    if (width === 1440) {
+      await mouse('mouseMoved', .5/6,firstRow);
+      await until('return to the same column after rotation', async () => (await measure()).left === 0);
+      await shot('flashlight-illuminated-1440.png');
+    }
+    await mouse('mouseMoved', .99,.99);
+    await until('bottom-right corner reachable', async () => {
+      const m = await measure();
+      return m.count > 0 && m.left > .79 && m.top > .79;
+    });
+    await mouse('mouseReleased', .99,.99);
     await until('blackout after resize', dark);
   }
+  return {viewports,radialBrightness:bands,visibleLetters:columns.reduce((n,v) => n+v,0)};
 }

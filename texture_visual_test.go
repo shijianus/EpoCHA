@@ -35,15 +35,21 @@ func decodeTexture(t *testing.T, g generated) *image.Paletted {
 		}
 	}
 	pal, ok := im.(*image.Paletted)
-	if !ok || len(pal.Palette) != 2 {
-		t.Fatal("texture must use exactly two shared colors, no ink overlay")
+	if !ok || len(pal.Palette) != 32 {
+		t.Fatal("texture needs 16 balanced contrast pairs")
 	}
-	r, g0, b, a := pal.Palette[0].RGBA()
-	r1, g1, b1, a1 := pal.Palette[1].RGBA()
-	if a != 65535 || a1 != 65535 || g0 < g1+128*257 || r+r1 != g0+g1 || b+b1 != g0+g1 {
-		t.Fatal("texture pair must be opaque, contrasting and average to neutral gray")
+	for i := 0; i < len(pal.Palette); i += 2 {
+		r, green, b, a := pal.Palette[i].RGBA()
+		r1, green1, b1, a1 := pal.Palette[i+1].RGBA()
+		if a != 65535 || a1 != 65535 || green <= green1 || r+r1 != 270*257 || green+green1 != 270*257 || b+b1 != 270*257 {
+			t.Fatal("texture pair must be opaque and average to neutral gray")
+		}
 	}
-	if bytes.Count(pal.Pix, []byte{1})*2 != candidatePixels {
+	ink := 0
+	for _, index := range pal.Pix {
+		ink += int(index & 1)
+	}
+	if ink*2 != candidatePixels {
 		t.Fatal("unequal final PNG duty cycle")
 	}
 	return pal
@@ -55,7 +61,7 @@ func TestR037TextureLive(t *testing.T) {
 		t.Fatal(err)
 	}
 	decodeTexture(t, g)
-	if g.renderReport.Attempts < 1 || g.renderReport.Attempts > 4 || visualVersion("texture") != "r037.3" || visualPresentation("texture") != "static" {
+	if g.renderReport.Attempts < 1 || g.renderReport.Attempts > 4 || visualVersion("texture") != "r037.4" || visualPresentation("texture") != "static" {
 		t.Fatal("texture not using the bounded static renderer")
 	}
 	for _, level := range []string{"classic", "easy", "standard", "enhanced"} {
@@ -176,6 +182,26 @@ func textureSmallSupport(f candidateFrame) int {
 		least = min(least, n)
 	}
 	return least
+}
+
+func TestR037TextureRejectsPhaseOnly(t *testing.T) {
+	_, f, err := renderTexture("Ii1ljI", 17)
+	if err != nil || validateTexture(f) != "" {
+		t.Fatal("missing reference frame", err)
+	}
+	// Invert just one glyph without adding any more texture contrast.
+	// The phase changes still satisfy the old blank-image comparison.
+	for p, a := range f.Glyphs[2] {
+		if a != 0 {
+			x, y := p%frameWidth, p/frameWidth
+			c := f.Background.RGBAAt(x, y)
+			c.R, c.G, c.B = uint8(270-int(c.R)), uint8(270-int(c.G)), uint8(270-int(c.B))
+			f.Image.SetRGBA(x, y, c)
+		}
+	}
+	if got := validateTexture(f); got != "texture-contrast" {
+		t.Fatalf("weak stroke not caught by the contrast guard: %q", got)
+	}
 }
 
 func TestR037TexturePhaseAndGeometry(t *testing.T) {

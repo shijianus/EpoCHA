@@ -10,9 +10,19 @@ import (
 	"strings"
 )
 
-const textureVersion = "r037.3"
+const textureVersion = "r037.4"
 
-var texturePalette = color.Palette{color.RGBA{238, 232, 220, 255}, color.RGBA{32, 38, 50, 255}}
+// Each light/dark pair has the same midpoint. Vary contrast, not average
+// brightness, so a stroke is visible without comparing it to a blank image.
+var texturePalette = func() color.Palette {
+	p := make(color.Palette, 32)
+	for i := range 16 {
+		a := uint8(24 + 6*i)
+		p[2*i] = color.RGBA{135 + a + 4, 135 + a, 135 + a - 10, 255}
+		p[2*i+1] = color.RGBA{135 - a - 4, 135 - a, 135 - a + 10, 255}
+	}
+	return p
+}()
 
 var errTextureBounds = errors.New("texture layout out of bounds")
 
@@ -25,33 +35,23 @@ func textureMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 	if err != nil {
 		return f, err
 	}
-	// Reuse only the warped *body*, before Contour adds outlines or curves.
-	// Each bit joins neighbouring projections. No two set bits touch, so
-	// the schedule is not locked to alternating slots or three-way joins.
-	layouts := [...]int{0b00101, 0b01001, 0b10001, 0b01010, 0b10010, 0b10100, 0b10101}
-	overlap := layouts[rng.IntN(len(layouts))]
+	// Use Contour's gentler tilt even for unambiguous glyphs. A textured
+	// stroke needs a clear gutter after rounding both edges to 2 px cells.
 	var glyphs [letterCount]contourGlyph
 	width := 0
 	for i, c := range answer {
-		protected := ambiguousFogChar(byte(c)) || c == 'i' || c == 'j'
 		style := rng.IntN(2)
-		if protected {
+		if ambiguousFogChar(byte(c)) || c == 'i' || c == 'j' {
 			style = 0
 		}
 		mask := pool[strings.IndexRune(fogAlphabet, c)][style]
-		g := contourShape(mask, protected, rng.Float64()*2*math.Pi, rng)
+		g := contourShape(mask, true, rng.Float64()*2*math.Pi, rng)
 		if g.box.Empty() || !g.box.In(g.mask.Rect.Inset(1)) || g.box.Dy() > 72 {
 			return f, errTextureBounds
 		}
+		g.width = min(g.width, 35)
 		if i > 0 {
-			switch {
-			case overlap&(1<<(i-1)) == 0:
-				width += 4 + rng.IntN(3)
-			case protected || glyphs[i-1].protected:
-				width--
-			default:
-				width -= 2 + rng.IntN(3)
-			}
+			width += 6 + rng.IntN(3)
 		}
 		g.x = width
 		width += g.width
@@ -63,7 +63,7 @@ func textureMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 	var wave [frameWidth]float64
 	phase, drift := 2*math.Pi*rng.Float64(), 2*math.Pi*rng.Float64()
 	for x := range wave {
-		wave[x] = 2.8*math.Sin(float64(x)/18+phase) + 1.1*math.Cos(float64(x)/8+drift)
+		wave[x] = 1.4*math.Sin(float64(x)/18+phase) + .55*math.Cos(float64(x)/8+drift)
 	}
 	margin := (frameWidth - width) / 2
 	jitter := min(8, margin-6)
@@ -113,8 +113,10 @@ func textureCarrier(seed uint64) textureCells {
 	var cells textureCells
 	for y := range cells {
 		for x := range cells[y] {
-			bend := 1.45*coarse(x, y) + .32*fine(x, y)
-			cells[y][x] = uint8((x + y + int(math.Floor(bend))) & 1)
+			grain := fine(x, y)
+			bend := 1.45*coarse(x, y) + .32*grain
+			strength := uint8(math.Round(2.5 + 2.5*grain))
+			cells[y][x] = 2*strength | uint8((x+y+int(math.Floor(bend)))&1)
 		}
 	}
 	return cells
@@ -145,13 +147,9 @@ func texturePhases(f *candidateFrame, rng *rand.Rand) (textureCells, error) {
 	var seams [4][]image.Point
 	for y, row := range phase {
 		for x, n := range row {
-			if n == 0 {
-				continue
-			}
-			if n < 4 {
+			if n > 0 && n < 4 {
 				seams[n] = append(seams[n], image.Pt(x, y))
 			}
-			phase[y][x] = 1
 		}
 	}
 	target := (boundary*(16+rng.IntN(4)) + 50) / 100
@@ -189,14 +187,26 @@ func renderTexture(answer string, seed uint64) (*image.Paletted, candidateFrame,
 	rect := image.Rect(0, 0, frameWidth, frameHeight)
 	atlas := image.NewPaletted(rect, texturePalette)
 	f.Image, f.Background = image.NewRGBA(rect), image.NewRGBA(rect)
-	// 01/10 and 10/01 have equal mass and centroid. Exchanging diagonals
-	// preserves both row and column sums, including at the edge of a glyph.
-	for p := range atlas.Pix {
-		x, y := p%frameWidth, p/frameWidth
-		bg := carrier[y/2][x/2] ^ uint8((x+y)&1)
-		atlas.Pix[p] = bg ^ phase[y/2][x/2]
-		f.Background.SetRGBA(x, y, texturePalette[bg].(color.RGBA))
-		f.Image.SetRGBA(x, y, texturePalette[atlas.Pix[p]].(color.RGBA))
+	// Only the low bit selects a diagonal. Choose one contrast for all
+	// four pixels, including partially covered cells along the outline.
+	for y, row := range phase {
+		for x, coverage := range row {
+			paper := carrier[y][x]
+			ink := paper
+			if coverage != 0 {
+				strength := 13 + paper/4 - 2*(4-coverage)
+				ink = 2*strength | (paper&1 ^ 1)
+			}
+			for dy := range 2 {
+				for dx := range 2 {
+					u, v := 2*x+dx, 2*y+dy
+					flip := uint8(dx ^ dy)
+					atlas.Pix[v*frameWidth+u] = ink ^ flip
+					f.Background.SetRGBA(u, v, texturePalette[paper^flip].(color.RGBA))
+					f.Image.SetRGBA(u, v, texturePalette[ink^flip].(color.RGBA))
+				}
+			}
+		}
 	}
 	return atlas, f, nil
 }
@@ -205,25 +215,36 @@ func validateTexture(f candidateFrame) string {
 	if candidateValidate(f) != nil {
 		return "texture-geometry"
 	}
-	for i, glyph := range f.Glyphs {
-		total, shared, small := 0, 0, 0
+	strength := func(x, y int) int {
+		return int(math.Abs(float64(f.Image.RGBAAt(x, y).G) - 135))
+	}
+	last := -4
+	for _, glyph := range f.Glyphs {
+		total, ink, small := 0, 0, 0
+		left, right := frameWidth, 0
 		for p, a := range glyph {
 			if a == 0 {
 				continue
 			}
-			total++
-			if i > 0 && f.Glyphs[i-1][p] != 0 || i+1 < letterCount && f.Glyphs[i+1][p] != 0 {
-				shared++
-				continue
-			}
 			x, y := p%frameWidth, p/frameWidth
-			// Count only independent phase changes surviving the 220×80 grid.
+			left, right = min(left, x&^1), max(right, x|1)
+			total++
+			ink += strength(x, y)
 			if x%6 != 2 && y%6 != 2 && f.Image.RGBAAt(x, y) != f.Background.RGBAAt(x, y) {
 				small++
 			}
 		}
-		if shared*100 > 12*total || small < 55 {
+		if left-last < 4 || small < 55 {
 			return "texture-fusion"
+		}
+		last = right + 1
+		// Sample both gutters in the final raster, not the unshifted carrier.
+		paper := 0
+		for y := range frameHeight {
+			paper += strength(left-1, y) + strength(right+1, y)
+		}
+		if ink*2*frameHeight < (paper+36*2*frameHeight)*total {
+			return "texture-contrast"
 		}
 	}
 	return ""

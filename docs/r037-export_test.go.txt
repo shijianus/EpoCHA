@@ -11,19 +11,20 @@ import (
 	"testing"
 )
 
-// With exactly two colors each channel is affine in the same ink coverage.
-// A normalized Gaussian preserves that relation, including at reflected edges.
-func textureRGBPeak(t *testing.T, im *image.Paletted, grayPeak float64) float64 {
+// Variable contrast makes the palette index unsuitable as a proxy for RGB.
+func textureRGBPeak(t *testing.T, im *image.Paletted, inside []bool) float64 {
 	t.Helper()
-	paper, ink := im.Palette[0], im.Palette[1]
-	r, g, b, _ := paper.RGBA()
-	r1, g1, b1, _ := ink.RGBA()
-	if r+r1 != 270*257 || g+g1 != 270*257 || b+b1 != 270*257 {
-		t.Fatal("unexpected texture midpoint")
+	var peak float64
+	values := make([]float64, candidatePixels)
+	for channel := range 3 {
+		for p, index := range im.Pix {
+			r, g, b, _ := im.Palette[index].RGBA()
+			values[p] = float64([3]uint32{r, g, b}[channel]) / 257
+		}
+		_, local := textureBlur(t, values, inside)
+		peak = max(peak, local)
 	}
-	gray := func(c color.Color) float64 { return float64(color.GrayModel.Convert(c).(color.Gray).Y) }
-	diff := func(a, b uint32) float64 { return math.Abs(float64(a)-float64(b)) / 257 }
-	return grayPeak * max(diff(r, r1), diff(g, g1), diff(b, b1)) / math.Abs(gray(paper)-gray(ink))
+	return peak
 }
 
 // Offline only. Reuse the paired sampler and clear control, not a second
@@ -42,6 +43,7 @@ func TestR037Export(t *testing.T) {
 	var attempts, failed, oldRejected, spectra int
 	var worst, peak, rgbPeak, peakPair, maskCorr, edgeCorr float64
 	lo, hi, repeat, support := 1., 0., 0., candidatePixels
+	native, small := math.Inf(1), math.Inf(1)
 	signal := make([]float64, candidatePixels)
 	for _, in := range inputs {
 		atlas, report, err := textureAtlas(t.Context(), in.Answer, "hell", in.Seed)
@@ -67,9 +69,11 @@ func TestR037Export(t *testing.T) {
 		inside := textureCoverage(f)
 		delta, local := textureLowFrequency(t, im, inside)
 		worst, peak = math.Max(worst, delta), math.Max(peak, local)
-		rgbPeak = max(rgbPeak, textureRGBPeak(t, im, local))
+		rgbPeak = max(rgbPeak, textureRGBPeak(t, im, inside))
+		native = min(native, textureContrast(t, im, f, frameWidth, frameHeight))
+		small = min(small, textureContrast(t, im, f, 220, 80))
 		for p, index := range im.Pix {
-			signal[p] = float64(index)
+			signal[p] = float64(color.GrayModel.Convert(im.Palette[index]).(color.Gray).Y)
 		}
 		pair, mask, edge := textureSeparation(t, signal, inside)
 		peakPair, maskCorr, edgeCorr = max(peakPair, pair), max(maskCorr, mask), max(edgeCorr, edge)
@@ -116,11 +120,12 @@ func TestR037Export(t *testing.T) {
 	}
 	t.Logf("%s: %d spectra, %d attempts, %d failed; 2 px %.5f..%.5f, 4 px %.5f, small support %d", textureVersion, spectra, attempts, failed, lo, hi, repeat, support)
 	t.Logf("maxima: delta %.5f, gray %.5f, RGB %.5f, pair %.5f, mask %.5f, edge %.5f", worst, peak, rgbPeak, peakPair, maskCorr, edgeCorr)
+	t.Logf("minimum local contrast gain: 264x96 %.2f, 220x80 %.2f", native, small)
+	if !(lo >= .35 && hi <= .78 && repeat < .65 && support >= 55 && native >= 36 && small >= 16) {
+		t.Fatal("texture continuity, repetition, stroke contrast or small glyph support out of range")
+	}
 	if failed != 0 || spectra != 300 || !(worst < 1.5 && peak < 1 && rgbPeak < .5 && peakPair < .2 && maskCorr < .4 && edgeCorr < .4) {
 		t.Fatal("missing samples or excessive luminance or directional separation")
-	}
-	if !(lo >= .35 && hi <= .78 && repeat < .65 && support >= 55) {
-		t.Fatal("texture continuity, repetition or small glyph support out of range")
 	}
 	if !featuresOnly {
 		if len(rows) != 1200 {
@@ -131,6 +136,7 @@ func TestR037Export(t *testing.T) {
 		r032WriteJSON(t, filepath.Join(root, "public/generation.json"), map[string]any{
 			"scheduled": len(inputs), "failed": failed, "attempts": attempts, "legacy_guard_rejections": oldRejected,
 			"max_blurred_delta": worst, "max_blurred_pixel_deviation": peak, "max_blurred_rgb_deviation": rgbPeak,
+			"min_native_contrast": native, "min_small_contrast": small,
 			"spectrum_samples": spectra, "max_peak_pair": peakPair, "max_mask_correlation": maskCorr, "max_edge_correlation": edgeCorr,
 		})
 	}

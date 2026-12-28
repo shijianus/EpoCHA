@@ -2,6 +2,7 @@ package main
 
 import (
 	"image"
+	"image/color"
 	"math"
 	"math/cmplx"
 	"testing"
@@ -152,7 +153,7 @@ func textureRepetition(im *image.Paletted) (float64, float64, float64) {
 		for y := 0; y < frameHeight-dy; y++ {
 			for x := 0; x < frameWidth-dx; x++ {
 				p := y*im.Stride + x
-				if im.Pix[p] == im.Pix[p+dy*im.Stride+dx] {
+				if im.Pix[p]&1 == im.Pix[p+dy*im.Stride+dx]&1 {
 					sum++
 				} else {
 					sum--
@@ -200,7 +201,7 @@ func TestR037TextureSpectrum(t *testing.T) {
 		inside := textureCoverage(f)
 		signal := make([]float64, candidatePixels)
 		for p, index := range im.Pix {
-			signal[p] = float64(index)
+			signal[p] = float64(color.GrayModel.Convert(im.Palette[index]).(color.Gray).Y)
 		}
 		a, b, c := textureSeparation(t, signal, inside)
 		peak, separation, outline = max(peak, a), max(separation, b), max(outline, c)

@@ -25,7 +25,7 @@ func texturePatchBalance(t *testing.T, im *image.Paletted) {
 		for x := 0; x < frameWidth; x += 2 {
 			p := y*im.Stride + x
 			a, b := im.Pix[p], im.Pix[p+1]
-			if a+b != 1 || im.Pix[p+im.Stride] != b || im.Pix[p+im.Stride+1] != a {
+			if a^b != 1 || im.Pix[p+im.Stride] != b || im.Pix[p+im.Stride+1] != a {
 				t.Fatalf("texture cell at (%d,%d) has a row or column bias", x, y)
 			}
 		}
@@ -36,7 +36,7 @@ func texturePatchBalance(t *testing.T, im *image.Paletted) {
 	for y := range frameHeight {
 		row := 0
 		for x := range frameWidth {
-			row += int(im.Pix[y*im.Stride+x])
+			row += int(im.Pix[y*im.Stride+x] & 1)
 			p := (y+1)*stride + x + 1
 			sums[p] = sums[p-stride] + row
 		}
@@ -59,9 +59,18 @@ func texturePatchBalance(t *testing.T, im *image.Paletted) {
 	}
 }
 
+func textureLowFrequency(t *testing.T, im image.Image, inside []bool) (delta, peak float64) {
+	t.Helper()
+	luma := make([]float64, candidatePixels)
+	for p := range luma {
+		luma[p] = float64(color.GrayModel.Convert(im.At(p%frameWidth, p/frameWidth)).(color.Gray).Y)
+	}
+	return textureBlur(t, luma, inside)
+}
+
 // Separable Gaussian (sigma 4, radius 4 sigma), reflected edges, then area
 // resampling to 66×24. Keep fractional mask coverage at the same resolution.
-func textureLowFrequency(t *testing.T, im image.Image, inside []bool) (delta, peak float64) {
+func textureBlur(t *testing.T, luma []float64, inside []bool) (delta, peak float64) {
 	t.Helper()
 	var kernel [33]float64
 	var sum float64
@@ -79,11 +88,10 @@ func textureLowFrequency(t *testing.T, im image.Image, inside []bool) (delta, pe
 		}
 		return min(x, 2*n-x-1)
 	}
-	luma, tmp := make([]float64, candidatePixels), make([]float64, candidatePixels)
+	tmp := make([]float64, candidatePixels)
 	var mean float64
-	for p := range luma {
-		luma[p] = float64(color.GrayModel.Convert(im.At(p%frameWidth, p/frameWidth)).(color.Gray).Y)
-		mean += luma[p]
+	for _, v := range luma {
+		mean += v
 	}
 	mean /= candidatePixels
 	for p := range tmp {

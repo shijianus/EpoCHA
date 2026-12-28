@@ -31,20 +31,21 @@
     const dialog = document.createElement("dialog");
     dialog.className = "ec-question-dialog";
     const textDialog = framePath === "/text-recognition-frame";
-    const viewport = window.visualViewport;
+    const viewport = window.visualViewport || window;
     function fitVisibleViewport() {
-      if (!textDialog || !viewport) return;
-      dialog.style.setProperty("--ec-view-width", viewport.width + "px");
-      dialog.style.setProperty("--ec-view-height", viewport.height + "px");
-      dialog.style.setProperty("--ec-view-left", viewport.offsetLeft + "px");
-      dialog.style.setProperty("--ec-view-top", viewport.offsetTop + "px");
+      const width = viewport.width ?? document.documentElement.clientWidth;
+      const height = viewport.height ?? document.documentElement.clientHeight;
+      // Limit the border box, not each axis. The question and its feedback never size the dialog.
+      const scale = Math.min(1, Math.sqrt(width * height / (3 * 400 * 456)));
+      dialog.style.width = Math.max(1, Math.floor(Math.min(400 * scale, width - 24))) + "px";
+      dialog.style.height = Math.max(1, Math.floor(Math.min(456 * scale, height - 24))) + "px";
+      dialog.style.left = (viewport.offsetLeft || 0) + width / 2 + "px";
+      dialog.style.top = (viewport.offsetTop || 0) + height / 2 + "px";
     }
-    if (textDialog) {
-      dialog.classList.add("ec-text-dialog");
-      fitVisibleViewport();
-      viewport?.addEventListener("resize", fitVisibleViewport);
-      viewport?.addEventListener("scroll", fitVisibleViewport);
-    }
+    if (textDialog) dialog.classList.add("ec-text-dialog");
+    fitVisibleViewport();
+    viewport.addEventListener("resize", fitVisibleViewport);
+    viewport.addEventListener("scroll", fitVisibleViewport);
     dialog.id = "ec-dialog-" + crypto.randomUUID();
     dialog.setAttribute("aria-label", "EpoCHA human verification");
     entry.setAttribute("aria-controls", dialog.id);
@@ -170,7 +171,6 @@
       if (data.action === "flashlight" && textDialog && options.level === "hell" &&
           (!options.renderModes.length || options.renderModes.includes("flashlight"))) {
         dialog.classList.toggle("ec-flashlight-dialog", data.active === true);
-        fitVisibleViewport();
       } else if (data.action === "present" && !dialog.open) {
         clearTimeout(timer);
         fitVisibleViewport();
@@ -197,8 +197,8 @@
       close();
       response = "";
       window.removeEventListener("message", receive);
-      viewport?.removeEventListener("resize", fitVisibleViewport);
-      viewport?.removeEventListener("scroll", fitVisibleViewport);
+      viewport.removeEventListener("resize", fitVisibleViewport);
+      viewport.removeEventListener("scroll", fitVisibleViewport);
       root.remove();
     }};
   }

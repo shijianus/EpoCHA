@@ -130,7 +130,8 @@ export function mountFlashlight(ctx, atlas, motion, signal) {
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h || signal.aborted) return;
-    const scale = Math.min(devicePixelRatio || 1, 2, 2048/w, 1536/h);
+    // Keep the single-pixel case markers sampled even on a small 1× display.
+    const scale = Math.min(Math.max(devicePixelRatio || 1, side/Math.min(w,h)), 3, 2048/w, 1536/h);
     const nextW = Math.max(1, Math.round(w*scale)), nextH = Math.max(1, Math.round(h*scale));
     if (nextW === canvas.width && nextH === canvas.height && x !== undefined) return;
     extinguish();

@@ -1,31 +1,27 @@
 .ec-flashlight {
   color-scheme:dark;
   --lamp-gold:#ffda96;
-  --lamp-gutter:clamp(8px,1.5vw,24px);
+  --lamp-gutter:8px;
 }
 .ec-flashlight body { background:#101419; }
-.ec-flashlight .ec-card {
-  position:relative; display:grid; max-width:none; height:100%;
-  grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto minmax(0,1fr) auto;
-  grid-template-areas:"head head" "stage stage" "actions footer";
-  background:#101419; color:#f3f5f7;
-}
+.ec-flashlight .ec-card { background:#101419; color:#f3f5f7; }
 .ec-flashlight .ec-panel-head {
-  display:flex; align-items:center; justify-content:flex-start; flex-wrap:nowrap; gap:16px;
-  min-height:clamp(52px,7vh,68px); padding:6px 56px 6px var(--lamp-gutter);
+  display:flex; align-items:center; justify-content:flex-start; gap:10px;
+  min-height:52px; padding:6px 52px 6px var(--lamp-gutter);
   background:transparent; text-align:left;
 }
 .ec-flashlight .ec-brand { display:none; }
 .ec-flashlight .ec-panel-head h1 {
-  display:flex; align-items:center; gap:9px; flex:none; margin:0; color:#fff3df;
-  letter-spacing:.04em; font-size:17px; font-weight:600; line-height:24px;
+  display:flex; align-items:center; gap:4px; flex:none; margin:0; color:#fff3df;
+  letter-spacing:.04em; font-size:15px; font-weight:600; line-height:24px;
 }
 .ec-flashlight .ec-panel-head h1::before {
-  content:""; width:26px; height:26px; transform:rotate(-35deg);
+  content:""; width:21px; height:21px; transform:rotate(-35deg);
   background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23ffda96' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h10l5-4h3v16h-3l-5-4H3zM16 10v12M7 16h2M26 16h4M25 10l3-2M25 22l3 2'/%3E%3C/svg%3E");
 }
-.ec-flashlight .beam-hint { color:#c6ccd4; font-size:13px; line-height:18px; }
-.ec-flashlight .ec-panel-head #account { margin:0 0 0 auto; min-width:0; color:#bfc8d2; }
+.ec-flashlight .beam-hint { color:#c6ccd4; font-size:12px; line-height:16px; }
+.ec-flashlight .beam-hint::after { display:block; content:"短线标示大写字高"; color:#a7b0bc; }
+.ec-flashlight .ec-panel-head #account { margin:0 0 0 auto; min-width:0; max-width:20%; color:#bfc8d2; }
 .ec-flashlight .ec-panel-stage {
   position:relative; margin:0 var(--lamp-gutter); background:#000;
   box-shadow:0 0 0 1px #30383e; border-radius:8px;
@@ -40,54 +36,35 @@
 .ec-flashlight :is(#sample, #answer, #submit, #refresh):focus-visible {
   outline:2px solid var(--lamp-gold); outline-offset:2px;
 }
-.ec-flashlight #letters-form {
-  display:grid; grid-template-columns:minmax(0,auto) minmax(205px,290px); grid-template-rows:auto auto;
-  column-gap:clamp(10px,2vw,28px); align-items:center; justify-content:end; align-content:center;
-  padding:clamp(10px,1.9vh,20px) 0 clamp(10px,1.9vh,20px) var(--lamp-gutter); text-align:left;
-}
-.ec-flashlight #letters-form #instruction {
-  min-height:0; margin:0; color:#e2e7ed; font-size:14px; line-height:20px;
-}
-.ec-flashlight #feedback {
-  grid-area:2/1; display:block; min-height:0; margin:0;
-  font-size:12px; line-height:18px; color:var(--lamp-gold); text-align:left;
-}
-.ec-flashlight .answer-row { grid-area:1/2/3/3; gap:10px; }
+.ec-flashlight #instruction { color:#e2e7ed; }
+.ec-flashlight #feedback { display:block; color:var(--lamp-gold); }
 .ec-flashlight .answer-row input {
-  color:#fff; border-color:#66707c; background:#1c222a; text-align:center;
-  caret-color:var(--lamp-gold); padding:0 6px; letter-spacing:.19em;
+  color:#fff; border-color:#66707c; background:#1c222a; text-align:center; caret-color:var(--lamp-gold);
 }
-.ec-flashlight .answer-row button { color:#34230b; background:var(--lamp-gold); font-size:15px; }
+.ec-flashlight .answer-row button { color:#34230b; background:var(--lamp-gold); }
 .ec-flashlight .answer-row button:disabled { color:#aab2bd; background:#303840; cursor:default; }
-.ec-flashlight .ec-panel-footer {
-  align-items:center; padding:0 max(var(--lamp-gutter),calc((100vw - 635px)/2)) 0 10px;
-}
 .ec-flashlight #refresh {
-  color:#dfe5ed; font-size:14px; padding:0 12px; border:1px solid #49535e;
+  color:#dfe5ed; font-size:13px; padding:0 9px; border:1px solid #49535e;
   border-radius:6px; text-decoration:none; white-space:nowrap;
 }
 .ec-flashlight #refresh:hover { background:#272f39; }
 .ec-flashlight #refresh:disabled { opacity:.55; cursor:default; }
-.ec-flashlight .beam-hint::after { content:"　·　两道短线标示大写字高"; color:#a7b0bc; }
-@media (max-width:600px) {
-  .ec-flashlight .beam-hint::after { display:block; content:"短线标示大写字高"; }
-  .ec-flashlight .ec-panel-head #account { max-width:20%; }
-  .ec-flashlight .ec-panel-head { gap:10px; padding-right:52px; }
-  .ec-flashlight .ec-panel-head h1 { gap:4px; font-size:15px; }
-  .ec-flashlight .ec-panel-head h1::before { width:21px; height:21px; }
-  .ec-flashlight .beam-hint { font-size:12px; line-height:16px; }
-  .ec-flashlight #letters-form {
-    grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto;
-    padding:9px 0 10px var(--lamp-gutter);
+@media (min-height:351px) {
+  .ec-flashlight .ec-card {
+    grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:"head head" "stage stage" "actions footer";
   }
-  .ec-flashlight #letters-form #instruction { font-size:13px; line-height:18px; }
-  .ec-flashlight .answer-row { grid-area:3/1; margin-top:6px; gap:7px; }
-  .ec-flashlight .answer-row input { font-size:19px; letter-spacing:.11em; }
-  .ec-flashlight .answer-row button { flex-basis:60px; }
+  .ec-flashlight #letters-form { display:grid; grid-template-columns:minmax(0,1fr); padding:9px 0 10px var(--lamp-gutter); text-align:left; }
+  .ec-flashlight #letters-form #instruction { margin:0; font-size:13px; line-height:18px; }
+  .ec-flashlight #feedback { grid-row:2; min-height:18px; margin:0; line-height:18px; }
+  .ec-flashlight .answer-row { grid-row:3; margin-top:6px; gap:7px; }
+  .ec-flashlight .answer-row input { font-size:19px; padding:0 6px; letter-spacing:.11em; }
+  .ec-flashlight .answer-row button { flex-basis:60px; font-size:15px; }
   .ec-flashlight .ec-panel-footer { align-items:end; padding:0 var(--lamp-gutter) 10px 7px; }
-  .ec-flashlight #refresh { padding:0 9px; font-size:13px; }
 }
-@media (max-height:370px) and (min-width:601px) {
-  .ec-flashlight #letters-form { grid-template-columns:minmax(0,auto) 235px; padding-block:8px; }
-  .ec-flashlight #letters-form #instruction { font-size:13px; }
+@media (max-height:350px) {
+  .ec-flashlight .ec-panel-head { min-height:48px; padding:2px 44px 2px 6px; gap:5px; }
+  .ec-flashlight .ec-panel-head h1 { font-size:14px; gap:2px; }
+  .ec-flashlight .ec-panel-head h1::before { width:18px; height:18px; }
+  .ec-flashlight .beam-hint { font-size:11px; line-height:14px; }
 }

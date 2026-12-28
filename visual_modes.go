@@ -100,7 +100,7 @@ func (e *engine) textRenderModes(ctx context.Context, site string) []textRenderM
 	}
 	add("adaptive", "冷蓝流形 · 动画", "historical")
 	add("slide", "滑动显字 · 交互实验", "candidate")
-	add("flashlight", "手电寻字 · 全屏交互", "candidate")
+	add("flashlight", "手电寻字 · 框内交互", "candidate")
 	return modes
 }
 

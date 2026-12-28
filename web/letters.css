@@ -1,6 +1,6 @@
 .ec-card { font-family:system-ui,sans-serif; }
-.ec-panel-stage { display:grid; align-items:center; justify-items:center; }
-#sample { width:100%; height:100%; max-height:124px; object-fit:contain; }
+.ec-panel-stage { display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr); align-items:center; justify-items:center; }
+#sample { min-width:0; min-height:0; width:100%; height:100%; max-height:124px; object-fit:contain; }
 #sample:not([data-ready]) { visibility:hidden; }
 .ec-panel-actions #instruction { display:block; margin:0 0 8px; }
 .answer-row { display:flex; align-items:stretch; gap:8px; }
@@ -8,17 +8,25 @@
 .answer-row button { flex:0 0 70px; min-height:44px; padding:0 10px; border:0; border-radius:6px; background:#245bad; color:#fff; font-weight:600; }
 .answer-row button:disabled { background:#d5dfef; color:#495b71; }
 #feedback { margin-top:3px; }
-@media (max-height:340px) and (min-width:440px) {
-  .ec-card { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
-  .ec-panel-stage { margin:0 6px 0 12px; }
-}
-@media (max-height:315px) and (max-width:439px) {
-  .ec-panel-head { display:grid; grid-template-columns:auto auto; justify-content:center; align-items:center; gap:4px 8px; padding-top:6px; }
-  .ec-panel-head .ec-brand { width:32px; height:30px; }
-  .ec-panel-head h1 { font-size:18px; margin:0; }
-  .ec-panel-head #account { grid-column:1/-1; margin:0; }
-  .ec-panel-actions { padding-top:2px; }
-  .ec-panel-actions #instruction { margin-bottom:3px; }
+@media (max-height:350px) {
+  .ec-panel-head { padding-inline:44px; }
+  .ec-panel-actions #instruction { margin:0 0 3px; }
+  .answer-row { gap:4px; }
+  .answer-row input { padding:0 4px; font-size:16px; letter-spacing:.06em; }
+  .answer-row button { flex-basis:48px; padding:0 4px; font-size:14px; }
+  #feedback { margin:2px 0; min-height:15px; }
+  /* Both interactive modes have a single footer action. Keep the track and search surface usable. */
+  .ec-card:has(#motion[hidden]) {
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:auto minmax(0,1fr) auto auto auto;
+    grid-template-areas:"head head" "stage stage" "instruction instruction" "feedback feedback" "answer footer";
+    padding-bottom:5px;
+  }
+  .ec-card:has(#motion[hidden]) #letters-form { display:contents; }
+  .ec-card:has(#motion[hidden]) #instruction { grid-area:instruction; margin:3px 6px 0; }
+  .ec-card:has(#motion[hidden]) #feedback { grid-area:feedback; margin:0 6px 2px; }
+  .ec-card:has(#motion[hidden]) .answer-row { grid-area:answer; margin-left:6px; min-width:0; }
+  .ec-card:has(#motion[hidden]) #refresh { padding-inline:5px; }
 }
 
 .ec-panel-stage:has(#slide-range) { grid-template-rows:minmax(0,1fr) 44px; gap:4px; }

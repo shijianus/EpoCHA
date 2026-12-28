@@ -12,7 +12,7 @@
   if (level !== "hell" && !modes.length) modes.push("r027");
   function validMode(mode) {
     if (level !== "hell") return mode === "r027";
-    return ["adaptive-negative", "relief", "adaptive", "negative", "deconstructed", "contour", "fragmented", "gestalt", "texture", "slide"].includes(mode);
+    return ["adaptive-negative", "relief", "adaptive", "negative", "deconstructed", "contour", "fragmented", "gestalt", "texture", "slide", "flashlight"].includes(mode);
   }
   let nextMode = 0;
   const motion = byID("motion"), preference = matchMedia("(prefers-reduced-motion: reduce)");
@@ -24,6 +24,13 @@
   let controller, question, atlas, frame = 0, clock, expiry, proof = "";
   let paused = preference.matches, busy = false, presented = false;
   let slow = preference.matches, elapsed = 0, lastTick, animation;
+  let expanded = false, lamp;
+  function searchLayout(active) {
+    if (expanded === active) return;
+    expanded = active;
+    document.documentElement.classList.toggle("ec-flashlight", active);
+    post("flashlight", {active});
+  }
   const scanning = () => question?.render_mode === "adaptive";
   function post(action, data = {}) { parent.postMessage({channel, action, ...data}, origin); }
   function present() {
@@ -74,6 +81,7 @@
   }
   function clear() {
     controller?.abort();
+    lamp = null;
     clearTimeout(expiry);
     stopPlayback();
     question = atlas = null;
@@ -90,6 +98,7 @@
   }
   function unavailable(message) {
     clear();
+    searchLayout(false);
     feedback.textContent = message;
     present();
   }
@@ -126,20 +135,30 @@
           typeof q.challenge !== "string" || !q.challenge || q.mime !== "image/png" || typeof q.image !== "string" ||
           q.image.length > 87384 || !Number.isSafeInteger(q.expires) || q.expires * 1000 <= Date.now()) throw Error();
       if (!validMode(q.render_mode) || (requested !== undefined && q.render_mode !== requested)) throw Error();
+      const searching = q.render_mode === "flashlight";
       const sliding = q.render_mode === "slide";
       const still = q.render_mode !== "r027" && q.render_mode !== "adaptive";
-      if (q.presentation !== (sliding ? "interactive" : still ? "static" : "animated")) throw Error();
+      if (q.presentation !== (searching || sliding ? "interactive" : still ? "static" : "animated")) throw Error();
+      if (searching && q.renderer_version !== "r040.1") throw Error();
       if (sliding && q.renderer_version !== "r039.1") throw Error();
       const image = new Image();
       image.src = "data:image/png;base64," + q.image;
       await image.decode();
       if (signal.aborted) return;
-      if (image.naturalWidth !== (sliding ? 2 : still ? 1 : 4) * canvas.width || image.naturalHeight !== (still ? 1 : 3) * canvas.height) throw Error();
+      const width = searching ? 672 : (sliding ? 2 : still ? 1 : 4) * canvas.width;
+      const height = searching ? 336 : (still ? 1 : 3) * canvas.height;
+      if (image.naturalWidth !== width || image.naturalHeight !== height) throw Error();
+      const flashlight = searching ? await import("/flashlight.js") : null;
       const slide = sliding ? await import("/slide-reveal.js") : null;
       if (signal.aborted) return;
+      searchLayout(searching);
       question = q;
       let focus = input;
-      if (slide) {
+      if (flashlight) {
+        instruction.textContent = q.instruction;
+        lamp = flashlight.mountFlashlight(ctx, image, motion, signal);
+        focus = canvas;
+      } else if (slide) {
         focus = slide.mountSlide(ctx, image, motion, signal);
         instruction.textContent = q.instruction;
         canvas.setAttribute("aria-label", "左右拖动或用下方滑块逐段显字，停下后重新遮住");
@@ -169,6 +188,7 @@
     if (!question || submit.disabled || busy) return;
     const {signal} = controller;
     busy = submit.disabled = input.disabled = refresh.disabled = true;
+    lamp?.stop();
     if (question.render_mode === "slide") byID("slide-range").disabled = true;
     feedback.textContent = "正在核验…";
     input.setAttribute("aria-invalid", "false");

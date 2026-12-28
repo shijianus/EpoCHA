@@ -76,6 +76,7 @@
       for (const animation of dialog.getAnimations()) animation.cancel();
       frame?.remove();
       frame = null;
+      if (textDialog) dialog.classList.remove("ec-flashlight-dialog");
       if (dialog.open) {
         dialog.close();
         entry.focus({preventScroll:true});
@@ -166,7 +167,11 @@
     function receive(event) {
       if (destroyed || !matches(event)) return;
       const data = event.data;
-      if (data.action === "present" && !dialog.open) {
+      if (data.action === "flashlight" && textDialog && options.level === "hell" &&
+          (!options.renderModes.length || options.renderModes.includes("flashlight"))) {
+        dialog.classList.toggle("ec-flashlight-dialog", data.active === true);
+        fitVisibleViewport();
+      } else if (data.action === "present" && !dialog.open) {
         clearTimeout(timer);
         fitVisibleViewport();
         dialog.showModal();
@@ -200,7 +205,7 @@
 
   const api = window.EpoCHA || (window.EpoCHA = {});
   api.mountHold = (container, options = {}) => mountQuestion(container, options, "/hold-frame");
-  const hellModes = new Set(["adaptive-negative", "relief", "adaptive", "negative", "deconstructed", "contour", "fragmented", "gestalt", "texture", "slide"]);
+  const hellModes = new Set(["adaptive-negative", "relief", "adaptive", "negative", "deconstructed", "contour", "fragmented", "gestalt", "texture", "slide", "flashlight"]);
   api.mountTextRecognition = (container, options = {}) => {
     const {renderMode, renderModes} = options;
     const level = options.level || "easy";

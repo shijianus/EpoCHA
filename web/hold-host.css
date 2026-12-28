@@ -31,3 +31,11 @@
 @media (max-height:380px) and (min-width:540px) {
   .ec-question-dialog.ec-text-dialog { width:min(520px,calc(var(--ec-view-width,100vw) - 32px)); }
 }
+.ec-question-dialog.ec-text-dialog.ec-flashlight-dialog {
+  width:var(--ec-view-width,100vw); height:var(--ec-view-height,100dvh);
+  background:#101419; border:0; border-radius:0;
+}
+.ec-flashlight-dialog .ec-dismiss { top:4px; right:6px; color:#e2e6eb; }
+.ec-flashlight-dialog .ec-dismiss:hover { background:#30373f; color:#fff; }
+.ec-flashlight-dialog .ec-dismiss:focus-visible { outline-color:#ffda95; }
+.ec-flashlight-dialog .epocanvas-frame { background:#101419; }

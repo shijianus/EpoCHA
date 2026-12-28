@@ -100,6 +100,7 @@ func (e *engine) textRenderModes(ctx context.Context, site string) []textRenderM
 	}
 	add("adaptive", "冷蓝流形 · 动画", "historical")
 	add("slide", "滑动显字 · 交互实验", "candidate")
+	add("flashlight", "手电寻字 · 全屏交互", "candidate")
 	return modes
 }
 
@@ -110,7 +111,7 @@ func generateVisualQuestionContext(ctx context.Context, kind, level, mode string
 	if !validRenderSelection(kind, level, mode) {
 		return generated{}, errRejected
 	}
-	if mode == "slide" || mode == "texture" || mode == "contour" || mode == "relief" || slices.Contains(adaptiveModes, mode) {
+	if mode == "flashlight" || mode == "slide" || mode == "texture" || mode == "contour" || mode == "relief" || slices.Contains(adaptiveModes, mode) {
 		if canonicalQuestionType(kind) != textRecognitionType.ID {
 			return generated{}, errRejected
 		}
@@ -128,6 +129,8 @@ func generateVisualQuestionContext(ctx context.Context, kind, level, mode string
 		var report renderReport
 		seed64 := binary.LittleEndian.Uint64(seed[:])
 		switch mode {
+		case "flashlight":
+			atlas, report, err = flashlightAtlas(ctx, answer, level, seed64)
 		case "slide":
 			atlas, report, err = slideAtlas(ctx, answer, level, seed64)
 		case "texture":
@@ -143,6 +146,9 @@ func generateVisualQuestionContext(ctx context.Context, kind, level, mode string
 			return generated{renderReport: report}, err
 		}
 		g, err := encodeFogLetters(atlas, answer)
+		if mode == "flashlight" {
+			g.instruction = "从左到右输入六位，区分大小写。"
+		}
 		if mode == "slide" {
 			g.instruction = "左右滑动，输入六位，区分大小写。"
 		}

@@ -88,6 +88,8 @@ func newHandler() http.Handler {
 		{"/letters-veil-frame", "web/letters-frame.html", "text/html; charset=utf-8"},
 		{"/cold-scan.js", "web/cold-scan.js", "text/javascript; charset=utf-8"},
 		{"/slide-reveal.js", "web/slide-reveal.js", "text/javascript; charset=utf-8"},
+		{"/flashlight.js", "web/flashlight.js", "text/javascript; charset=utf-8"},
+		{"/flashlight.css", "web/flashlight.css", "text/css; charset=utf-8"},
 		{"/letters-frame.js", "web/letters-frame.js", "text/javascript; charset=utf-8"},
 		{"/letters.css", "web/letters.css", "text/css; charset=utf-8"},
 		{"/question-proof.js", "web/question-proof.js", "text/javascript; charset=utf-8"},

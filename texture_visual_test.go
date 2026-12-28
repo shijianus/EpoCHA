@@ -55,7 +55,7 @@ func TestR037TextureLive(t *testing.T) {
 		t.Fatal(err)
 	}
 	decodeTexture(t, g)
-	if g.renderReport.Attempts < 1 || g.renderReport.Attempts > 4 || visualVersion("texture") != "r037.2" || visualPresentation("texture") != "static" {
+	if g.renderReport.Attempts < 1 || g.renderReport.Attempts > 4 || visualVersion("texture") != "r037.3" || visualPresentation("texture") != "static" {
 		t.Fatal("texture not using the bounded static renderer")
 	}
 	for _, level := range []string{"classic", "easy", "standard", "enhanced"} {
@@ -103,6 +103,80 @@ func TestR037TextureSharedCarrier(t *testing.T) {
 	}
 }
 
+func TestR037TextureSpacing(t *testing.T) {
+	layouts := make(map[int]bool)
+	for seed := range uint64(64) {
+		_, f, err := renderTexture("Za7Df0", seed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		last, layout := 0, 0
+		for i, glyph := range f.Glyphs {
+			left, right := frameWidth, -1
+			for p, a := range glyph {
+				if a != 0 {
+					left, right = min(left, p%frameWidth), max(right, p%frameWidth)
+				}
+			}
+			if right < left {
+				t.Fatal("empty glyph")
+			}
+			if i > 0 && left-last-1 < 2 {
+				layout |= 1 << (i - 1)
+			}
+			last = right
+		}
+		if layout&(layout>>1) != 0 {
+			t.Fatal("three consecutive glyphs touch")
+		}
+		layouts[layout] = true
+	}
+	t.Logf("64 frames, %d distinct close-pair layouts", len(layouts))
+	if len(layouts) < 5 {
+		t.Fatal("predictable glyph spacing")
+	}
+}
+
+// Pixel centers at 220×80 map to (12*i+1)/10 in the native raster. Measure
+// the interpolated red-channel change, not just how many source pixels survive.
+func textureSmallSupport(f candidateFrame) int {
+	var support [letterCount]int
+	for y := range 80 {
+		for x := range 220 {
+			u, v := 12*x+1, 12*y+1
+			p := (v+5)/10*frameWidth + (u+5)/10
+			owner := -1
+			for i, glyph := range f.Glyphs {
+				if glyph[p] != 0 {
+					if owner != -1 {
+						owner = -1
+						break
+					}
+					owner = i
+				}
+			}
+			if owner < 0 {
+				continue
+			}
+			delta := 0
+			for dy, wy := range [2]int{10 - v%10, v % 10} {
+				for dx, wx := range [2]int{10 - u%10, u % 10} {
+					x0, y0 := u/10+dx, v/10+dy
+					delta += wx * wy * (int(f.Image.RGBAAt(x0, y0).R) - int(f.Background.RGBAAt(x0, y0).R))
+				}
+			}
+			if delta >= 4000 || delta <= -4000 {
+				support[owner]++
+			}
+		}
+	}
+	least := support[0]
+	for _, n := range support {
+		least = min(least, n)
+	}
+	return least
+}
+
 func TestR037TexturePhaseAndGeometry(t *testing.T) {
 	for i, answer := range []string{"O0oI1l", "Ww9WMW", "Ii1ljI", "g9Qypj", "Za7Df0"} {
 		var previous []byte
@@ -115,6 +189,9 @@ func TestR037TexturePhaseAndGeometry(t *testing.T) {
 			_, f, err := renderTexture(answer, seed+uint64(report.Attempts-1)*0x9e3779b97f4a7c15)
 			if err != nil || validateTexture(f) != "" {
 				t.Fatal("invalid accepted texture frame", err)
+			}
+			if n := textureSmallSupport(f); n < 55 {
+				t.Fatalf("group %d seed %d: only %d independent pixels after resampling", i, seed, n)
 			}
 			inside := textureCoverage(f)
 			boundary, missing := 0, 0

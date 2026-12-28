@@ -30,11 +30,18 @@ func textureRGBPeak(t *testing.T, im *image.Paletted, grayPeak float64) float64 
 // approximation of the live Texture renderer. The container sees PNGs only.
 func TestR037Export(t *testing.T) {
 	root := os.Getenv("EPOCHA_R037_EXPORT")
-	r032NewRoot(t, root)
+	featuresOnly := os.Getenv("EPOCHA_R037_FEATURES_ONLY") == "1"
+	if featuresOnly && root != "" {
+		t.Fatal("feature measurements must not export images")
+	}
+	if !featuresOnly {
+		r032NewRoot(t, root)
+	}
 	inputs := r032InputSet(t, 300)
 	var rows, truth []map[string]string
 	var attempts, failed, oldRejected, spectra int
 	var worst, peak, rgbPeak, peakPair, maskCorr, edgeCorr float64
+	lo, hi, repeat, support := 1., 0., 0., candidatePixels
 	signal := make([]float64, candidatePixels)
 	for _, in := range inputs {
 		atlas, report, err := textureAtlas(t.Context(), in.Answer, "hell", in.Seed)
@@ -67,6 +74,12 @@ func TestR037Export(t *testing.T) {
 		pair, mask, edge := textureSeparation(t, signal, inside)
 		peakPair, maskCorr, edgeCorr = max(peakPair, pair), max(maskCorr, mask), max(edgeCorr, edge)
 		spectra++
+		a, b, c := textureRepetition(im)
+		lo, hi, repeat = min(lo, a), max(hi, b), max(repeat, c)
+		support = min(support, textureSmallSupport(f))
+		if featuresOnly {
+			continue
+		}
 		binary := image.NewGray(im.Bounds())
 		for p := range binary.Pix {
 			if color.GrayModel.Convert(im.At(p%frameWidth, p/frameWidth)).(color.Gray).Y >= 150 {
@@ -101,17 +114,24 @@ func TestR037Export(t *testing.T) {
 		save("legacy", "r028-r029", nil, old.Image)
 		save("clear", control.Renderer, clearPNG, nil)
 	}
-	r032WriteJSON(t, filepath.Join(root, "private/ground-truth.json"), truth)
-	r032WriteJSON(t, filepath.Join(root, "public/manifest.json"), rows)
-	r032WriteJSON(t, filepath.Join(root, "public/generation.json"), map[string]any{
-		"scheduled": len(inputs), "failed": failed, "attempts": attempts, "legacy_guard_rejections": oldRejected,
-		"max_blurred_delta": worst, "max_blurred_pixel_deviation": peak, "max_blurred_rgb_deviation": rgbPeak,
-		"spectrum_samples": spectra, "max_peak_pair": peakPair, "max_mask_correlation": maskCorr, "max_edge_correlation": edgeCorr,
-	})
-	if failed != 0 || len(rows) != 1200 || spectra != 300 {
-		t.Fatalf("texture batch: %d failures, %d records, %d spectra", failed, len(rows), spectra)
+	t.Logf("%s: %d spectra, %d attempts, %d failed; 2 px %.5f..%.5f, 4 px %.5f, small support %d", textureVersion, spectra, attempts, failed, lo, hi, repeat, support)
+	t.Logf("maxima: delta %.5f, gray %.5f, RGB %.5f, pair %.5f, mask %.5f, edge %.5f", worst, peak, rgbPeak, peakPair, maskCorr, edgeCorr)
+	if failed != 0 || spectra != 300 || !(worst < 1.5 && peak < 1 && rgbPeak < .5 && peakPair < .2 && maskCorr < .4 && edgeCorr < .4) {
+		t.Fatal("missing samples or excessive luminance or directional separation")
 	}
-	if !(worst < 1.5 && peak < 1 && rgbPeak < .5 && peakPair < .2 && maskCorr < .4 && edgeCorr < .4) {
-		t.Fatalf("texture maxima: delta %.5f, gray %.5f, RGB %.5f, pair %.5f, mask %.5f, edge %.5f", worst, peak, rgbPeak, peakPair, maskCorr, edgeCorr)
+	if !(lo >= .35 && hi <= .78 && repeat < .65 && support >= 55) {
+		t.Fatal("texture continuity, repetition or small glyph support out of range")
+	}
+	if !featuresOnly {
+		if len(rows) != 1200 {
+			t.Fatalf("texture batch: %d records", len(rows))
+		}
+		r032WriteJSON(t, filepath.Join(root, "private/ground-truth.json"), truth)
+		r032WriteJSON(t, filepath.Join(root, "public/manifest.json"), rows)
+		r032WriteJSON(t, filepath.Join(root, "public/generation.json"), map[string]any{
+			"scheduled": len(inputs), "failed": failed, "attempts": attempts, "legacy_guard_rejections": oldRejected,
+			"max_blurred_delta": worst, "max_blurred_pixel_deviation": peak, "max_blurred_rgb_deviation": rgbPeak,
+			"spectrum_samples": spectra, "max_peak_pair": peakPair, "max_mask_correlation": maskCorr, "max_edge_correlation": edgeCorr,
+		})
 	}
 }

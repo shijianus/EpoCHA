@@ -30,15 +30,28 @@ func texturePatchBalance(t *testing.T, im *image.Paletted) {
 			}
 		}
 	}
+	// Cropping by one pixel moves the patch grid off the cell boundaries.
+	const stride = frameWidth + 1
+	var sums [(frameHeight + 1) * stride]int
+	for y := range frameHeight {
+		row := 0
+		for x := range frameWidth {
+			row += int(im.Pix[y*im.Stride+x])
+			p := (y+1)*stride + x + 1
+			sums[p] = sums[p-stride] + row
+		}
+	}
 	for _, size := range []int{14, 16} {
-		for y := 0; y+size <= frameHeight; y += size {
-			for x := 0; x+size <= frameWidth; x += size {
-				ink := 0
-				for dy := range size {
-					p := (y+dy)*im.Stride + x
-					ink += bytes.Count(im.Pix[p:p+size], []byte{1})
+		for y := 0; y+size <= frameHeight; y++ {
+			for x := 0; x+size <= frameWidth; x++ {
+				p := y*stride + x
+				q := p + size*stride
+				ink := sums[q+size] - sums[q] - sums[p+size] + sums[p]
+				limit := 0
+				if x%2 == 1 && y%2 == 1 {
+					limit = 2
 				}
-				if 2*ink != size*size {
+				if d := ink - size*size/2; d < -limit || d > limit {
 					t.Fatalf("%d px patch at (%d,%d) has %d ink pixels", size, x, y, ink)
 				}
 			}

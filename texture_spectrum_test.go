@@ -1,6 +1,7 @@
 package main
 
 import (
+	"image"
 	"math"
 	"math/cmplx"
 	"testing"
@@ -141,6 +142,47 @@ func textureSeparation(t *testing.T, signal []float64, inside []bool) (float64, 
 		edge = max(edge, textureEnergyCorrelation(t, band, rim))
 	}
 	return 2 * peak / (candidatePixels * power), worst, edge
+}
+
+// Compare the final pixels, not the displacement parameters. A perfect
+// four-pixel repeat scores 1 at both lags; independent dots score near 0.
+func textureRepetition(im *image.Paletted) (float64, float64, float64) {
+	correlation := func(dx, dy int) float64 {
+		sum := 0
+		for y := 0; y < frameHeight-dy; y++ {
+			for x := 0; x < frameWidth-dx; x++ {
+				p := y*im.Stride + x
+				if im.Pix[p] == im.Pix[p+dy*im.Stride+dx] {
+					sum++
+				} else {
+					sum--
+				}
+			}
+		}
+		return float64(sum) / float64((frameWidth-dx)*(frameHeight-dy))
+	}
+	x, y := -correlation(2, 0), -correlation(0, 2)
+	return min(x, y), max(x, y), max(math.Abs(correlation(4, 0)), math.Abs(correlation(0, 4)))
+}
+
+func TestR037TextureRepetition(t *testing.T) {
+	lo, hi, repeat := 1., 0., 0.
+	for seed := range uint64(32) {
+		atlas, _, err := textureAtlas(t.Context(), "Za7Df0", "hell", seed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		g, err := encodeFogLetters(atlas, "Za7Df0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		a, b, c := textureRepetition(decodeTexture(t, g))
+		lo, hi, repeat = min(lo, a), max(hi, b), max(repeat, c)
+	}
+	t.Logf("32 frames, 2 px anticorrelation %.4f..%.4f, 4 px repeat %.4f", lo, hi, repeat)
+	if !(lo >= .35 && hi <= .78 && repeat < .65) {
+		t.Fatal("texture lost local continuity or repeats along a fixed axis")
+	}
 }
 
 func TestR037TextureSpectrum(t *testing.T) {

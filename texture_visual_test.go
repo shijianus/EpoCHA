@@ -55,7 +55,7 @@ func TestR037TextureLive(t *testing.T) {
 		t.Fatal(err)
 	}
 	decodeTexture(t, g)
-	if g.renderReport.Attempts < 1 || g.renderReport.Attempts > 4 || visualVersion("texture") != "r037.1" || visualPresentation("texture") != "static" {
+	if g.renderReport.Attempts < 1 || g.renderReport.Attempts > 4 || visualVersion("texture") != "r037.2" || visualPresentation("texture") != "static" {
 		t.Fatal("texture not using the bounded static renderer")
 	}
 	for _, level := range []string{"classic", "easy", "standard", "enhanced"} {
@@ -67,6 +67,39 @@ func TestR037TextureLive(t *testing.T) {
 	cancel()
 	if g, err := generateVisualQuestionContext(ctx, "text-recognition", "hell", "texture"); !errors.Is(err, context.Canceled) || g.image != "" {
 		t.Fatal("canceled request issued a texture")
+	}
+}
+
+func TestR037TextureSharedCarrier(t *testing.T) {
+	var previous []byte
+	for seed := range uint64(4) {
+		_, a, err := renderTexture("Za7Df0", seed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if bytes.Equal(previous, a.Background.Pix) {
+			t.Fatal("carrier repeated across seeds")
+		}
+		previous = a.Background.Pix
+		_, b, err := renderTexture("Ii1ljI", seed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(a.Background.Pix, b.Background.Pix) || bytes.Equal(a.Image.Pix, b.Image.Pix) {
+			t.Fatal("changing the glyphs must change only the phase selection, not the carrier")
+		}
+		for y := 0; y < frameHeight; y += 2 {
+			for x := 0; x < frameWidth; x += 2 {
+				shift := a.Image.RGBAAt(x, y) != a.Background.RGBAAt(x, y)
+				for dy := range 2 {
+					for dx := range 2 {
+						if (a.Image.RGBAAt(x+dx, y+dy) != a.Background.RGBAAt(x+dx, y+dy)) != shift {
+							t.Fatal("partial phase change at a seam")
+						}
+					}
+				}
+			}
+		}
 	}
 }
 
@@ -91,8 +124,7 @@ func TestR037TexturePhaseAndGeometry(t *testing.T) {
 				if atlas.Palette[index] != f.Image.RGBAAt(x, y) {
 					t.Fatal("pixel guard differs from PNG raster")
 				}
-				// At a contour a balanced pair can straddle the stroke. Away
-				// from it every pixel must have exactly the intended phase.
+				// Only a mixed cell can change phase across the original outline.
 				edge := false
 				if x > 0 && y > 0 && x+1 < frameWidth && y+1 < frameHeight {
 					for dy := -1; dy <= 1; dy++ {

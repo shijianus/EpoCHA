@@ -19,8 +19,11 @@ for (const id of ['r032', 'r037']) {
 }
 require('node:fs').writeFileSync(process.argv[2], JSON.stringify({Replace}), {flag:'wx'});
 JS
-EPOCHA_R037_EXPORT="$root/data" go test -mod=readonly -count=1 -overlay "$root/export.json" -run '^TestR037Export$' .
+EPOCHA_R037_EXPORT="$root/data" go test -mod=readonly -count=1 -overlay "$root/export.json" -run '^TestR037' -v .
 bash experiments/visual-language/ocr/run.sh "$root/data" "$root/ocr" > "$root/ocr.log"
+go build -mod=readonly -trimpath -o "$root/fixed-template" ./experiments/visual-language/recognize
+"$root/fixed-template" -root "$root/data/public" -manifest "$root/data/public/manifest.json" \
+  -out "$root/data/private/template-predictions.json"
 node - "$root" <<'JS'
 const fs = require('node:fs'), assert = require('node:assert/strict');
 const {createHash} = require('node:crypto');
@@ -29,11 +32,13 @@ const generation = JSON.parse(read('data/public/generation.json'));
 const manifest = JSON.parse(read('data/public/manifest.json'));
 const privateRows = JSON.parse(read('data/private/ground-truth.json'));
 const truth = new Map(privateRows.map(row => [row.id, row.answer]));
-const versions = {texture:'r037.1', binary:'r037.1', legacy:'r028-r029', clear:'approved-font-sharp-style0'};
+const versions = {texture:'r037.2', binary:'r037.2', legacy:'r028-r029', clear:'approved-font-sharp-style0'};
 const pairs = new Map(), samples = new Map();
 assert.equal(generation.scheduled, 300);
 assert.equal(generation.failed, 0);
-assert.ok(generation.max_blurred_delta >= 0 && generation.max_blurred_delta < 1.5);
+for (const [value, limit] of [[generation.max_blurred_delta, 1.5], [generation.max_blurred_pixel_deviation, 1]]) {
+  assert.ok(Number.isFinite(value) && value >= 0 && value < limit);
+}
 assert.equal(manifest.length, 1200);
 assert.equal(privateRows.length, 1200);
 assert.equal(truth.size, 1200);
@@ -84,11 +89,40 @@ for (const psm of ['psm7', 'psm13']) {
     if (mode === 'texture' || mode === 'binary') ok &&= result.without_separators === 0;
   }
 }
-const summary = {renderer:'texture/r037.1', generation, calls:calls.size, engine, configuration, configurations,
-  tesseract_gate:ok ? 'PASS' : 'FAIL', human:'NOT_RUN', other_models:'NOT_RUN'};
+const fixed = JSON.parse(read('data/private/template-predictions.json'));
+assert.equal(fixed.engine, 'fixed-template-v2');
+assert.equal(fixed.predictions.length, manifest.length);
+const predictions = new Map(fixed.predictions.map(p => [p.image, p]));
+assert.equal(predictions.size, manifest.length);
+const groups = {};
+for (const [file, {mode, answer}] of samples) {
+  const p = predictions.get('samples/' + file);
+  assert.ok(p && Number.isFinite(p.cpu_ms) && p.cpu_ms >= 0);
+  const g = groups[mode] ??= {n:0, tool_failures:0, malformed:0, exact:0, characters:0, cpu_ms:[]};
+  g.n++;
+  g.cpu_ms.push(p.cpu_ms);
+  if (p.error) { g.tool_failures++; continue; }
+  if (typeof p.text !== 'string' || !/^[A-Za-z0-9]{6}$/.test(p.text)) { g.malformed++; continue; }
+  g.exact += Number(p.text === answer);
+  for (let i = 0; i < 6; i++) g.characters += Number(p.text[i] === answer[i]);
+}
+let templateOK = true;
+for (const mode of Object.keys(versions)) {
+  const g = groups[mode];
+  assert.equal(g.n, 300);
+  g.position_character_rate = g.characters / (6 * g.n);
+  g.cpu_p95_ms = g.cpu_ms.sort((a,b) => a-b)[Math.ceil(.95 * g.n) - 1];
+  delete g.cpu_ms;
+  templateOK &&= g.tool_failures === 0 && g.malformed === 0;
+  if (mode === 'clear') templateOK &&= g.exact >= 120;
+  if (mode === 'texture' || mode === 'binary') templateOK &&= g.exact === 0 && g.position_character_rate < .05;
+}
+const summary = {renderer:'texture/r037.2', generation, calls:calls.size, engine, configuration, configurations,
+  tesseract_gate:ok ? 'PASS' : 'FAIL', template_gate:templateOK ? 'PASS' : 'FAIL',
+  template:{engine:fixed.engine, configuration:fixed.configuration, groups}, human:'NOT_RUN', other_models:'NOT_RUN'};
 const json = JSON.stringify(summary, null, 2);
 fs.writeFileSync(root + '/r037-summary.json', json + '\n', {flag:'wx', mode:0o600});
 console.log(json);
-if (!ok) process.exitCode = 1;
+if (!ok || !templateOK) process.exitCode = 1;
 JS
-sha256sum "$root/data/public/manifest.json" "$root/ocr/calls.tsv" "$root/r037-summary.json"
+sha256sum "$root/fixed-template" "$root/data/public/manifest.json" "$root/ocr/calls.tsv" "$root/r037-summary.json"

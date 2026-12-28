@@ -96,8 +96,19 @@ func textureEnergyCorrelation(t *testing.T, s *textureSpectrum, inside []bool) f
 	return correlation
 }
 
-func textureSeparation(t *testing.T, signal []float64, inside []bool) (float64, float64) {
+func textureSeparation(t *testing.T, signal []float64, inside []bool) (float64, float64, float64) {
 	t.Helper()
+	// A narrow outline can survive even when both interiors have the same energy.
+	rim := make([]bool, candidatePixels)
+	for p, ink := range inside {
+		if ink {
+			for dy := -1; dy <= 1; dy++ {
+				for dx := -1; dx <= 1; dx++ {
+					rim[p] = rim[p] || !inside[p+dy*frameWidth+dx]
+				}
+			}
+		}
+	}
 	spectrum, band := new(textureSpectrum), new(textureSpectrum)
 	var mean, power float64
 	for _, v := range signal {
@@ -108,7 +119,7 @@ func textureSeparation(t *testing.T, signal []float64, inside []bool) (float64, 
 		power += (v - mean) * (v - mean)
 	}
 	spectrum.transform()
-	var peak, worst float64
+	var peak, worst, edge float64
 	for y := range spectrum {
 		for _, z := range spectrum[y] {
 			peak = max(peak, real(z)*real(z)+imag(z)*imag(z))
@@ -127,29 +138,35 @@ func textureSeparation(t *testing.T, signal []float64, inside []bool) (float64, 
 		}
 		band.transform()
 		worst = max(worst, textureEnergyCorrelation(t, band, inside))
+		edge = max(edge, textureEnergyCorrelation(t, band, rim))
 	}
-	return 2 * peak / (candidatePixels * power), worst
+	return 2 * peak / (candidatePixels * power), worst, edge
 }
 
 func TestR037TextureSpectrum(t *testing.T) {
-	var peak, separation float64
+	var peak, separation, outline float64
 	for i, answer := range []string{"O0oI1l", "Za7Df0", "Ww9WMW", "g9Qypj", "Ii1ljI", "A2maF8"} {
-		im, f, err := renderTexture(answer, uint64(3790+i))
+		atlas, f, err := renderTexture(answer, uint64(3790+i))
 		if err != nil || validateTexture(f) != "" {
 			t.Fatalf("invalid test frame %d: %v", i, err)
 		}
+		g, err := encodeFogLetters(atlas, answer)
+		if err != nil {
+			t.Fatal(err)
+		}
+		im := decodeTexture(t, g)
 		inside := textureCoverage(f)
 		signal := make([]float64, candidatePixels)
 		for p, index := range im.Pix {
 			signal[p] = float64(index)
 		}
-		a, b := textureSeparation(t, signal, inside)
-		peak, separation = max(peak, a), max(separation, b)
+		a, b, c := textureSeparation(t, signal, inside)
+		peak, separation, outline = max(peak, a), max(separation, b), max(outline, c)
 		if i == 0 {
 			for p := range signal {
 				signal[p] = float64(p / 2 % 2)
 			}
-			if a, _ := textureSeparation(t, signal, inside); math.Abs(a-1) > .001 {
+			if a, _, _ := textureSeparation(t, signal, inside); math.Abs(a-1) > .001 {
 				t.Fatalf("pure carrier peak %.4f, want 1", a)
 			}
 			for p, fg := range inside {
@@ -157,13 +174,13 @@ func TestR037TextureSpectrum(t *testing.T) {
 					signal[p] = .5
 				}
 			}
-			if _, b := textureSeparation(t, signal, inside); !(b >= .4) {
+			if _, b, _ := textureSeparation(t, signal, inside); !(b >= .4) {
 				t.Fatalf("missed directional control: %.4f", b)
 			}
 		}
 	}
-	t.Logf("L2 proxy: max peak pair %.4f, max absolute mask correlation %.4f", peak, separation)
-	if !(peak < .2 && separation < .4) {
+	t.Logf("L2 proxy: max peak pair %.4f, absolute mask correlation %.4f, inner edge %.4f", peak, separation, outline)
+	if !(peak < .2 && separation < .4 && outline < .4) {
 		t.Fatal("concentrated carrier or directional energy leak")
 	}
 }

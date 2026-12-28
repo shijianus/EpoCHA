@@ -18,7 +18,7 @@ func TestR037Export(t *testing.T) {
 	inputs := r032InputSet(t, 300)
 	var rows, truth []map[string]string
 	var attempts, failed, oldRejected int
-	var worst float64
+	var worst, peak float64
 	for _, in := range inputs {
 		atlas, report, err := textureAtlas(t.Context(), in.Answer, "hell", in.Seed)
 		attempts += report.Attempts
@@ -39,7 +39,9 @@ func TestR037Export(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		worst = math.Max(worst, textureLowFrequency(t, im, textureCoverage(f)))
+		texturePatchBalance(t, im)
+		delta, local := textureLowFrequency(t, im, textureCoverage(f))
+		worst, peak = math.Max(worst, delta), math.Max(peak, local)
 		binary := image.NewGray(im.Bounds())
 		for p := range binary.Pix {
 			if color.GrayModel.Convert(im.At(p%frameWidth, p/frameWidth)).(color.Gray).Y >= 150 {
@@ -77,9 +79,10 @@ func TestR037Export(t *testing.T) {
 	r032WriteJSON(t, filepath.Join(root, "private/ground-truth.json"), truth)
 	r032WriteJSON(t, filepath.Join(root, "public/manifest.json"), rows)
 	r032WriteJSON(t, filepath.Join(root, "public/generation.json"), map[string]any{
-		"scheduled": len(inputs), "failed": failed, "attempts": attempts, "legacy_guard_rejections": oldRejected, "max_blurred_delta": worst,
+		"scheduled": len(inputs), "failed": failed, "attempts": attempts, "legacy_guard_rejections": oldRejected,
+		"max_blurred_delta": worst, "max_blurred_pixel_deviation": peak,
 	})
-	if failed != 0 || len(rows) != 1200 || !(worst < 1.5) {
-		t.Fatalf("texture batch: %d failures, %d records, max blurred delta %.4f", failed, len(rows), worst)
+	if failed != 0 || len(rows) != 1200 || !(worst < 1.5 && peak < 1) {
+		t.Fatalf("texture batch: %d failures, %d records, max blurred delta %.4f, peak %.4f", failed, len(rows), worst, peak)
 	}
 }

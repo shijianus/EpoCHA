@@ -19,9 +19,36 @@ func textureCoverage(f candidateFrame) []bool {
 	return inside
 }
 
+func texturePatchBalance(t *testing.T, im *image.Paletted) {
+	t.Helper()
+	for y := 0; y < frameHeight; y += 2 {
+		for x := 0; x < frameWidth; x += 2 {
+			p := y*im.Stride + x
+			a, b := im.Pix[p], im.Pix[p+1]
+			if a+b != 1 || im.Pix[p+im.Stride] != b || im.Pix[p+im.Stride+1] != a {
+				t.Fatalf("texture cell at (%d,%d) has a row or column bias", x, y)
+			}
+		}
+	}
+	for _, size := range []int{14, 16} {
+		for y := 0; y+size <= frameHeight; y += size {
+			for x := 0; x+size <= frameWidth; x += size {
+				ink := 0
+				for dy := range size {
+					p := (y+dy)*im.Stride + x
+					ink += bytes.Count(im.Pix[p:p+size], []byte{1})
+				}
+				if 2*ink != size*size {
+					t.Fatalf("%d px patch at (%d,%d) has %d ink pixels", size, x, y, ink)
+				}
+			}
+		}
+	}
+}
+
 // Separable Gaussian (sigma 4, radius 4 sigma), reflected edges, then area
 // resampling to 66×24. Keep fractional mask coverage at the same resolution.
-func textureLowFrequency(t *testing.T, im image.Image, inside []bool) float64 {
+func textureLowFrequency(t *testing.T, im image.Image, inside []bool) (delta, peak float64) {
 	t.Helper()
 	var kernel [33]float64
 	var sum float64
@@ -40,9 +67,12 @@ func textureLowFrequency(t *testing.T, im image.Image, inside []bool) float64 {
 		return min(x, 2*n-x-1)
 	}
 	luma, tmp := make([]float64, candidatePixels), make([]float64, candidatePixels)
+	var mean float64
 	for p := range luma {
 		luma[p] = float64(color.GrayModel.Convert(im.At(p%frameWidth, p/frameWidth)).(color.Gray).Y)
+		mean += luma[p]
 	}
+	mean /= candidatePixels
 	for p := range tmp {
 		x, y := p%frameWidth, p/frameWidth
 		for i, w := range kernel {
@@ -55,9 +85,12 @@ func textureLowFrequency(t *testing.T, im image.Image, inside []bool) float64 {
 			var gray, n float64
 			for dy := range 4 {
 				for dx := range 4 {
+					var blurred float64
 					for i, w := range kernel {
-						gray += w * tmp[reflectAt(y+dy+i-16, frameHeight)*frameWidth+x+dx]
+						blurred += w * tmp[reflectAt(y+dy+i-16, frameHeight)*frameWidth+x+dx]
 					}
+					peak = max(peak, math.Abs(blurred-mean))
+					gray += blurred
 					if inside[(y+dy)*frameWidth+x+dx] {
 						n++
 					}
@@ -71,11 +104,11 @@ func textureLowFrequency(t *testing.T, im image.Image, inside []bool) float64 {
 	if covered == 0 || covered == candidatePixels {
 		t.Fatal("empty foreground or background")
 	}
-	return math.Abs(foreground/covered - background/(candidatePixels-covered))
+	return math.Abs(foreground/covered - background/(candidatePixels-covered)), peak
 }
 
 func TestR037TextureLowFrequency(t *testing.T) {
-	var worst float64
+	var worst, peak float64
 	for i := 0; i < len(fogAlphabet); i++ {
 		answer := []byte("Za7Df0")
 		answer[i%letterCount] = fogAlphabet[i]
@@ -94,11 +127,12 @@ func TestR037TextureLowFrequency(t *testing.T) {
 		}
 		im := decodeTexture(t, g)
 		inside := textureCoverage(frame)
-		delta := textureLowFrequency(t, im, inside)
-		if !(delta < 1.5) {
-			t.Fatalf("alphabet offset %d: blurred quarter-scale |Δμ| = %.4f", i, delta)
+		delta, local := textureLowFrequency(t, im, inside)
+		if !(delta < 1.5 && local < 1) {
+			t.Fatalf("alphabet offset %d: blurred quarter-scale |Δμ| = %.4f, native peak %.4f", i, delta, local)
 		}
-		worst = max(worst, delta)
+		texturePatchBalance(t, im)
+		worst, peak = max(worst, delta), max(peak, local)
 		if i == 0 {
 			leak := image.NewGray(im.Bounds())
 			for p, fg := range inside {
@@ -106,10 +140,10 @@ func TestR037TextureLowFrequency(t *testing.T) {
 					leak.Pix[p] = 255
 				}
 			}
-			if textureLowFrequency(t, leak, inside) < 20 {
+			if d, p := textureLowFrequency(t, leak, inside); d < 20 || p < 20 {
 				t.Fatal("failed to detect a solid glyph control")
 			}
 		}
 	}
-	t.Logf("L1: %d samples, max |Δμ| %.4f", len(fogAlphabet), worst)
+	t.Logf("L1: %d samples, max |Δμ| %.4f, max native deviation %.4f", len(fogAlphabet), worst, peak)
 }

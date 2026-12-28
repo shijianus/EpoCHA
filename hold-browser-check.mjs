@@ -56,6 +56,11 @@ async function enterQuestion() {
 }
 async function open(){await fresh();await enterQuestion();await ready();}
 async function layout(label) {
+  await check(label+' centered within one third of the visible area', `(() => {
+    const r=document.querySelector('dialog[open]').getBoundingClientRect(),v=visualViewport;
+    return r.width>0&&r.height>0&&r.width*r.height*3<=v.width*v.height&&
+      Math.abs(r.x+r.width/2-v.offsetLeft-v.width/2)<1&&Math.abs(r.y+r.height/2-v.offsetTop-v.height/2)<1;
+  })()`);
   await check(label+' all content visible and disjoint', `(() => {
     const selectors=['.ec-brand','#heading','#account:not([hidden])','.ec-art','#instruction','#hold-button','#feedback','#access'];
     const boxes=selectors.map(s=>document.querySelector(s)).filter(Boolean).map(e=>e.getBoundingClientRect());

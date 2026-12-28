@@ -53,6 +53,17 @@ try {
   })()`));
   stability.push(await evaluate(`(()=>{const m=document.querySelector('dialog[open]');return {opacity:m?Number(getComputedStyle(m).opacity):null,animations:m?m.getAnimations().map(a=>a.playState):[],ready:document.readyState}})()`));
  };
+ const checkDialog=async()=>{
+  const {x,y,w,h,vw,vh}=await evaluate(`(()=>{
+   const r=document.querySelector('.ec-question-dialog[open]').getBoundingClientRect(),v=visualViewport;
+   return {x:r.x-v.offsetLeft,y:r.y-v.offsetTop,w:r.width,h:r.height,vw:v.width,vh:v.height};
+  })()`);
+  const label=`${w}×${h} at ${x},${y} in ${vw}×${vh}`;
+  assert.ok(w>0&&h>0&&w<=400&&h<=456&&3*w*h<=vw*vh,'dialog area: '+label);
+  assert.ok(x>=11.5&&y>=11.5&&Math.abs(x+w/2-vw/2)<1&&Math.abs(y+h/2-vh/2)<1,'dialog center: '+label);
+  if(vw>=1024&&vh>=650)assert.deepEqual([w,h],[400,456]);
+  return [w,h];
+ };
  const shot=async name=>{await stable(await evaluate('!!document.querySelector(".ec-question-dialog iframe")'));await writeFile(join(out,name),Buffer.from((await call('Page.captureScreenshot',{format:'png'})).data,'base64'))};
  const nav=async path=>{const previous=await evaluate('performance.timeOrigin');await call('Page.navigate',{url:base+path});await until(path,()=>evaluate('document.readyState==="complete"&&performance.timeOrigin!=='+previous))};
  const input=async text=>{await evaluate(lookup('#answer')+'.focus()');await call('Input.insertText',{text});await until('submit ready',()=>exists('#submit:enabled'));await evaluate(lookup('#submit')+'.click()')};
@@ -73,6 +84,7 @@ try {
  await evaluate('document.querySelector(".epocha-entry").click()');
  await until('hold ready',()=>exists('#hold-button:enabled'));
  await stable(true);
+ await checkDialog();
  await evaluate(lookup('#hold-button')+'.focus()');
  await call('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
  await delay(500);
@@ -206,7 +218,8 @@ try {
    await expectChallenge(openText,level,mode.id);
    assert.equal(await evaluate('document.querySelector("#visual-settings").hidden'),level!=='hell');
    assert.deepEqual(await frameModes(),level==='hell'?[mode.id]:[]);
-   if(mode.id==='flashlight')await stable(true);
+   await stable(true);
+   const dialogSize=await checkDialog();
    const before=await pixels();assert.ok(!seen.has(before),'repeated generated canvas');seen.add(before);
    if(mode.id==='flashlight'){
     assert.equal(await exists('#slide-range'),false);
@@ -232,13 +245,14 @@ try {
    const flashlight=mode.id==='flashlight'?await import('./r040-flashlight.mjs'):null;
    let flashlightDisplay;
    if(flashlight){
-    flashlightDisplay=await flashlight.checkFlashlight({call,evaluate,lookup,until,stable,shot});
+    flashlightDisplay=await flashlight.checkFlashlight({call,evaluate,lookup,until,stable,shot,checkDialog});
     await expectChallenge(()=>input('AAAAA0'),'hell','flashlight');
     await flashlight.assertBlack({evaluate,lookup,stable});
     assert.match(await evaluate(lookup('#feedback')+'.textContent'),/已换一题/);
    }
    const previousAsset=privateLedger&&flashlight?(await ledger()).sha256:null;
    await expectChallenge(refreshText,level,mode.id,true);
+   assert.deepEqual(await checkDialog(),dialogSize,'stable frame after replacement: '+mode.id);
    if(mode.id==='slide')assert.equal(await evaluate(lookup('#slide-range')+'.valueAsNumber'),0);
    if(flashlight){
     await flashlight.assertBlack({evaluate,lookup,stable});
@@ -288,7 +302,7 @@ try {
   assert.equal(await evaluate(lookup('#motion')+'.disabled'),true);
   const still=await pixels();await delay(220);assert.equal(await pixels(),still,currentCandidate+' must remain static: '+name);
   assert.ok(await evaluate(`(()=>{const m=document.querySelector('dialog[open]');return m.matches(':modal')&&getComputedStyle(m).backgroundColor==='rgb(255, 255, 255)'})()`));
-  assert.ok(await evaluate(`(()=>{const r=document.querySelector('dialog[open]').getBoundingClientRect(),v=visualViewport;return r.x>=v.offsetLeft-.5&&r.right<=v.offsetLeft+v.width+.5&&r.y>=v.offsetTop-.5&&r.bottom<=v.offsetTop+v.height+.5})()`),'modal in actual visual viewport');
+  await checkDialog();
   await shot('final-'+name+'.png');
   await input('AAAAA0');await until('display error',()=>evaluate('!!'+lookup('#sample[data-ready]')+'&&'+lookup('#feedback')+'.textContent.includes("已换一题")'));
   await shot('error-'+name+'.png');

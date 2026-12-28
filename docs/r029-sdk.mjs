@@ -93,6 +93,13 @@ try{
   assert.equal(frameURL.origin,api);assert.equal(frameURL.searchParams.get('origin'),app);
   assert.equal(frameURL.searchParams.get('level'),level);
   assert.deepEqual(frameURL.searchParams.getAll('render_mode'),expected);
+  const geometry=()=>evaluate(`(() => {
+   const r=document.querySelector('dialog[open]').getBoundingClientRect(),v=visualViewport;
+   return [r.width,r.height,r.x-v.offsetLeft,r.y-v.offsetTop,v.width,v.height];
+  })()`);
+  const initial=await geometry();
+  const [w,h,x,y,vw,vh]=initial;
+  assert.ok(w>0 && h>0 && w*h*3<=vw*vh && Math.abs(x+w/2-vw/2)<1 && Math.abs(y+h/2-vh/2)<1,`centered frame: ${initial}`);
   if(!hold){
    // The parent remains cross-origin. Chromium drives controls in the child document itself.
    const {frameTree}=await call('Page.getFrameTree');
@@ -106,11 +113,8 @@ try{
     assert.equal(await inFrame('document.querySelector("#motion").disabled'),!['adaptive','r027'].includes(mode));
     if(expected.includes('flashlight')){
      const active=mode==='flashlight';
-     await until('dialog geometry '+mode,()=>evaluate(`(() => {
-      const dialog=document.querySelector('dialog[open]'),rect=dialog.getBoundingClientRect();
-      return dialog.classList.contains('ec-flashlight-dialog')===${active} &&
-        (${active} ? rect.width>=innerWidth-1 && rect.height>=innerHeight-1 : rect.width<=380 && rect.height<=432);
-     })()`));
+     await until('dialog theme '+mode,()=>evaluate(`document.querySelector('dialog[open]').classList.contains('ec-flashlight-dialog')===${active}`));
+     assert.deepEqual(await geometry(),initial,'switching modes must not move or resize the dialog');
      await until('canvas restored '+mode,()=>inFrame(`(() => {
       const c=document.querySelector('#sample');
       return document.querySelector('#motion').hidden===${active} &&

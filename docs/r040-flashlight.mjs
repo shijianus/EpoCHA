@@ -10,7 +10,7 @@ export async function assertBlack({evaluate, lookup, stable}) {
   })()`), 'expected a fresh opaque black surface');
 }
 
-export async function checkFlashlight({call, evaluate, lookup, until, stable, shot}) {
+export async function checkFlashlight({call, evaluate, lookup, until, stable, shot, checkDialog}) {
   const sample = lookup('#sample');
   const bounds = () => evaluate(`(() => {
     const f = document.querySelector('iframe').getBoundingClientRect();
@@ -145,26 +145,27 @@ export async function checkFlashlight({call, evaluate, lookup, until, stable, sh
     await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:dpr,mobile:false});
     await stable(true);
     box = await bounds();
-    const dialog = await evaluate(`(() => {
-      const r = document.querySelector('dialog[open]').getBoundingClientRect();
-      return [r.left, r.top, r.width, r.height];
-    })()`);
-    assert.deepEqual(dialog, [0,0,width,height], 'host scrollbar or uncovered viewport');
-    assert.ok(box.w >= width*.90 && box.h >= height*.61, `small search area: ${JSON.stringify(box)}`);
+    const [dialogWidth,dialogHeight] = await checkDialog();
+    assert.ok(box.w >= dialogWidth*.88 && box.h >= dialogHeight*.48, `small search area: ${JSON.stringify(box)}`);
     assert.ok(await evaluate(`(() => {
       const d = document.querySelector('iframe').contentDocument;
       const b = s => d.querySelector(s).getBoundingClientRect();
-      return b('#sample').bottom <= b('#answer').top && ['#sample','#answer','#submit','#refresh'].every(s => {
-        const r = b(s);
-        return r.height >= 42 && r.left >= 0 && r.top >= 0 && r.right <= d.documentElement.clientWidth+1 && r.bottom <= d.documentElement.clientHeight+1;
-      });
-    })()`), 'overlap or clipping');
+      const root = d.documentElement;
+      return getComputedStyle(document.documentElement).overflowY !== 'hidden' &&
+        root.scrollWidth <= root.clientWidth && root.scrollHeight <= root.clientHeight &&
+        b('.ec-panel-head').bottom <= b('#sample').top && b('#sample').bottom <= b('#instruction').top &&
+        b('#instruction').bottom <= b('#answer').top && b('#submit').right <= b('#refresh').left &&
+        ['#sample','#answer','#submit','#refresh'].every(s => {
+          const r = b(s);
+          return r.width >= 42 && r.height >= 42 && r.left >= 0 && r.top >= 0 && r.right <= root.clientWidth+1 && r.bottom <= root.clientHeight+1;
+        });
+    })()`), 'overlap, clipping or host scroll lock');
     assert.ok(await dark(), 'no residual ink after resizing');
     await mouse('mousePressed', .3,.3);
     await mouse('mouseMoved', .67,.50);
     await until('round localized beam after resize', () => at(.67,.50));
     const {fraction,span} = await measure();
-    viewports.push({width,height,dpr,searchWidth:box.w,searchHeight:box.h,litFraction:fraction,beamAspect:span});
+    viewports.push({width,height,dpr,dialogWidth,dialogHeight,searchWidth:box.w,searchHeight:box.h,litFraction:fraction,beamAspect:span});
     if (width === 1440 || width === 667 || width === 3840) await shot(`flashlight-beam-${width}.png`);
     if (width === 1440) {
       await mouse('mouseMoved', .5/6,firstRow);

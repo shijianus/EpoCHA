@@ -61,7 +61,7 @@ body { padding:0; background:var(--ec-paper); color:var(--ec-ink); }
   #feedback { margin-top:2px; }
   .ec-panel-footer { padding:0 4px; }
   .ec-panel-footer .text-action { padding-inline:8px; }
-  #help { width:calc(100% - 8px); max-height:calc(100% - 8px); padding:8px; }
+  #help { width:calc(100% - 8px); max-width:none; max-height:calc(100% - 8px); padding:8px; }
   #help h2 { font-size:16px; margin:0; }
   #help p { margin:4px 0; font-size:12px; line-height:1.2; }
   #help label, #help .actions button { margin:0; font-size:12px; line-height:1.2; }
@@ -70,10 +70,10 @@ body { padding:0; background:var(--ec-paper); color:var(--ec-ink); }
 @media (max-height:225px) {
   .ec-panel-head { min-height:44px; }
   .ec-panel-head h1 { font-size:14px; }
-  .ec-panel-actions #instruction { line-height:14px; }
+  .ec-panel-actions #instruction { line-height:14px; margin-bottom:2px; }
   #card #feedback:empty { min-height:1px; }
   #help { padding:4px; }
-  #help p { font-size:11px; }
-  #help h2 { font-size:14px; }
+  #help p { margin:2px 0; font-size:11px; line-height:1.15; }
+  #help h2 { font-size:14px; line-height:17px; }
 }
 @media (forced-colors:active) { .ec-panel-head,.ec-panel-stage { border-color:CanvasText; } }

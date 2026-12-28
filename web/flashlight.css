@@ -63,7 +63,7 @@
   .ec-flashlight .ec-panel-footer { align-items:end; padding:0 var(--lamp-gutter) 10px 7px; }
 }
 @media (max-height:350px) {
-  .ec-flashlight .ec-panel-head { min-height:48px; padding:2px 44px 2px 6px; gap:5px; }
+  .ec-flashlight .ec-panel-head { min-height:44px; padding:1px 44px 1px 6px; gap:5px; }
   .ec-flashlight .ec-panel-head h1 { font-size:14px; gap:2px; }
   .ec-flashlight .ec-panel-head h1::before { width:18px; height:18px; }
   .ec-flashlight .beam-hint { font-size:11px; line-height:14px; }

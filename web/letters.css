@@ -23,8 +23,9 @@
     padding-bottom:5px;
   }
   .ec-card:has(#motion[hidden]) #letters-form { display:contents; }
-  .ec-card:has(#motion[hidden]) #instruction { grid-area:instruction; margin:3px 6px 0; }
-  .ec-card:has(#motion[hidden]) #feedback { grid-area:feedback; margin:0 6px 2px; }
+  .ec-card:has(#motion[hidden]) #instruction { grid-area:instruction; margin:5px 6px 0; }
+  .ec-card:has(#motion[hidden]) #feedback { grid-area:feedback; margin:0 6px 1px; }
+  #slide-range:focus-visible { outline-offset:0; }
   .ec-card:has(#motion[hidden]) .answer-row { grid-area:answer; margin-left:6px; min-width:0; }
   .ec-card:has(#motion[hidden]) #refresh { padding-inline:5px; }
 }

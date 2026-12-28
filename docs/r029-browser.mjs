@@ -83,8 +83,17 @@ try {
  await nav('/play/hold');await until('hold entry',()=>evaluate('!!document.querySelector(".epocha-entry")'));
  await evaluate('document.querySelector(".epocha-entry").click()');
  await until('hold ready',()=>exists('#hold-button:enabled'));
- await stable(true);
- await checkDialog();
+ for(const [width,height] of [[320,320],[320,480],[375,667],[667,320],[1280,800]]){
+  await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+  await stable(true);
+  await checkDialog();
+  const boxes=await evaluate(`(()=>{
+   const d=document.querySelector('iframe').contentDocument,r=d.documentElement;
+   return {overflow:r.scrollWidth>r.clientWidth||r.scrollHeight>r.clientHeight,
+    art:d.querySelector('.ec-art').offsetHeight,hold:d.querySelector('#hold-button').offsetHeight,help:d.querySelector('#access').offsetHeight};
+  })()`);
+  assert.ok(!boxes.overflow&&boxes.art>20&&boxes.hold>=44&&boxes.help>=44,`hold ${width}x${height}: ${JSON.stringify(boxes)}`);
+ }
  await evaluate(lookup('#hold-button')+'.focus()');
  await call('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
  await delay(500);

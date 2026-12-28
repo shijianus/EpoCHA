@@ -66,6 +66,29 @@ func textureContrast(t *testing.T, im *image.Paletted, f candidateFrame, w, h in
 	return weakest
 }
 
+func TestR037TextureSmallContrastGuard(t *testing.T) {
+	_, f, err := renderTexture("Za7Df0", 3700)
+	if err != nil || validateTexture(f) != "" {
+		t.Fatal("missing reference frame", err)
+	}
+	for p := range candidatePixels {
+		x, y := p%frameWidth, p/frameWidth
+		// Perfect one-pixel alternation retains its full contrast before
+		// resampling, but loses most of it in the smaller view.
+		if f.Glyphs[2][p] != 0 {
+			v := uint8(135 - 84)
+			if (x+y)%2 == 0 {
+				v = 135 + 84
+			}
+			f.Image.SetRGBA(x, y, color.RGBA{v, v, v, 255})
+			f.Background.SetRGBA(x, y, color.RGBA{135, 135, 135, 255})
+		}
+	}
+	if got := validateTexture(f); got != "texture-small-contrast" {
+		t.Fatalf("weak resampled glyph not caught by small contrast guard: %q", got)
+	}
+}
+
 func TestR037TextureVisibleContrast(t *testing.T) {
 	native, small := math.Inf(1), math.Inf(1)
 	for i := range len(fogAlphabet) {

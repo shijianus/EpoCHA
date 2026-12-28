@@ -115,7 +115,8 @@ func textureCarrier(seed uint64) textureCells {
 		for x := range cells[y] {
 			grain := fine(x, y)
 			bend := 1.45*coarse(x, y) + .32*grain
-			strength := uint8(math.Round(2.5 + 2.5*grain))
+			crest := max(0., grain)
+			strength := uint8(math.Round(2 + 2*grain + 4*crest*crest*crest*crest))
 			cells[y][x] = 2*strength | uint8((x+y+int(math.Floor(bend)))&1)
 		}
 	}
@@ -194,7 +195,7 @@ func renderTexture(answer string, seed uint64) (*image.Paletted, candidateFrame,
 			paper := carrier[y][x]
 			ink := paper
 			if coverage != 0 {
-				strength := 13 + paper/4 - 2*(4-coverage)
+				strength := 1 + 3*coverage + paper/6
 				ink = 2*strength | (paper&1 ^ 1)
 			}
 			for dy := range 2 {
@@ -211,6 +212,41 @@ func renderTexture(answer string, seed uint64) (*image.Paletted, candidateFrame,
 	return atlas, f, nil
 }
 
+// Bilinear downsampling can cancel alternating pixels. Check contrast after
+// interpolation at the 220×80 pixel centers, not just the source amplitudes.
+func textureSmallContrast(im *image.RGBA, glyph []uint8, box image.Rectangle) bool {
+	box = box.Inset(-3)
+	ink, paper, n, m := 0, 0, 0, 0
+	for y := range 80 {
+		v := 12*y + 1
+		cy := (v + 5) / 10
+		if cy < box.Min.Y || cy >= box.Max.Y {
+			continue
+		}
+		for x := range 220 {
+			u := 12*x + 1
+			cx := (u + 5) / 10
+			if cx < box.Min.X || cx >= box.Max.X {
+				continue
+			}
+			sum := 0
+			for dy, wy := range [2]int{10 - v%10, v % 10} {
+				for dx, wx := range [2]int{10 - u%10, u % 10} {
+					sum += wx * wy * (int(im.RGBAAt(u/10+dx, v/10+dy).G) - 135)
+				}
+			}
+			if glyph[cy*frameWidth+cx] != 0 {
+				ink += max(sum, -sum)
+				n++
+			} else {
+				paper += max(sum, -sum)
+				m++
+			}
+		}
+	}
+	return n > 0 && m > 0 && int64(ink)*int64(m) >= int64(paper+1600*m)*int64(n)
+}
+
 func validateTexture(f candidateFrame) string {
 	if candidateValidate(f) != nil {
 		return "texture-geometry"
@@ -218,22 +254,23 @@ func validateTexture(f candidateFrame) string {
 	strength := func(x, y int) int {
 		return int(math.Abs(float64(f.Image.RGBAAt(x, y).G) - 135))
 	}
-	last := -4
+	last := 0
 	for _, glyph := range f.Glyphs {
 		total, ink, small := 0, 0, 0
-		left, right := frameWidth, 0
+		var box image.Rectangle
 		for p, a := range glyph {
 			if a == 0 {
 				continue
 			}
 			x, y := p%frameWidth, p/frameWidth
-			left, right = min(left, x&^1), max(right, x|1)
+			box = box.Union(image.Rect(x, y, x+1, y+1))
 			total++
 			ink += strength(x, y)
 			if x%6 != 2 && y%6 != 2 && f.Image.RGBAAt(x, y) != f.Background.RGBAAt(x, y) {
 				small++
 			}
 		}
+		left, right := box.Min.X&^1, (box.Max.X-1)|1
 		if left-last < 4 || small < 55 {
 			return "texture-fusion"
 		}
@@ -245,6 +282,9 @@ func validateTexture(f candidateFrame) string {
 		}
 		if ink*2*frameHeight < (paper+36*2*frameHeight)*total {
 			return "texture-contrast"
+		}
+		if !textureSmallContrast(f.Image, glyph, box) {
+			return "texture-small-contrast"
 		}
 	}
 	return ""

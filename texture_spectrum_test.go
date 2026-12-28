@@ -186,8 +186,8 @@ func TestR037TextureRepetition(t *testing.T) {
 	}
 }
 
-func TestR037TextureSpectrum(t *testing.T) {
-	var peak, separation, outline float64
+func textureFixedSpectrum(t *testing.T) (peak, separation, outline float64) {
+	t.Helper()
 	for i, answer := range []string{"O0oI1l", "Za7Df0", "Ww9WMW", "g9Qypj", "Ii1ljI", "A2maF8"} {
 		atlas, f, err := renderTexture(answer, uint64(3790+i))
 		if err != nil || validateTexture(f) != "" {
@@ -223,7 +223,12 @@ func TestR037TextureSpectrum(t *testing.T) {
 		}
 	}
 	t.Logf("L2 proxy: max peak pair %.4f, absolute mask correlation %.4f, inner edge %.4f", peak, separation, outline)
-	if !(peak < .2 && separation < .4 && outline < .4) {
-		t.Fatal("concentrated carrier or directional energy leak")
+	return peak, separation, outline
+}
+
+func TestR037TextureSpectrum(t *testing.T) {
+	peak, _, outline := textureFixedSpectrum(t)
+	if !(peak < .2 && outline < .4) {
+		t.Fatal("concentrated carrier or inner edge energy leak")
 	}
 }

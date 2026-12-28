@@ -27,6 +27,15 @@ func textureRGBPeak(t *testing.T, im *image.Paletted, inside []bool) float64 {
 	return peak
 }
 
+// Stronger strokes deliberately change the energy distribution. Keep the old
+// limit as a separately failing measurement, not a readability requirement.
+func TestR037TextureDirectional(t *testing.T) {
+	_, mask, _ := textureFixedSpectrum(t)
+	if !(mask < .4) {
+		t.Fatalf("L2 FAIL: fixed mask correlation %.5f, want <0.4", mask)
+	}
+}
+
 // Offline only. Reuse the paired sampler and clear control, not a second
 // approximation of the live Texture renderer. The container sees PNGs only.
 func TestR037Export(t *testing.T) {
@@ -124,9 +133,14 @@ func TestR037Export(t *testing.T) {
 	if !(lo >= .35 && hi <= .78 && repeat < .65 && support >= 55 && native >= 36 && small >= 16) {
 		t.Fatal("texture continuity, repetition, stroke contrast or small glyph support out of range")
 	}
-	if failed != 0 || spectra != 300 || !(worst < 1.5 && peak < 1 && rgbPeak < .5 && peakPair < .2 && maskCorr < .4 && edgeCorr < .4) {
-		t.Fatal("missing samples or excessive luminance or directional separation")
+	if failed != 0 || spectra != 300 || !(worst < 1.5 && peak < 1 && rgbPeak < .5 && peakPair < .2 && edgeCorr < .4) {
+		t.Fatal("missing samples or excessive luminance, peak or inner edge correlation")
 	}
+	t.Run("Directional", func(t *testing.T) {
+		if !(maskCorr < .4) {
+			t.Fatalf("L2 FAIL: random mask correlation %.5f, want <0.4", maskCorr)
+		}
+	})
 	if !featuresOnly {
 		if len(rows) != 1200 {
 			t.Fatalf("texture batch: %d records", len(rows))

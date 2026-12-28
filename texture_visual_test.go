@@ -131,8 +131,16 @@ func TestR037TextureSpacing(t *testing.T) {
 		}
 		layouts[layout] = true
 	}
-	t.Logf("64 frames, %d distinct close-pair layouts", len(layouts))
-	if len(layouts) < 5 {
+	// Warping can widen a gap enough to hide a close pair. Losing pairs
+	// cannot make an alternating layout span both odd and even positions.
+	mixed := 0
+	for layout := range layouts {
+		if layout&0b10101 != 0 && layout&0b01010 != 0 {
+			mixed++
+		}
+	}
+	t.Logf("64 frames, %d close-pair layouts, %d spanning both parities", len(layouts), mixed)
+	if len(layouts) < 5 || mixed < 2 {
 		t.Fatal("predictable glyph spacing")
 	}
 }

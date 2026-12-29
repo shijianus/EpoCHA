@@ -23,7 +23,7 @@ try {
   assert.equal(config.sites.length, 1);
   assert.equal(site.site_key, config.demo_site);
   assert.deepEqual(site.origins, [base]);
-  config.experimental_visual_modes = ['adaptive-negative', 'relief', 'negative', 'deconstructed', 'contour', 'fragmented', 'gestalt', 'texture', 'adaptive'];
+  config.experimental_visual_modes = ['adaptive-negative', 'relief', 'negative', 'deconstructed', 'contour', 'fragmented', 'gestalt', 'texture', 'adaptive', 'slide', 'flashlight'];
   site.visual_modes = config.experimental_visual_modes;
   site.types = ['entry', 'hold', 'text-recognition'];
   site.levels = ['classic', 'easy', 'standard', 'enhanced', 'hell'];

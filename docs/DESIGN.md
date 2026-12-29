@@ -1,5 +1,11 @@
 # EpoCHA — 从零开始的基础验证框
 
+> R037.5 · 2026-12-29。地狱档 `texture` 采用平直弱底纹、半周期反相与放大的粗体字形，见 [DECISIONS R037.5](DECISIONS.md)。以下旧版测量不代表本版。真人首读、真机、辅助技术与抗 AI/OCR 未验收。
+>
+> 指定 Linux 主机从 GitHub 检出本版后，在隔离的 Go 1.27.3 环境执行 `EPOCHA_R037_SHEET_DIR="$run" go test -count=1 -run '^TestR037TextureContrastSheet$' .`，`$run` 为仓库外全新临时目录。输出 `texture-contrast.png`，从上到下是底纹强度 0.5/1/1.5 倍，从左到右是笔画强度 0.8/1/1.1 倍，中央用签发渲染器原图逐像素核对。只使用固定合成样例，不替换实验室的历史题图。
+>
+> 本轮使用指定 Linux 主机独立检出，工程结果以实际检出提交为准。人工验证项未完成。
+
 > R037.2 · 2026-12-28。仅地狱档 `texture` 静态实验改为 2×2 单元内逐行、逐列配平，新增原生模糊图最大局部偏差与分块检查，见 [DECISIONS R037.2](DECISIONS.md)。下方 `0154b22` 为旧版实测，不能作为本版 OCR、模型或真人验收结果。
 >
 > 本版尚未同步到指定 Linux 主机，工程检查、L1/L2、断网 OCR 与固定模板复测 **BLOCKED**。`instabox-epocha`（Debian 13 / Linux x86_64）可用，已核对独立 Go 1.27.3 工具链与 Tesseract 5.3.4 镜像；未构建本版产物。L3/L4 缺获准的模型与训练环境 **BLOCKED**；真人辨读、真机和辅助技术 **NOT_RUN**。

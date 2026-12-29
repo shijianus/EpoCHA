@@ -32,7 +32,7 @@ const generation = JSON.parse(read('data/public/generation.json'));
 const manifest = JSON.parse(read('data/public/manifest.json'));
 const privateRows = JSON.parse(read('data/private/ground-truth.json'));
 const truth = new Map(privateRows.map(row => [row.id, row.answer]));
-const versions = {texture:'r037.4', binary:'r037.4', legacy:'r028-r029', clear:'approved-font-sharp-style0'};
+const versions = {texture:'r037.5', binary:'r037.5', legacy:'r028-r029', clear:'approved-font-sharp-style0'};
 const pairs = new Map(), samples = new Map();
 assert.equal(generation.scheduled, 300);
 assert.equal(generation.failed, 0);
@@ -124,7 +124,7 @@ for (const mode of Object.keys(versions)) {
   if (mode === 'clear') templateOK &&= g.exact >= 120;
   if (mode === 'texture' || mode === 'binary') templateOK &&= g.exact === 0 && g.position_character_rate < .05;
 }
-const summary = {renderer:'texture/r037.4', generation, calls:calls.size, engine, configuration, configurations,
+const summary = {renderer:'texture/r037.5', generation, calls:calls.size, engine, configuration, configurations,
   tesseract_gate:ok ? 'PASS' : 'FAIL', template_gate:templateOK ? 'PASS' : 'FAIL',
   template:{engine:fixed.engine, configuration:fixed.configuration, groups}, human:'NOT_RUN', other_models:'NOT_RUN'};
 const json = JSON.stringify(summary, null, 2);

@@ -41,7 +41,7 @@ func decodeTexture(t *testing.T, g generated) *image.Paletted {
 	for i := 0; i < len(pal.Palette); i += 2 {
 		r, green, b, a := pal.Palette[i].RGBA()
 		r1, green1, b1, a1 := pal.Palette[i+1].RGBA()
-		if a != 65535 || a1 != 65535 || green <= green1 || r+r1 != 270*257 || green+green1 != 270*257 || b+b1 != 270*257 {
+		if a != 65535 || a1 != 65535 || green <= green1 || r+r1 != 348*257 || green+green1 != 348*257 || b+b1 != 348*257 {
 			t.Fatal("texture pair must be opaque and average to neutral gray")
 		}
 	}
@@ -61,7 +61,7 @@ func TestR037TextureLive(t *testing.T) {
 		t.Fatal(err)
 	}
 	decodeTexture(t, g)
-	if g.renderReport.Attempts < 1 || g.renderReport.Attempts > 4 || visualVersion("texture") != "r037.4" || visualPresentation("texture") != "static" {
+	if g.renderReport.Attempts < 1 || g.renderReport.Attempts > 4 || visualVersion("texture") != "r037.5" || visualPresentation("texture") != "static" {
 		t.Fatal("texture not using the bounded static renderer")
 	}
 	for _, level := range []string{"classic", "easy", "standard", "enhanced"} {
@@ -189,13 +189,20 @@ func TestR037TextureRejectsPhaseOnly(t *testing.T) {
 	if err != nil || validateTexture(f) != "" {
 		t.Fatal("missing reference frame", err)
 	}
-	// Invert just one glyph without adding any more texture contrast.
-	// The phase changes still satisfy the old blank-image comparison.
+	// A pure inversion of a medium-contrast carrier passes the generic
+	// pixel-difference guard. It still has no local contrast gain.
 	for p, a := range f.Glyphs[2] {
 		if a != 0 {
 			x, y := p%frameWidth, p/frameWidth
 			c := f.Background.RGBAAt(x, y)
-			c.R, c.G, c.B = uint8(270-int(c.R)), uint8(270-int(c.G)), uint8(270-int(c.B))
+			v := uint8(174 - 20)
+			if c.G > 174 {
+				v = 174 + 20
+			}
+			c.R, c.G, c.B = v, v, v
+			f.Background.SetRGBA(x, y, c)
+			v = uint8(348 - int(v))
+			c.R, c.G, c.B = v, v, v
 			f.Image.SetRGBA(x, y, c)
 		}
 	}

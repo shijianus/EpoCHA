@@ -10,21 +10,36 @@ import (
 	"strings"
 )
 
-const textureVersion = "r037.4"
+const (
+	textureVersion = "r037.5"
+	textureMid     = 174
+)
 
 // Each light/dark pair has the same midpoint. Vary contrast, not average
 // brightness, so a stroke is visible without comparing it to a blank image.
 var texturePalette = func() color.Palette {
 	p := make(color.Palette, 32)
 	for i := range 16 {
-		a := uint8(24 + 6*i)
-		p[2*i] = color.RGBA{135 + a + 4, 135 + a, 135 + a - 10, 255}
-		p[2*i+1] = color.RGBA{135 - a - 4, 135 - a, 135 - a + 10, 255}
+		a := uint8(6 + 4*i)
+		r, b := a+a/16, a-a/8-a/32
+		p[2*i] = color.RGBA{textureMid + r, textureMid + a, textureMid + b, 255}
+		p[2*i+1] = color.RGBA{textureMid - r, textureMid - a, textureMid - b, 255}
 	}
 	return p
 }()
 
 var errTextureBounds = errors.New("texture layout out of bounds")
+
+func textureInkBounds(m *image.Alpha) image.Rectangle {
+	var box image.Rectangle
+	for p, a := range m.Pix {
+		if a >= 128 {
+			x, y := p%m.Stride, p/m.Stride
+			box = box.Union(image.Rect(x, y, x+1, y+1))
+		}
+	}
+	return box
+}
 
 func textureMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 	f := candidateFrame{Mode: "texture"}
@@ -35,89 +50,96 @@ func textureMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 	if err != nil {
 		return f, err
 	}
-	// Use Contour's gentler tilt even for unambiguous glyphs. A textured
-	// stroke needs a clear gutter after rounding both edges to 2 px cells.
-	var glyphs [letterCount]contourGlyph
-	width := 0
+	// One cap height per line, not per glyph: normalizing every ink box to
+	// the same height would erase the distinction between e.g. O and o.
+	var scales [2]float64
+	capHeight := 63 + 2*rng.IntN(2)
+	for style := range scales {
+		h := textureInkBounds(pool[strings.IndexByte(fogAlphabet, 'H')][style].sharp).Dy()
+		if h == 0 {
+			return f, errTextureBounds
+		}
+		scales[style] = float64(capHeight) / float64(h)
+	}
+	var glyphs [letterCount]struct {
+		mask     *image.Alpha
+		src, dst image.Rectangle
+	}
+	width, ascent, descent := 0, 0, 0
 	for i, c := range answer {
 		style := rng.IntN(2)
 		if ambiguousFogChar(byte(c)) || c == 'i' || c == 'j' {
 			style = 0
 		}
 		mask := pool[strings.IndexRune(fogAlphabet, c)][style]
-		g := contourShape(mask, true, rng.Float64()*2*math.Pi, rng)
-		if g.box.Empty() || !g.box.In(g.mask.Rect.Inset(1)) || g.box.Dy() > 72 {
+		g := &glyphs[i]
+		g.mask = mask.sharp
+		g.src = textureInkBounds(g.mask)
+		if g.src.Empty() {
 			return f, errTextureBounds
 		}
-		g.width = min(g.width, 35)
 		if i > 0 {
-			width += 6 + rng.IntN(3)
+			width += 8 + rng.IntN(3)
 		}
-		g.x = width
-		width += g.width
-		glyphs[i] = g
+		// Odd widths keep at least one edge off the 2 px cell grid. Six
+		// wide letters and five maximum gaps still leave 8 px at each end.
+		w := min(33, max(23, (4*g.src.Dx()/3)|1))
+		top := max(-68, int(math.Round((float64(g.src.Min.Y)-mask.baseline)*scales[style])))
+		bottom := min(18, int(math.Round((float64(g.src.Max.Y)-mask.baseline)*scales[style])))
+		g.dst = image.Rect(width, top, width+w, bottom)
+		width += w
+		ascent, descent = max(ascent, -top), max(descent, bottom)
 	}
-	if width > frameWidth-12 {
-		return f, errTextureBounds
-	}
-	var wave [frameWidth]float64
-	phase, drift := 2*math.Pi*rng.Float64(), 2*math.Pi*rng.Float64()
-	for x := range wave {
-		wave[x] = 1.4*math.Sin(float64(x)/18+phase) + .55*math.Cos(float64(x)/8+drift)
-	}
-	margin := (frameWidth - width) / 2
-	jitter := min(8, margin-6)
-	left := margin + rng.IntN(2*jitter+1) - jitter
+	origin := image.Pt((frameWidth-width)/2+rng.IntN(5)-2, (frameHeight+ascent-descent)/2)
 	for i, g := range glyphs {
-		g.x += left
-		ink := contourProject(g, &wave)
-		if ink.span.Empty() || !ink.span.In(image.Rect(3, 3, frameWidth-3, frameHeight-3)) {
+		dst := g.dst.Add(origin)
+		if dst.Empty() || !dst.In(image.Rect(4, 4, frameWidth-4, frameHeight-4)) {
 			return f, errTextureBounds
 		}
-		f.Glyphs[i] = ink.body
-		for p, a := range ink.body {
-			if a < 128 {
-				ink.body[p] = 0
+		body := make([]uint8, candidatePixels)
+		sx := float64(g.src.Dx()) / float64(dst.Dx())
+		sy := float64(g.src.Dy()) / float64(dst.Dy())
+		for y := dst.Min.Y; y < dst.Max.Y; y++ {
+			v := float64(g.src.Min.Y) - .5 + (float64(y-dst.Min.Y)+.5)*sy
+			for x := dst.Min.X; x < dst.Max.X; x++ {
+				u := float64(g.src.Min.X) - .5 + (float64(x-dst.Min.X)+.5)*sx
+				// Thicken stems horizontally without closing the gaps above i/j.
+				if max(sampleFogAlpha(g.mask, u-.65*sx, v), sampleFogAlpha(g.mask, u+.65*sx, v)) >= .5 {
+					body[y*frameWidth+x] = 255
+				}
 			}
 		}
+		f.Glyphs[i] = body
 	}
 	return f, nil
 }
 
 type textureCells [frameHeight / 2][frameWidth / 2]uint8
 
-func textureDrift(rng *rand.Rand, step int) func(int, int) float64 {
-	stride := frameWidth/2/step + 2
-	nodes := make([]float64, stride*(frameHeight/2/step+2))
-	for i := range nodes {
-		nodes[i] = 2*rng.Float64() - 1
-	}
-	// Zero slope at the knots keeps the grid itself out of the phase contours.
-	blend := func(a, b float64, i int) float64 {
-		t := float64(i%step) / float64(step)
-		return a + (b-a)*t*t*(3-2*t)
-	}
-	return func(x, y int) float64 {
-		p := y/step*stride + x/step
-		top := blend(nodes[p], nodes[p+1], x)
-		bottom := blend(nodes[p+stride], nodes[p+stride+1], x)
-		return blend(top, bottom, y)
-	}
-}
-
 func textureCarrier(seed uint64) textureCells {
-	// The paper must not depend on how many glyph edges consumed randomness.
+	// A phase is constant along an entire diagonal. Stagger only the distance
+	// between parallel phase resets, never the direction behind a letter.
 	rng := rand.New(rand.NewPCG(seed, seed^0x3703face))
-	coarse := textureDrift(rng, 6+rng.IntN(3))
-	fine := textureDrift(rng, 3+rng.IntN(2))
+	var phase [(frameWidth + frameHeight) / 2]uint8
+	flip, next := uint8(rng.IntN(2)), rng.IntN(10)
+	for d := range phase {
+		if d == next {
+			flip ^= 1
+			next += 7 + rng.IntN(4)
+		}
+		phase[d] = uint8(d&1) ^ flip
+	}
+	reverse := rng.IntN(2) == 0
+	start := rng.Float64() * 2 * math.Pi
 	var cells textureCells
-	for y := range cells {
-		for x := range cells[y] {
-			grain := fine(x, y)
-			bend := 1.45*coarse(x, y) + .32*grain
-			crest := max(0., grain)
-			strength := uint8(math.Round(2 + 2*grain + 4*crest*crest*crest*crest))
-			cells[y][x] = 2*strength | uint8((x+y+int(math.Floor(bend)))&1)
+	for x := range cells[0] {
+		strength := uint8(math.Round(1 + math.Sin(start+2*math.Pi*float64(x)/(1.75*frameWidth/2))))
+		for y := range cells {
+			d := x + y
+			if reverse {
+				d = x + len(cells) - 1 - y
+			}
+			cells[y][x] = 2*strength | phase[d]
 		}
 	}
 	return cells
@@ -195,7 +217,10 @@ func renderTexture(answer string, seed uint64) (*image.Paletted, candidateFrame,
 			paper := carrier[y][x]
 			ink := paper
 			if coverage != 0 {
-				strength := 1 + 3*coverage + paper/6
+				// A one-pixel tip changes phase at paper contrast. Ramp to full
+				// contrast only as the same cell fills, not along a second outline.
+				base := paper / 2
+				strength := base + ((coverage-1)*(15-base)+1)/3
 				ink = 2*strength | (paper&1 ^ 1)
 			}
 			for dy := range 2 {
@@ -232,7 +257,7 @@ func textureSmallContrast(im *image.RGBA, glyph []uint8, box image.Rectangle) bo
 			sum := 0
 			for dy, wy := range [2]int{10 - v%10, v % 10} {
 				for dx, wx := range [2]int{10 - u%10, u % 10} {
-					sum += wx * wy * (int(im.RGBAAt(u/10+dx, v/10+dy).G) - 135)
+					sum += wx * wy * (int(im.RGBAAt(u/10+dx, v/10+dy).G) - textureMid)
 				}
 			}
 			if glyph[cy*frameWidth+cx] != 0 {
@@ -252,7 +277,7 @@ func validateTexture(f candidateFrame) string {
 		return "texture-geometry"
 	}
 	strength := func(x, y int) int {
-		return int(math.Abs(float64(f.Image.RGBAAt(x, y).G) - 135))
+		return int(math.Abs(float64(f.Image.RGBAAt(x, y).G) - textureMid))
 	}
 	last := 0
 	for _, glyph := range f.Glyphs {

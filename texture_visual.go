@@ -190,7 +190,9 @@ func texturePhases(f *candidateFrame, rng *rand.Rand) (textureCells, error) {
 			}
 		}
 	}
-	target := (boundary*(15+rng.IntN(6)) + 50) / 100
+	// Stay inside the allowed interval before rounding whole 4x4 cells.
+	// Selecting either endpoint made a valid raster fail by one pixel.
+	target := (boundary*(16+rng.IntN(3)) + 99) / 100
 	removed := 0
 	for n := 1; n < len(seams) && removed < target; n++ {
 		band := seams[n]
@@ -251,6 +253,7 @@ func textureDecoys(phase textureCells, rng *rand.Rand) ([]uint8, error) {
 			}
 			for _, p := range shape {
 				decoys[(y+p.Y)*textureCellCols+x+p.X] = 1
+				phase[y+p.Y][x+p.X] = 1
 			}
 			placed = true
 		}
@@ -271,7 +274,15 @@ func renderTexture(answer string, seed uint64) (*image.Paletted, candidateFrame,
 	if err != nil {
 		return nil, f, err
 	}
-	f.TextureDecoys, err = textureDecoys(phase, rng)
+	occupied := phase
+	for _, glyph := range f.Glyphs {
+		for p, a := range glyph {
+			if a != 0 {
+				occupied[p/frameWidth/textureCellSize][p%frameWidth/textureCellSize] = 1
+			}
+		}
+	}
+	f.TextureDecoys, err = textureDecoys(occupied, rng)
 	if err != nil {
 		return nil, f, err
 	}

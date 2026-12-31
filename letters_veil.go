@@ -9,11 +9,13 @@ import (
 )
 
 const (
-	fogUpper       = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-	fogLower       = "abcdefghijklmnopqrstuvwxyz"
-	fogDigits      = "0123456789"
-	fogAlphabet    = fogUpper + fogLower + fogDigits
-	fogInstruction = "从左到右输入六位字符，区分大小写。"
+	fogUpper          = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	fogLower          = "abcdefghijklmnopqrstuvwxyz"
+	fogDigits         = "0123456789"
+	fogAlphabet       = fogUpper + fogLower + fogDigits
+	fogInstruction    = "从左到右输入六位字符，区分大小写。"
+	textureAlphabet   = "ACDEFGHJKMNPRTUVWXY346789"
+	textureInstruction = "从左到右输入六位大写字母或数字（不区分大小写）。"
 )
 
 func validFogAnswer(answer string) bool {
@@ -29,6 +31,25 @@ func validTextAnswer(answer string) bool {
 	return len(answer) == letterCount &&
 		!strings.ContainsFunc(answer, func(r rune) bool { return !strings.ContainsRune(fogAlphabet, r) }) &&
 		strings.ContainsAny(answer, fogUpper) && strings.ContainsAny(answer, fogLower) && strings.ContainsAny(answer, fogDigits)
+}
+
+func validTextureAnswer(answer string) bool {
+	return len(answer) == letterCount && !strings.ContainsFunc(answer, func(r rune) bool {
+		return !strings.ContainsRune(textureAlphabet, r)
+	})
+}
+
+func sampleTextureAnswer() (string, error) {
+	var chars [letterCount]byte
+	for range 24 {
+		for i := range chars {
+			chars[i] = textureAlphabet[pick(len(textureAlphabet))]
+		}
+		if validTextureAnswer(string(chars[:])) {
+			return string(chars[:]), nil
+		}
+	}
+	return "", errors.New("could not sample texture characters")
 }
 
 var veilPalette = func() color.Palette {

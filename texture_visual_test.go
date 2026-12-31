@@ -7,6 +7,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"image"
+	"image/color"
 	"image/png"
 	"testing"
 )
@@ -14,7 +15,7 @@ import (
 func decodeTexture(t *testing.T, g generated) *image.Paletted {
 	t.Helper()
 	raw, err := base64.StdEncoding.DecodeString(g.image)
-	if err != nil || g.mime != "image/png" || len(raw) > 65536 || !validTextAnswer(g.answer) || g.instruction != fogInstruction {
+	if err != nil || g.mime != "image/png" || len(raw) > 65536 || !validTextureAnswer(g.answer) || g.instruction != textureInstruction {
 		t.Fatal("invalid static texture payload", err)
 	}
 	im, err := png.Decode(bytes.NewReader(raw))
@@ -35,22 +36,20 @@ func decodeTexture(t *testing.T, g generated) *image.Paletted {
 		}
 	}
 	pal, ok := im.(*image.Paletted)
-	if !ok || len(pal.Palette) != 32 {
-		t.Fatal("texture needs 16 balanced contrast pairs")
+	if !ok || len(pal.Palette) != 2 {
+		t.Fatal("texture needs one balanced gray pair")
 	}
-	for i := 0; i < len(pal.Palette); i += 2 {
-		r, green, b, a := pal.Palette[i].RGBA()
-		r1, green1, b1, a1 := pal.Palette[i+1].RGBA()
-		if a != 65535 || a1 != 65535 || green <= green1 || r+r1 != 348*257 || green+green1 != 348*257 || b+b1 != 348*257 {
-			t.Fatal("texture pair must be opaque and average to neutral gray")
-		}
+	want := color.Palette{
+		color.RGBA{textureDark, textureDark, textureDark, 255},
+		color.RGBA{textureLight, textureLight, textureLight, 255},
 	}
-	ink := 0
+	if pal.Palette[0] != want[0] || pal.Palette[1] != want[1] {
+		t.Fatal("texture palette changed")
+	}
 	for _, index := range pal.Pix {
-		ink += int(index & 1)
-	}
-	if ink*2 != candidatePixels {
-		t.Fatal("unequal final PNG duty cycle")
+		if index > 1 {
+			t.Fatal("texture contains a third tone")
+		}
 	}
 	return pal
 }
@@ -61,7 +60,7 @@ func TestR037TextureLive(t *testing.T) {
 		t.Fatal(err)
 	}
 	decodeTexture(t, g)
-	if g.renderReport.Attempts < 1 || g.renderReport.Attempts > 4 || visualVersion("texture") != "r037.5" || visualPresentation("texture") != "static" {
+	if g.renderReport.Attempts < 1 || g.renderReport.Attempts > 4 || visualVersion("texture") != "r037.6" || visualPresentation("texture") != "static" {
 		t.Fatal("texture not using the bounded static renderer")
 	}
 	for _, level := range []string{"classic", "easy", "standard", "enhanced"} {
@@ -79,7 +78,7 @@ func TestR037TextureLive(t *testing.T) {
 func TestR037TextureSharedCarrier(t *testing.T) {
 	var previous []byte
 	for seed := range uint64(4) {
-		_, a, err := renderTexture("Za7Df0", seed)
+		_, a, err := renderTexture("AC7DFG", seed)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -87,7 +86,7 @@ func TestR037TextureSharedCarrier(t *testing.T) {
 			t.Fatal("carrier repeated across seeds")
 		}
 		previous = a.Background.Pix
-		_, b, err := renderTexture("Ii1ljI", seed)
+		_, b, err := renderTexture("H4P7QG", seed)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -113,7 +112,7 @@ func TestR037TextureSpacing(t *testing.T) {
 	layouts := make(map[[letterCount - 1]int]bool)
 	minGap := frameWidth
 	for seed := range uint64(64) {
-		_, f, err := renderTexture("Za7Df0", seed)
+		_, f, err := renderTexture("AC7DFG", seed)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -185,7 +184,7 @@ func textureSmallSupport(f candidateFrame) int {
 }
 
 func TestR037TextureRejectsPhaseOnly(t *testing.T) {
-	_, f, err := renderTexture("Ii1ljI", 17)
+	_, f, err := renderTexture("H4P7QG", 17)
 	if err != nil || validateTexture(f) != "" {
 		t.Fatal("missing reference frame", err)
 	}
@@ -212,7 +211,7 @@ func TestR037TextureRejectsPhaseOnly(t *testing.T) {
 }
 
 func TestR037TexturePhaseAndGeometry(t *testing.T) {
-	for i, answer := range []string{"O0oI1l", "Ww9WMW", "Ii1ljI", "g9Qypj", "Za7Df0"} {
+	for i, answer := range []string{"H4P7QG", "AC7DFG", "H4P7QG", "H4P7QG", "AC7DFG"} {
 		var previous []byte
 		for seed := range uint64(10) {
 			atlas, report, err := textureAtlas(t.Context(), answer, "hell", seed)

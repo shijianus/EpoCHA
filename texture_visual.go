@@ -11,22 +11,19 @@ import (
 )
 
 const (
-	textureVersion = "r037.5"
-	textureMid     = 174
+	textureVersion   = "r037.6"
+	textureMid       = 168
+	textureDark      = 136
+	textureLight     = 200
+	textureCellSize  = 4
+	textureCellRows  = frameHeight / textureCellSize
+	textureCellCols  = frameWidth / textureCellSize
 )
 
-// Each light/dark pair has the same midpoint. Vary contrast, not average
-// brightness, so a stroke is visible without comparing it to a blank image.
-var texturePalette = func() color.Palette {
-	p := make(color.Palette, 32)
-	for i := range 16 {
-		a := uint8(6 + 4*i)
-		r, b := a+a/16, a-a/8-a/32
-		p[2*i] = color.RGBA{textureMid + r, textureMid + a, textureMid + b, 255}
-		p[2*i+1] = color.RGBA{textureMid - r, textureMid - a, textureMid - b, 255}
-	}
-	return p
-}()
+var texturePalette = color.Palette{
+	color.RGBA{textureDark, textureDark, textureDark, 255},
+	color.RGBA{textureLight, textureLight, textureLight, 255},
+}
 
 var errTextureBounds = errors.New("texture layout out of bounds")
 
@@ -43,17 +40,16 @@ func textureInkBounds(m *image.Alpha) image.Rectangle {
 
 func textureMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 	f := candidateFrame{Mode: "texture"}
-	if !validTextAnswer(answer) {
+	if !validTextureAnswer(answer) {
 		return f, errRejected
 	}
 	pool, err := fogMaskPool()
 	if err != nil {
 		return f, err
 	}
-	// One cap height per line, not per glyph: normalizing every ink box to
-	// the same height would erase the distinction between e.g. O and o.
+	// One cap height per line keeps the coarse phase boundary readable after rotation.
 	var scales [2]float64
-	capHeight := 63 + 2*rng.IntN(2)
+	capHeight := 63 + rng.IntN(3)
 	for style := range scales {
 		h := textureInkBounds(pool[strings.IndexByte(fogAlphabet, 'H')][style].sharp).Dy()
 		if h == 0 {
@@ -62,15 +58,14 @@ func textureMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 		scales[style] = float64(capHeight) / float64(h)
 	}
 	var glyphs [letterCount]struct {
-		mask     *image.Alpha
-		src, dst image.Rectangle
+		mask                         *image.Alpha
+		src, dst                     image.Rectangle
+		scaleX, scaleY, angle, wave float64
+		phase                        float64
 	}
 	width, ascent, descent := 0, 0, 0
 	for i, c := range answer {
 		style := rng.IntN(2)
-		if ambiguousFogChar(byte(c)) || c == 'i' || c == 'j' {
-			style = 0
-		}
 		mask := pool[strings.IndexRune(fogAlphabet, c)][style]
 		g := &glyphs[i]
 		g.mask = mask.sharp
@@ -79,14 +74,19 @@ func textureMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 			return f, errTextureBounds
 		}
 		if i > 0 {
-			width += 8 + rng.IntN(3)
+			width += 4 + rng.IntN(4)
 		}
-		// Odd widths keep at least one edge off the 2 px cell grid. Six
-		// wide letters and five maximum gaps still leave 8 px at each end.
-		w := min(33, max(23, (4*g.src.Dx()/3)|1))
+		// Odd advances keep neighbouring letters from sharing a stable cell boundary.
+		w := min(35, max(25, (4*g.src.Dx()/3)|1))
 		top := max(-68, int(math.Round((float64(g.src.Min.Y)-mask.baseline)*scales[style])))
 		bottom := min(18, int(math.Round((float64(g.src.Max.Y)-mask.baseline)*scales[style])))
-		g.dst = image.Rect(width, top, width+w, bottom)
+		contentHeight := max(1, bottom-top)
+		g.scaleX = float64(g.src.Dx()) / float64(w)
+		g.scaleY = float64(g.src.Dy()) / float64(contentHeight)
+		g.angle = (rng.Float64() - .5) * .60
+		g.wave = 1.2 + 1.4*rng.Float64()
+		g.phase = rng.Float64() * 2 * math.Pi
+		g.dst = image.Rect(width-4, top-4, width+w+4, bottom+4)
 		width += w
 		ascent, descent = max(ascent, -top), max(descent, bottom)
 	}
@@ -97,49 +97,59 @@ func textureMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 			return f, errTextureBounds
 		}
 		body := make([]uint8, candidatePixels)
-		sx := float64(g.src.Dx()) / float64(dst.Dx())
-		sy := float64(g.src.Dy()) / float64(dst.Dy())
+		cx := float64(dst.Min.X+dst.Max.X) / 2
+		cy := float64(dst.Min.Y+dst.Max.Y) / 2
+		cos, sin := math.Cos(g.angle), math.Sin(g.angle)
 		for y := dst.Min.Y; y < dst.Max.Y; y++ {
-			v := float64(g.src.Min.Y) - .5 + (float64(y-dst.Min.Y)+.5)*sy
 			for x := dst.Min.X; x < dst.Max.X; x++ {
-				u := float64(g.src.Min.X) - .5 + (float64(x-dst.Min.X)+.5)*sx
-				// Thicken stems horizontally without closing the gaps above i/j.
-				if max(sampleFogAlpha(g.mask, u-.65*sx, v), sampleFogAlpha(g.mask, u+.65*sx, v)) >= .5 {
+				dx, dy := float64(x)+.5-cx, float64(y)+.5-cy
+				wx := dx - g.wave*math.Sin(dy/13+g.phase)
+				wy := dy + .65*g.wave*math.Sin(dx/17-g.phase)
+				u := cos*wx + sin*wy
+				v := -sin*wx + cos*wy
+				su := float64(g.src.Min.X+g.src.Max.X)/2 + u*g.scaleX
+				sv := float64(g.src.Min.Y+g.src.Max.Y)/2 + v*g.scaleY
+				// Thicken stems without closing small counters.
+				if max(sampleFogAlpha(g.mask, su-.65*g.scaleX, sv), sampleFogAlpha(g.mask, su+.65*g.scaleX, sv)) >= .5 {
 					body[y*frameWidth+x] = 255
 				}
 			}
+		}
+		hasInk := false
+		for _, a := range body {
+			if a != 0 {
+				hasInk = true
+				break
+			}
+		}
+		if !hasInk {
+			return f, errTextureBounds
 		}
 		f.Glyphs[i] = body
 	}
 	return f, nil
 }
 
-type textureCells [frameHeight / 2][frameWidth / 2]uint8
+type textureCells [textureCellRows][textureCellCols]uint8
 
 func textureCarrier(seed uint64) textureCells {
-	// A phase is constant along an entire diagonal. Stagger only the distance
-	// between parallel phase resets, never the direction behind a letter.
 	rng := rand.New(rand.NewPCG(seed, seed^0x3703face))
-	var phase [(frameWidth + frameHeight) / 2]uint8
-	flip, next := uint8(rng.IntN(2)), rng.IntN(10)
-	for d := range phase {
-		if d == next {
-			flip ^= 1
-			next += 7 + rng.IntN(4)
+	var rowPhase [textureCellRows]uint8
+	for y := 0; y < textureCellRows; {
+		phase := uint8(rng.IntN(2))
+		for end := min(textureCellRows, y+2+rng.IntN(4)); y < end; y++ {
+			rowPhase[y] = phase
 		}
-		phase[d] = uint8(d&1) ^ flip
 	}
 	reverse := rng.IntN(2) == 0
-	start := rng.Float64() * 2 * math.Pi
 	var cells textureCells
-	for x := range cells[0] {
-		strength := uint8(math.Round(1 + math.Sin(start+2*math.Pi*float64(x)/(1.75*frameWidth/2))))
-		for y := range cells {
-			d := x + y
+	for y, row := range cells {
+		for x := range row {
+			bit := uint8((x + y) & 1)
 			if reverse {
-				d = x + len(cells) - 1 - y
+				bit = uint8((x + textureCellRows - 1 - y) & 1)
 			}
-			cells[y][x] = 2*strength | phase[d]
+			cells[y][x] = bit ^ rowPhase[y]
 		}
 	}
 	return cells
@@ -159,23 +169,21 @@ func texturePhases(f *candidateFrame, rng *rand.Rand) (textureCells, error) {
 			continue
 		}
 		x, y := p%frameWidth, p/frameWidth
-		phase[y/2][x/2]++
+		phase[y/textureCellSize][x/textureCellSize]++
 		total++
 		if candidateMorph(mask[:], x, y, 1, false) == 0 {
 			boundary++
 		}
 	}
-	// Only mixed cells can change the outline. Prefer to drop a one-pixel
-	// sliver over a nearly full cell, breaking ties independently of the weave.
-	var seams [4][]image.Point
+	var seams [textureCellSize*textureCellSize + 1][]image.Point
 	for y, row := range phase {
 		for x, n := range row {
-			if n > 0 && n < 4 {
+			if n > 0 && n < textureCellSize*textureCellSize {
 				seams[n] = append(seams[n], image.Pt(x, y))
 			}
 		}
 	}
-	target := (boundary*(16+rng.IntN(4)) + 50) / 100
+	target := (boundary*(15+rng.IntN(6)) + 50) / 100
 	removed := 0
 	for n := 1; n < len(seams) && removed < target; n++ {
 		band := seams[n]
@@ -191,9 +199,59 @@ func texturePhases(f *candidateFrame, rng *rand.Rand) (textureCells, error) {
 	if boundary == 0 || removed*100 < 15*boundary || removed*100 > 20*boundary {
 		return phase, errTextureBounds
 	}
-	f.RemovedRatio = float64(removed) / float64(total)
+	f.RemovedRatio = float64(removed) / float64(max(1, total))
 	f.FeatureRatio = 1 - f.RemovedRatio
 	return phase, nil
+}
+
+func textureDecoys(phase textureCells, rng *rand.Rand) ([]uint8, error) {
+	decoys := make([]uint8, textureCellRows*textureCellCols)
+	shapes := [][]image.Point{
+		{{0, 0}, {1, 0}},
+		{{0, 0}, {0, 1}},
+		{{0, 0}, {1, 0}, {0, 1}},
+		{{0, 0}, {1, 0}, {1, 1}},
+		{{0, 0}, {0, 1}, {1, 1}},
+	}
+	for block := 0; block < 4; block++ {
+		placed := false
+		for attempt := 0; attempt < 128 && !placed; attempt++ {
+			shape := shapes[rng.IntN(len(shapes))]
+			x := 1 + rng.IntN(textureCellCols-3)
+			y := 1 + rng.IntN(textureCellRows-3)
+			ok := true
+			for _, p := range shape {
+				cx, cy := x+p.X, y+p.Y
+				if cx >= textureCellCols-1 || cy >= textureCellRows-1 {
+					ok = false
+					break
+				}
+				for dy := -1; dy <= 1 && ok; dy++ {
+					for dx := -1; dx <= 1; dx++ {
+						nx, ny := cx+dx, cy+dy
+						if nx >= 0 && nx < textureCellCols && ny >= 0 && ny < textureCellRows && phase[ny][nx] != 0 {
+							ok = false
+							break
+						}
+					}
+				}
+				if !ok {
+					break
+				}
+			}
+			if !ok {
+				continue
+			}
+			for _, p := range shape {
+				decoys[(y+p.Y)*textureCellCols+x+p.X] = 1
+			}
+			placed = true
+		}
+		if !placed {
+			return nil, errTextureBounds
+		}
+	}
+	return decoys, nil
 }
 
 func renderTexture(answer string, seed uint64) (*image.Paletted, candidateFrame, error) {
@@ -206,30 +264,29 @@ func renderTexture(answer string, seed uint64) (*image.Paletted, candidateFrame,
 	if err != nil {
 		return nil, f, err
 	}
+	f.TextureDecoys, err = textureDecoys(phase, rng)
+	if err != nil {
+		return nil, f, err
+	}
 	carrier := textureCarrier(seed)
 	rect := image.Rect(0, 0, frameWidth, frameHeight)
 	atlas := image.NewPaletted(rect, texturePalette)
 	f.Image, f.Background = image.NewRGBA(rect), image.NewRGBA(rect)
-	// Only the low bit selects a diagonal. Choose one contrast for all
-	// four pixels, including partially covered cells along the outline.
-	for y, row := range phase {
-		for x, coverage := range row {
-			paper := carrier[y][x]
+	for y, row := range carrier {
+		for x, paper := range row {
+			cell := y*textureCellCols + x
 			ink := paper
-			if coverage != 0 {
-				// A one-pixel tip changes phase at paper contrast. Ramp to full
-				// contrast only as the same cell fills, not along a second outline.
-				base := paper / 2
-				strength := base + ((coverage-1)*(15-base)+1)/3
-				ink = 2*strength | (paper&1 ^ 1)
+			if phase[y][x] != 0 || f.TextureDecoys[cell] != 0 {
+				ink ^= 1
 			}
-			for dy := range 2 {
-				for dx := range 2 {
-					u, v := 2*x+dx, 2*y+dy
-					flip := uint8(dx ^ dy)
-					atlas.Pix[v*frameWidth+u] = ink ^ flip
-					f.Background.SetRGBA(u, v, texturePalette[paper^flip].(color.RGBA))
-					f.Image.SetRGBA(u, v, texturePalette[ink^flip].(color.RGBA))
+			bg := texturePalette[paper].(color.RGBA)
+			fg := texturePalette[ink].(color.RGBA)
+			for dy := 0; dy < textureCellSize; dy++ {
+				for dx := 0; dx < textureCellSize; dx++ {
+					u, v := textureCellSize*x+dx, textureCellSize*y+dy
+					atlas.Pix[v*frameWidth+u] = ink
+					f.Background.SetRGBA(u, v, bg)
+					f.Image.SetRGBA(u, v, fg)
 				}
 			}
 		}
@@ -237,51 +294,76 @@ func renderTexture(answer string, seed uint64) (*image.Paletted, candidateFrame,
 	return atlas, f, nil
 }
 
-// Bilinear downsampling can cancel alternating pixels. Check contrast after
-// interpolation at the 220×80 pixel centers, not just the source amplitudes.
-func textureSmallContrast(im *image.RGBA, glyph []uint8, box image.Rectangle) bool {
-	box = box.Inset(-3)
-	ink, paper, n, m := 0, 0, 0, 0
-	for y := range 80 {
-		v := 12*y + 1
-		cy := (v + 5) / 10
-		if cy < box.Min.Y || cy >= box.Max.Y {
-			continue
-		}
-		for x := range 220 {
-			u := 12*x + 1
-			cx := (u + 5) / 10
-			if cx < box.Min.X || cx >= box.Max.X {
-				continue
-			}
-			sum := 0
-			for dy, wy := range [2]int{10 - v%10, v % 10} {
-				for dx, wx := range [2]int{10 - u%10, u % 10} {
-					sum += wx * wy * (int(im.RGBAAt(u/10+dx, v/10+dy).G) - textureMid)
-				}
-			}
-			if glyph[cy*frameWidth+cx] != 0 {
-				ink += max(sum, -sum)
-				n++
-			} else {
-				paper += max(sum, -sum)
-				m++
+func textureCellRaster(f candidateFrame) bool {
+	if len(f.TextureDecoys) != textureCellRows*textureCellCols || f.Image == nil || f.Background == nil {
+		return false
+	}
+	allowed := func(c color.RGBA) bool {
+		return c == texturePalette[0].(color.RGBA) || c == texturePalette[1].(color.RGBA)
+	}
+	for y := 0; y < frameHeight; y++ {
+		for x := 0; x < frameWidth; x++ {
+			if !allowed(f.Image.RGBAAt(x, y)) || !allowed(f.Background.RGBAAt(x, y)) {
+				return false
 			}
 		}
 	}
-	return n > 0 && m > 0 && int64(ink)*int64(m) >= int64(paper+1600*m)*int64(n)
+	for cy := 0; cy < textureCellRows; cy++ {
+		for cx := 0; cx < textureCellCols; cx++ {
+			bg := f.Background.RGBAAt(cx*textureCellSize, cy*textureCellSize)
+			fg := f.Image.RGBAAt(cx*textureCellSize, cy*textureCellSize)
+			for dy := 0; dy < textureCellSize; dy++ {
+				for dx := 0; dx < textureCellSize; dx++ {
+					x, y := cx*textureCellSize+dx, cy*textureCellSize+dy
+					if f.Background.RGBAAt(x, y) != bg || f.Image.RGBAAt(x, y) != fg {
+						return false
+					}
+				}
+			}
+		}
+	}
+	return true
+}
+
+func textureSmallPhaseSupport(f candidateFrame, glyph []uint8, box image.Rectangle) bool {
+	box = box.Inset(-3)
+	support, total := 0, 0
+	for y := range 80 {
+		v := 12*y + 1
+		cy := min(frameHeight-1, (v+5)/10)
+		for x := range 220 {
+			u := 12*x + 1
+			cx := min(frameWidth-1, (u+5)/10)
+			if !image.Pt(cx, cy).In(box) || glyph[cy*frameWidth+cx] == 0 {
+				continue
+			}
+			total++
+			visible := false
+			for dy := 0; dy < 2 && !visible; dy++ {
+				for dx := 0; dx < 2; dx++ {
+					x0, y0 := min(frameWidth-1, u/10+dx), min(frameHeight-1, v/10+dy)
+					visible = visible || f.Image.RGBAAt(x0, y0) != f.Background.RGBAAt(x0, y0)
+				}
+			}
+			if visible {
+				support++
+			}
+		}
+	}
+	return total >= 40 && support*100 >= 70*total
 }
 
 func validateTexture(f candidateFrame) string {
 	if candidateValidate(f) != nil {
 		return "texture-geometry"
 	}
-	strength := func(x, y int) int {
-		return int(math.Abs(float64(f.Image.RGBAAt(x, y).G) - textureMid))
+	if !textureCellRaster(f) {
+		return "texture-pair"
 	}
+	glyphCells := make([]bool, textureCellRows*textureCellCols)
 	last := 0
 	for _, glyph := range f.Glyphs {
-		total, ink, small := 0, 0, 0
+		total, visible := 0, 0
 		var box image.Rectangle
 		for p, a := range glyph {
 			if a == 0 {
@@ -289,35 +371,42 @@ func validateTexture(f candidateFrame) string {
 			}
 			x, y := p%frameWidth, p/frameWidth
 			box = box.Union(image.Rect(x, y, x+1, y+1))
+			cell := (y/textureCellSize)*textureCellCols + x/textureCellSize
+			glyphCells[cell] = true
 			total++
-			ink += strength(x, y)
-			if x%6 != 2 && y%6 != 2 && f.Image.RGBAAt(x, y) != f.Background.RGBAAt(x, y) {
-				small++
+			if f.Image.RGBAAt(x, y) != f.Background.RGBAAt(x, y) {
+				visible++
 			}
 		}
-		left, right := box.Min.X&^1, (box.Max.X-1)|1
-		if left-last < 4 || small < 55 {
+		left := box.Min.X &^ (textureCellSize - 1)
+		right := (box.Max.X - 1) | (textureCellSize - 1)
+		if left-last < textureCellSize || visible*100 < 80*total {
 			return "texture-fusion"
 		}
 		last = right + 1
-		// Sample both gutters in the final raster, not the unshifted carrier.
-		paper := 0
-		for y := range frameHeight {
-			paper += strength(left-1, y) + strength(right+1, y)
+		if !textureSmallPhaseSupport(f, glyph, box) {
+			return "texture-small-support"
 		}
-		if ink*2*frameHeight < (paper+36*2*frameHeight)*total {
-			return "texture-contrast"
+	}
+	decoyPixels := 0
+	for cell, decoy := range f.TextureDecoys {
+		if decoy == 0 {
+			continue
 		}
-		if !textureSmallContrast(f.Image, glyph, box) {
-			return "texture-small-contrast"
+		if glyphCells[cell] {
+			return "texture-decoys"
 		}
+		decoyPixels++
+	}
+	if decoyPixels < 8 || decoyPixels > 15 {
+		return "texture-decoys"
 	}
 	return ""
 }
 
 func textureAtlas(ctx context.Context, answer, level string, seed uint64) (*image.Paletted, renderReport, error) {
 	report := renderReport{Reasons: map[string]int{}}
-	if level != "hell" || !validTextAnswer(answer) {
+	if level != "hell" || !validTextureAnswer(answer) {
 		return nil, report, errRejected
 	}
 	for attempt := range 4 {

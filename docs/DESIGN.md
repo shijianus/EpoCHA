@@ -1,10 +1,10 @@
 # EpoCHA — 从零开始的基础验证框
 
-> R037.5 · 2026-12-29。统一题框中的地狱档 `texture` 改用平直弱底纹与放大粗体，继续使用静态 PNG，见 [DECISIONS R037.5](DECISIONS.md)。历史测量不适用于本版，真人与抗 AI/OCR 未验收。
+> R037.6 · 2026-12-30。统一题框中的地狱档 `texture` 使用等对比、等格距的纯相位棋盘纹理与受控几何扰动，继续使用静态 PNG，见 [DECISIONS R037.6](DECISIONS.md)。R037.5 的历史测量不适用于本版；真人与抗 AI/OCR 未验收。
 >
-> 指定 Linux 主机从 GitHub 检出本版后，在隔离的 Go 1.27.3 环境执行 `EPOCHA_R037_SHEET_DIR="$run" go test -count=1 -run '^TestR037TextureContrastSheet$' .`，`$run` 为仓库外全新临时目录。输出 `texture-contrast.png`，从上到下是底纹强度 0.5/1/1.5 倍，从左到右是笔画强度 0.8/1/1.1 倍，中央用签发渲染器原图逐像素核对。只使用固定合成样例，不替换实验室的历史题图。
+> 指定 Linux 主机从 GitHub 检出本版后，在隔离的 Go 1.27.3 环境执行 `go test -count=1 -run '^TestR037Texture' .`。Texture 专项测试包括单一色对/4×4 格距、一阶模糊、二阶局部标准差、频谱相关、缩小支撑、几何缺口与诱饵布局；若需要输出对照图，使用仓库外全新临时目录。只使用固定合成样例，不替换实验室的历史题图。
 >
-> 本轮使用指定 Linux 主机独立检出与回环监听，工程结果以实际检出提交为准。`docs/r035-init.mjs` 在本分支创建全新试玩站时，同时在全局与演示站点启用 11 种地狱档视觉模式（含 `texture`、`slide` 和 `flashlight`）；不更新既有站点和通用 `-init` 的默认授权。人工验证项未完成。
+> 本轮使用指定 Linux 工程环境独立检出与回环监听，工程结果以实际检出提交为准。Texture 仍只在 `text-recognition / hell` 且全局与站点同时允许时签发，保持 `experimental-visual`。人工验证、真机、辅助技术、OCR 与现代视觉模型评测必须单独报告，不能由统计守卫代替。
 
 > R040 · 2026-12-29。长按和二维扰字共用居中题框，外框不超过可见视口面积的三分之一。地狱档「手电寻字」`flashlight` 只在框内黑色题面滑动，从左到右找出六个错开行列的字符。见 [DECISIONS R040](DECISIONS.md) 与 [题框约定](QUESTION-UI.md)。
 >

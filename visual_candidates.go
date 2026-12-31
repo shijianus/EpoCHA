@@ -27,6 +27,7 @@ type candidateFrame struct {
 	FeatureRatio float64
 	RemovedRatio float64
 	Background   *image.RGBA
+	TextureDecoys []uint8
 }
 
 func candidateBlend(a, b color.RGBA, t float64) color.RGBA {

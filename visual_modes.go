@@ -115,9 +115,14 @@ func generateVisualQuestionContext(ctx context.Context, kind, level, mode string
 		if canonicalQuestionType(kind) != textRecognitionType.ID {
 			return generated{}, errRejected
 		}
-		ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
-		defer cancel()
-		answer, err := sampleTextAnswer()
+			ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+			defer cancel()
+			answerSampler := sampleTextAnswer
+			if mode == "texture" {
+				answerSampler = sampleTextureAnswer
+			}
+			answer, err := answerSampler()
+
 		if err != nil {
 			return generated{}, err
 		}
@@ -149,9 +154,13 @@ func generateVisualQuestionContext(ctx context.Context, kind, level, mode string
 		if mode == "flashlight" {
 			g.instruction = "从左到右输入六位，区分大小写。"
 		}
-		if mode == "slide" {
-			g.instruction = "左右滑动，输入六位，区分大小写。"
-		}
+			if mode == "slide" {
+				g.instruction = "左右滑动，输入六位，区分大小写。"
+			}
+			if mode == "texture" {
+				g.instruction = textureInstruction
+			}
+
 		g.renderReport = report
 		return g, err
 	}

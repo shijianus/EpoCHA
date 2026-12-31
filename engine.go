@@ -26,6 +26,7 @@ var errRejected = errors.New("challenge-rejected")
 const fogVerifierVersion byte = 1
 const fogAnswerPurpose = "answer/letters-veil-v2"
 const textVerifierVersion byte = 2
+const textureTextVerifierVersion byte = 3
 const textAnswerPurpose = "answer/text-recognition-v1"
 
 type engine struct {
@@ -339,10 +340,17 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	if _, err = tx.ExecContext(ctx, "DELETE FROM responses WHERE expires<=?", now); err != nil {
 		return q, err
 	}
-	verifier := e.digest("answer", id+":"+g.answer)
-	if kind == textRecognitionType.ID {
-		verifier = append([]byte{textVerifierVersion}, e.digest(textAnswerPurpose, id+":"+g.answer)...)
-	}
+		verifier := e.digest("answer", id+":"+g.answer)
+		if kind == textRecognitionType.ID {
+			version := textVerifierVersion
+			answer := g.answer
+			if renderMode == "texture" {
+				version = textureTextVerifierVersion
+				answer = strings.ToUpper(answer)
+			}
+			verifier = append([]byte{version}, e.digest(textAnswerPurpose, id+":"+answer)...)
+		}
+
 	r, err := tx.ExecContext(ctx, `INSERT INTO challenges(id,site,origin,kind,mode,level,expires,issued,verifier,nonce,bits) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM challenges)<4096 AND (SELECT COUNT(*) FROM challenges WHERE site=? AND state=0 AND expires>?)<128`, id, site, origin, kind, mode, level, expires, now, verifier, nonce, bits, site, now)
 	if err != nil {
 		return q, err
@@ -382,8 +390,8 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	}
 	q = challengeDTO{Token: e.sign(claims{"challenge", id, site, origin, expires, bits}), Expires: expires, Type: kind, Mode: mode, Level: level, Instruction: g.instruction, Image: g.image, Mime: g.mime, Rows: g.rows, Choices: 6, Text: g.text, Hints: g.hints, Pow: powSpec{nonce, bits}, Assurance: assurance}
 	q.HoldMS = holdMS
-	q.CaseSensitive = kind == textRecognitionType.ID
-	if q.CaseSensitive {
+	q.CaseSensitive = kind == textRecognitionType.ID && renderMode != "texture"
+	if kind == textRecognitionType.ID {
 		q.RenderMode, q.Presentation, q.RendererVersion = renderMode, visualPresentation(renderMode), visualVersion(renderMode)
 	}
 	if isLettersType(kind) {
@@ -487,7 +495,20 @@ func (e *engine) redeem(ctx context.Context, token, origin, nonce, answer string
 
 func (e *engine) matchesAnswer(kind, id string, verifier []byte, answer string) bool {
 	if kind == textRecognitionType.ID {
-		if len(verifier) != 1+sha256.Size || verifier[0] != textVerifierVersion || !validTextAnswer(answer) {
+		if len(verifier) != 1+sha256.Size {
+			return false
+		}
+		switch verifier[0] {
+		case textVerifierVersion:
+			if !validTextAnswer(answer) {
+				return false
+			}
+		case textureTextVerifierVersion:
+			answer = strings.ToUpper(answer)
+			if !validTextureAnswer(answer) {
+				return false
+			}
+		default:
 			return false
 		}
 		return subtle.ConstantTimeCompare(verifier[1:], e.digest(textAnswerPurpose, id+":"+answer)) == 1

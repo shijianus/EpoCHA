@@ -76,7 +76,8 @@
     }
   }
   function enabled() {
-    const format = question?.case_sensitive === true ? /^[A-Za-z0-9]{6}$/ : /^[A-Za-z]{6}$/;
+    const format = question?.render_mode === "texture" ? /^[ACDEFGHJKMNPRTUVWXY346789]{6}$/i :
+      question?.case_sensitive === true ? /^[A-Za-z0-9]{6}$/ : /^[A-Za-z]{6}$/;
     submit.disabled = busy || !proof || !format.test(input.value);
   }
   function clear() {
@@ -131,7 +132,8 @@
       const q = await api("/api/challenge", {type:kind, mode:"visual", site_key:params.get("site"),
         origin, level, render_mode:requested, ...(replace ? {replace_challenge:replace} : {})}, signal);
       if (signal.aborted) return;
-      if (q.type !== kind || q.mode !== "visual" || q.level !== level || q.case_sensitive !== true ||
+      if (q.type !== kind || q.mode !== "visual" || q.level !== level ||
+          (q.case_sensitive === true) !== (q.render_mode !== "texture") ||
           typeof q.challenge !== "string" || !q.challenge || q.mime !== "image/png" || typeof q.image !== "string" ||
           q.image.length > 87384 || !Number.isSafeInteger(q.expires) || q.expires * 1000 <= Date.now()) throw Error();
       if (!validMode(q.render_mode) || (requested !== undefined && q.render_mode !== requested)) throw Error();
@@ -141,6 +143,7 @@
       if (q.presentation !== (searching || sliding ? "interactive" : still ? "static" : "animated")) throw Error();
       if (searching && q.renderer_version !== "r040.1") throw Error();
       if (sliding && q.renderer_version !== "r039.1") throw Error();
+      if (q.render_mode === "texture" && q.renderer_version !== "r037.6") throw Error();
       const image = new Image();
       image.src = "data:image/png;base64," + q.image;
       await image.decode();
@@ -164,8 +167,11 @@
         canvas.setAttribute("aria-label", "左右拖动或用下方滑块逐段显字，停下后重新遮住");
       } else {
         atlas = image;
-        instruction.textContent = scanning() ? "随光带依次输入六位，区分大小写。" : "从左到右输入六位字符，区分大小写。";
-        canvas.setAttribute("aria-label", scanning() ? "从左到右循环显影的六位大小写字母与数字，可放慢速度" : "六位大小写字母与数字");
+        const texture = q.render_mode === "texture";
+        instruction.textContent = texture ? q.instruction :
+          scanning() ? "随光带依次输入六位，区分大小写。" : "从左到右输入六位字符，区分大小写。";
+        canvas.setAttribute("aria-label", texture ? "从左到右输入六位大写字母或数字，不区分大小写" :
+          scanning() ? "从左到右循环显影的六位大小写字母与数字，可放慢速度" : "六位大小写字母与数字");
         if (scanning()) paintScan(); else paint();
       }
       input.autocapitalize = "none";

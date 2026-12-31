@@ -80,7 +80,7 @@ func textureMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 		w := min(35, max(25, (4*g.src.Dx()/3)|1))
 		top := max(-68, int(math.Round((float64(g.src.Min.Y)-mask.baseline)*scales[style])))
 		bottom := min(18, int(math.Round((float64(g.src.Max.Y)-mask.baseline)*scales[style])))
-		contentHeight := max(1, bottom-top)
+		contentHeight := min(65, max(1, bottom-top))
 		g.scaleX = float64(g.src.Dx()) / float64(w)
 		g.scaleY = float64(g.src.Dy()) / float64(contentHeight)
 		g.angle = (rng.Float64() - .5) * .60

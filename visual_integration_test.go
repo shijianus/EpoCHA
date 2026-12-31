@@ -54,7 +54,11 @@ func TestR029LiveMatrixAndPrivateBoundary(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if !validTextAnswer(answer) || answers[answer] {
+				valid := validTextAnswer(answer)
+				if mode == "texture" {
+					valid = validTextureAnswer(answer)
+				}
+				if !valid || answers[answer] {
 					t.Fatal("fresh mixed character sample missing")
 				}
 				answers[answer] = true

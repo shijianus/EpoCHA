@@ -63,3 +63,5 @@
 ## 原始记录位置
 
 Linux 上的 `$r/evidence/` 包含主机、命令与退出码、普通/竞态日志、两轮浏览器 `result.json`、公网 `http-result.json`、`browser-public/public-ui.json`、截图与 SHA256SUMS。整理包 `$r/deployment-evidence.tar.gz` 的 SHA-256 为 `1a056425675ac85d9767b16926c06ff4779e867f0c35017115018fe050c95ca4`。不包含配置、数据库、密钥或私有答案记录。
+
+交付时追加状态：公网浏览器在 2026-12-31 10:55 UTC 已输出 PASS、退出码 0。随后取回证据包及最后存活复查时，指定 SSH 入口在握手前持续返回 `Connection closed`；普通 SSH、SCP 和既有代理路径均未恢复。因此本地没有原始证据包副本，最终存活复查记 **BLOCKED**。上述工程与公开 URL 的实际通过记录保留原时点，不据此承诺交付后持续在线，也未回退 Windows 接口或浏览器测试。

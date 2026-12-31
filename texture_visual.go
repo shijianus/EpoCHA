@@ -63,7 +63,7 @@ func textureMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 		scaleX, scaleY, angle, wave float64
 		phase                        float64
 	}
-	width, ascent, descent := 0, 0, 0
+	width := 0
 	for i, c := range answer {
 		style := rng.IntN(2)
 		mask := pool[strings.IndexRune(fogAlphabet, c)][style]
@@ -74,7 +74,7 @@ func textureMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 			return f, errTextureBounds
 		}
 		if i > 0 {
-			width += 4 + rng.IntN(4)
+			width += 8
 		}
 		// Odd advances keep neighbouring letters from sharing a stable cell boundary.
 		w := min(35, max(25, (4*g.src.Dx()/3)|1))
@@ -86,11 +86,14 @@ func textureMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 		g.angle = (rng.Float64() - .5) * .60
 		g.wave = 1.2 + 1.4*rng.Float64()
 		g.phase = rng.Float64() * 2 * math.Pi
-		g.dst = image.Rect(width-4, top-4, width+w+4, bottom+4)
-		width += w
-		ascent, descent = max(ascent, -top), max(descent, bottom)
+		// Reserve the rotated and displaced envelope before fitting it into
+		// its horizontal slot. The mask never touches an adjacent slot.
+		span := 29 + rng.IntN(7)
+		height := int(math.Ceil(math.Abs(math.Sin(g.angle))*float64(w) + math.Cos(g.angle)*float64(contentHeight) + 2*g.wave + 4))
+		g.dst = image.Rect(width, (frameHeight-height)/2, width+span, (frameHeight-height)/2+height)
+		width += span
 	}
-	origin := image.Pt((frameWidth-width)/2+rng.IntN(5)-2, (frameHeight+ascent-descent)/2)
+	origin := image.Pt((frameWidth-width)/2+rng.IntN(3)-1, 0)
 	for i, g := range glyphs {
 		dst := g.dst.Add(origin)
 		if dst.Empty() || !dst.In(image.Rect(4, 4, frameWidth-4, frameHeight-4)) {
@@ -100,9 +103,13 @@ func textureMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 		cx := float64(dst.Min.X+dst.Max.X) / 2
 		cy := float64(dst.Min.Y+dst.Max.Y) / 2
 		cos, sin := math.Cos(g.angle), math.Sin(g.angle)
+		contentWidth := float64(g.src.Dx()) / g.scaleX
+		contentHeight := float64(g.src.Dy()) / g.scaleY
+		envelopeWidth := cos*contentWidth + math.Abs(sin)*contentHeight + 2*g.wave + 4
 		for y := dst.Min.Y; y < dst.Max.Y; y++ {
 			for x := dst.Min.X; x < dst.Max.X; x++ {
 				dx, dy := float64(x)+.5-cx, float64(y)+.5-cy
+				dx *= envelopeWidth / float64(dst.Dx())
 				wx := dx - g.wave*math.Sin(dy/13+g.phase)
 				wy := dy + .65*g.wave*math.Sin(dx/17-g.phase)
 				u := cos*wx + sin*wy

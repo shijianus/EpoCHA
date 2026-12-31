@@ -340,16 +340,16 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	if _, err = tx.ExecContext(ctx, "DELETE FROM responses WHERE expires<=?", now); err != nil {
 		return q, err
 	}
-		verifier := e.digest("answer", id+":"+g.answer)
-		if kind == textRecognitionType.ID {
-			version := textVerifierVersion
-			answer := g.answer
-			if renderMode == "texture" {
-				version = textureTextVerifierVersion
-				answer = strings.ToUpper(answer)
-			}
-			verifier = append([]byte{version}, e.digest(textAnswerPurpose, id+":"+answer)...)
+	verifier := e.digest("answer", id+":"+g.answer)
+	if kind == textRecognitionType.ID {
+		version := textVerifierVersion
+		answer := g.answer
+		if renderMode == "texture" {
+			version = textureTextVerifierVersion
+			answer = strings.ToUpper(answer)
 		}
+		verifier = append([]byte{version}, e.digest(textAnswerPurpose, id+":"+answer)...)
+	}
 
 	r, err := tx.ExecContext(ctx, `INSERT INTO challenges(id,site,origin,kind,mode,level,expires,issued,verifier,nonce,bits) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM challenges)<4096 AND (SELECT COUNT(*) FROM challenges WHERE site=? AND state=0 AND expires>?)<128`, id, site, origin, kind, mode, level, expires, now, verifier, nonce, bits, site, now)
 	if err != nil {

@@ -9,12 +9,12 @@ import (
 )
 
 const (
-	fogUpper          = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-	fogLower          = "abcdefghijklmnopqrstuvwxyz"
-	fogDigits         = "0123456789"
-	fogAlphabet       = fogUpper + fogLower + fogDigits
-	fogInstruction    = "从左到右输入六位字符，区分大小写。"
-	textureAlphabet   = "ACDEFGHJKMNPRTUVWXY346789"
+	fogUpper           = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	fogLower           = "abcdefghijklmnopqrstuvwxyz"
+	fogDigits          = "0123456789"
+	fogAlphabet        = fogUpper + fogLower + fogDigits
+	fogInstruction     = "从左到右输入六位字符，区分大小写。"
+	textureAlphabet    = "ACDEFGHJKMNPRTUVWXY346789"
 	textureInstruction = "从左到右输入六位大写字母或数字（不区分大小写）。"
 )
 

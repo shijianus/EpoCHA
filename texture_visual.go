@@ -11,13 +11,13 @@ import (
 )
 
 const (
-	textureVersion   = "r037.6"
-	textureMid       = 168
-	textureDark      = 136
-	textureLight     = 200
-	textureCellSize  = 4
-	textureCellRows  = frameHeight / textureCellSize
-	textureCellCols  = frameWidth / textureCellSize
+	textureVersion  = "r037.6"
+	textureMid      = 168
+	textureDark     = 136
+	textureLight    = 200
+	textureCellSize = 4
+	textureCellRows = frameHeight / textureCellSize
+	textureCellCols = frameWidth / textureCellSize
 )
 
 var texturePalette = color.Palette{
@@ -58,10 +58,10 @@ func textureMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 		scales[style] = float64(capHeight) / float64(h)
 	}
 	var glyphs [letterCount]struct {
-		mask                         *image.Alpha
-		src, dst                     image.Rectangle
+		mask                        *image.Alpha
+		src, dst                    image.Rectangle
 		scaleX, scaleY, angle, wave float64
-		phase                        float64
+		phase                       float64
 	}
 	width := 0
 	for i, c := range answer {

@@ -21,12 +21,12 @@ var candidateInk = color.RGBA{25, 49, 65, 255}
 var candidateAccent = color.RGBA{151, 66, 44, 255}
 
 type candidateFrame struct {
-	Image        *image.RGBA
-	Glyphs       [6][]uint8 // effective post-composition per-glyph signal, never exported
-	Mode         string
-	FeatureRatio float64
-	RemovedRatio float64
-	Background   *image.RGBA
+	Image         *image.RGBA
+	Glyphs        [6][]uint8 // effective post-composition per-glyph signal, never exported
+	Mode          string
+	FeatureRatio  float64
+	RemovedRatio  float64
+	Background    *image.RGBA
 	TextureDecoys []uint8
 }
 

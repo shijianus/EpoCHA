@@ -24,7 +24,7 @@ func TestR037TextureAnswerContract(t *testing.T) {
 	fixture := append([]byte{textureTextVerifierVersion}, e.digest(textAnswerPurpose, "fixture:AC7DFG")...)
 	for _, tc := range []struct {
 		answer string
-		want bool
+		want   bool
 	}{{"AC7DFG", true}, {"ac7dfg", true}, {"Ac7dFg", true}, {"AC7DFH", false}, {"AC7 DFG", false}, {"ＡC7DFG", false}, {"AC7DFG\n", false}} {
 		if got := e.matchesAnswer(textRecognitionType.ID, "fixture", fixture, tc.answer); got != tc.want {
 			t.Fatalf("Texture answer %q: got %v, want %v", tc.answer, got, tc.want)

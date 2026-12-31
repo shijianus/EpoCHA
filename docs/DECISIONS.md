@@ -1812,3 +1812,8 @@ NOT_RUN。任何机器通过率都必须描述工具/版本/参数/样本数与�
    SHA-256、OS/架构、工具链、命令及真实退出码，提供 Linux 公测 URL 与 Linux 浏览器证据。
 5. 本次授权是重新部署当前公测工程，保留旧实例与数据作对照，不自动调整视觉参数，不认定用户需求通过。
    Linux amd64 工程公测不扩大正式 Linux arm64 支持范围，不改变 experimental/production_ready 或 M4 结论。
+
+## ADR-043 2026-12-31：r040 Texture 动静双轨实验
+
+仅修改 `restart/r040` 的 `hell / texture`。设计先记录于该工程 [R041](../restart/r040/docs/DECISIONS.md)，沿用 ADR-042 Linux 唯一验收、GitHub 同步与私有答案隔离约束。随机点运动和静态断裂轮廓都只是实验视觉方案；统计门禁不证明抗 AI/OCR，有限帧循环属于攻击者可见材料。静态引擎仅离线对照，不随动态挑战下发同答案线框。指定 Linux 主机不可达时执行结果为 BLOCKED，不能声明达标。
+

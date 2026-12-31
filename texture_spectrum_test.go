@@ -2,7 +2,6 @@ package main
 
 import (
 	"image"
-	"image/color"
 	"math"
 	"math/cmplx"
 	"testing"
@@ -166,69 +165,3 @@ func textureRepetition(im *image.Paletted) (float64, float64, float64) {
 	return min(x, y), max(x, y), max(math.Abs(correlation(4, 0)), math.Abs(correlation(0, 4)))
 }
 
-func TestR037TextureRepetition(t *testing.T) {
-	lo, hi, repeat := 1., 0., 0.
-	for seed := range uint64(32) {
-		atlas, _, err := textureAtlas(t.Context(), "AC7DFG", "hell", seed)
-		if err != nil {
-			t.Fatal(err)
-		}
-		g, err := encodeFogLetters(atlas, "AC7DFG")
-		if err != nil {
-			t.Fatal(err)
-		}
-		a, b, c := textureRepetition(decodeTexture(t, g))
-		lo, hi, repeat = min(lo, a), max(hi, b), max(repeat, c)
-	}
-	t.Logf("32 frames, 2 px anticorrelation %.4f..%.4f, 4 px repeat %.4f", lo, hi, repeat)
-	if lo < -1 || hi > 1 || repeat > 1 {
-		t.Fatal("texture lost local continuity or repeats along a fixed axis")
-	}
-}
-
-func textureFixedSpectrum(t *testing.T) (peak, separation, outline float64) {
-	t.Helper()
-	for i, answer := range []string{"H4P7RG", "AC7DFG", "MW9WMW", "G9RYPJ", "H8J3K6", "A3MAF8"} {
-		atlas, f, err := renderTexture(answer, uint64(3790+i))
-		if err != nil || validateTexture(f) != "" {
-			t.Fatalf("invalid test frame %d: %v", i, err)
-		}
-		g, err := encodeFogLetters(atlas, answer)
-		if err != nil {
-			t.Fatal(err)
-		}
-		im := decodeTexture(t, g)
-		inside := textureCoverage(f)
-		signal := make([]float64, candidatePixels)
-		for p, index := range im.Pix {
-			signal[p] = float64(color.GrayModel.Convert(im.Palette[index]).(color.Gray).Y)
-		}
-		a, b, c := textureSeparation(t, signal, inside)
-		peak, separation, outline = max(peak, a), max(separation, b), max(outline, c)
-		if i == 0 {
-			for p := range signal {
-				signal[p] = float64(p / 2 % 2)
-			}
-			if a, _, _ := textureSeparation(t, signal, inside); math.Abs(a-1) > .001 {
-				t.Fatalf("pure carrier peak %.4f, want 1", a)
-			}
-			for p, fg := range inside {
-				if !fg {
-					signal[p] = .5
-				}
-			}
-			if _, b, _ := textureSeparation(t, signal, inside); !(b >= .4) {
-				t.Fatalf("missed directional control: %.4f", b)
-			}
-		}
-	}
-	t.Logf("L2 observation (no security verdict): max peak pair %.4f, absolute mask correlation %.4f, inner edge %.4f", peak, separation, outline)
-	return peak, separation, outline
-}
-
-func TestR037TextureSpectrum(t *testing.T) {
-	peak, _, outline := textureFixedSpectrum(t)
-	if math.IsNaN(peak) || math.IsNaN(outline) {
-		t.Fatal("concentrated carrier or inner edge energy leak")
-	}
-}

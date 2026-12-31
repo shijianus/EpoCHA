@@ -96,7 +96,9 @@ func (e *engine) textRenderModes(ctx context.Context, site string) []textRenderM
 	add("relief", "曲面留白 · 静态实验", "candidate")
 	names := []string{"Negative Space · 正负空间", "Deconstructed · 解构字形", "Contour · 轮廓字形", "Fragmented · 分段字形", "Gestalt · 视觉补全", "Texture · 纹理字形"}
 	for i, mode := range candidateModes {
-		add(mode, names[i]+" · 静态实验", "historical")
+		label := names[i]+" · 静态实验"
+		if mode == "texture" { label = names[i]+" · 动态实验" }
+		add(mode, label, "historical")
 	}
 	add("adaptive", "冷蓝流形 · 动画", "historical")
 	add("slide", "滑动显字 · 交互实验", "candidate")

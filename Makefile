@@ -15,6 +15,7 @@ check:
 	CGO_ENABLED=1 go test -race -count=1 ./...
 	for file in web/*.js; do node --check "$$file"; done
 	node --test linux-policy.test.mjs
+	node --test texture-playback.test.mjs
 
 build:
 	mkdir -p bin

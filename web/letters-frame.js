@@ -24,6 +24,7 @@
   let controller, question, atlas, frame = 0, clock, expiry, proof = "";
   let paused = preference.matches, busy = false, presented = false;
   let slow = preference.matches, elapsed = 0, lastTick, animation;
+  let texturePaused = preference.matches;
   let expanded = false, lamp;
   function searchLayout(active) {
     if (expanded === active) return;
@@ -32,6 +33,7 @@
     post("flashlight", {active});
   }
   const scanning = () => question?.render_mode === "adaptive";
+  const texturing = () => question?.render_mode === "texture";
   function post(action, data = {}) { parent.postMessage({channel, action, ...data}, origin); }
   function present() {
     if (presented) return;
@@ -39,6 +41,10 @@
     requestAnimationFrame(() => post("present"));
   }
   function paint() {
+    if (texturing()) {
+      texturePlayback.paint(ctx, atlas, elapsed, texturePaused);
+      return;
+    }
     const current = question?.presentation === "static" ? 0 : frame;
     ctx.drawImage(atlas, current % 4 * canvas.width, Math.floor(current / 4) * canvas.height,
       canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
@@ -47,6 +53,13 @@
     coldScan.paint(ctx, atlas, elapsed, preference.matches);
   }
   function tick(now) {
+    if (texturing()) {
+      if (lastTick !== undefined) elapsed += Math.min(now - lastTick, 100);
+      lastTick = now;
+      paint();
+      animation = requestAnimationFrame(tick);
+      return;
+    }
     if (lastTick !== undefined) elapsed = (elapsed + (now - lastTick) * (slow ? .5 : 1)) % coldScan.period;
     lastTick = now;
     paintScan();
@@ -60,6 +73,14 @@
   function playback() {
     stopPlayback();
     if (!atlas) return;
+    if (texturing()) {
+      motion.disabled = false;
+      motion.textContent = texturePaused ? "播放动态噪点" : "暂停动态（隐藏）";
+      canvas.setAttribute("aria-label", texturePaused ? "动态题面已暂停并隐藏" : "从左到右输入六位大写字母或数字，不区分大小写");
+      paint();
+      if (!texturePaused && !document.hidden) animation = requestAnimationFrame(tick);
+      return;
+    }
     motion.disabled = question.presentation === "static";
     if (motion.disabled) {
       motion.textContent = "静态实验模式";
@@ -76,7 +97,7 @@
     }
   }
   function enabled() {
-    const format = question?.render_mode === "texture" ? /^[ACDEFGHJKMNPRTUVWXY346789]{6}$/i :
+    const format = question?.render_mode === "texture" ? /^[34679ACDEFGHJKMNPQRTUVWXY]{6}$/i :
       question?.case_sensitive === true ? /^[A-Za-z0-9]{6}$/ : /^[A-Za-z]{6}$/;
     submit.disabled = busy || !proof || !format.test(input.value);
   }
@@ -87,6 +108,7 @@
     stopPlayback();
     question = atlas = null;
     elapsed = frame = 0;
+    texturePaused = preference.matches;
     motion.textContent = "动画速度";
     proof = "";
     busy = false;
@@ -139,17 +161,18 @@
       if (!validMode(q.render_mode) || (requested !== undefined && q.render_mode !== requested)) throw Error();
       const searching = q.render_mode === "flashlight";
       const sliding = q.render_mode === "slide";
-      const still = q.render_mode !== "r027" && q.render_mode !== "adaptive";
+      const texture = q.render_mode === "texture";
+      const still = q.render_mode !== "r027" && q.render_mode !== "adaptive" && !texture;
       if (q.presentation !== (searching || sliding ? "interactive" : still ? "static" : "animated")) throw Error();
       if (searching && q.renderer_version !== "r040.1") throw Error();
       if (sliding && q.renderer_version !== "r039.1") throw Error();
-      if (q.render_mode === "texture" && q.renderer_version !== "r037.6") throw Error();
+      if (texture && q.renderer_version !== texturePlayback.version) throw Error();
       const image = new Image();
       image.src = "data:image/png;base64," + q.image;
       await image.decode();
       if (signal.aborted) return;
       const width = searching ? 672 : (sliding ? 2 : still ? 1 : 4) * canvas.width;
-      const height = searching ? 336 : (still ? 1 : 3) * canvas.height;
+      const height = searching ? 336 : (texture ? texturePlayback.rows : still ? 1 : 3) * canvas.height;
       if (image.naturalWidth !== width || image.naturalHeight !== height) throw Error();
       const flashlight = searching ? await import("/flashlight.js") : null;
       const slide = sliding ? await import("/slide-reveal.js") : null;
@@ -167,7 +190,6 @@
         canvas.setAttribute("aria-label", "左右拖动或用下方滑块逐段显字，停下后重新遮住");
       } else {
         atlas = image;
-        const texture = q.render_mode === "texture";
         instruction.textContent = texture ? q.instruction :
           scanning() ? "随光带依次输入六位，区分大小写。" : "从左到右输入六位字符，区分大小写。";
         canvas.setAttribute("aria-label", texture ? "从左到右输入六位大写字母或数字，不区分大小写" :
@@ -180,7 +202,7 @@
       playback();
       input.disabled = refresh.disabled = false;
       focus.focus({preventScroll:true});
-      feedback.textContent = message;
+      feedback.textContent = message || (texturing() && texturePaused ? "题图已按减少动态偏好隐藏，可点击播放动态噪点。" : "");
       expiry = setTimeout(() => unavailable("题目已过期，请换一题。"), q.expires * 1000 - Date.now());
       present();
       const solution = await solveQuestionProof(q.pow, signal);
@@ -219,10 +241,17 @@
   input.addEventListener("input", () => { input.setAttribute("aria-invalid", "false"); enabled(); });
   refresh.addEventListener("click", () => load("", question?.expires * 1000 > Date.now() ? question.challenge : ""));
   motion.addEventListener("click", () => {
+    if (texturing()) {
+      texturePaused = !texturePaused;
+      if (feedback.textContent.startsWith("题图已按减少动态偏好隐藏")) feedback.textContent = "";
+      playback();
+      return;
+    }
     if (scanning()) slow = !slow; else paused = !paused;
     playback();
   });
   preference.addEventListener("change", () => {
+    if (texturing()) { texturePaused = preference.matches; playback(); return; }
     slow = paused = preference.matches;
     if (paused && atlas && !scanning()) { frame = 0; paint(); }
     playback();

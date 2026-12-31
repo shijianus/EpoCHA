@@ -1,0 +1,21 @@
+{
+  "renderer": "r041.1",
+  "status": "BLOCKED",
+  "date": "2026-12-31",
+  "reason": "Designated Linux SSH connection closed/reset before authentication",
+  "ssh_exit_code": 255,
+  "host_os_arch": null,
+  "toolchain": null,
+  "binary_sha256": null,
+  "gates": {
+    "L1": {"status": "BLOCKED", "values": null},
+    "L2": {"status": "BLOCKED", "values": null},
+    "L3": {"status": "BLOCKED", "values": null},
+    "L4": {"status": "BLOCKED", "values": null}
+  },
+  "format_vet_build_unit_race_node_browser": "BLOCKED",
+  "human_readability": "NOT_RUN",
+  "ocr_vlm_optical_flow": "NOT_RUN",
+  "production_ready": false,
+  "public_deployment": "NOT_RUN"
+}

@@ -14,7 +14,7 @@ const (
 	fogDigits          = "0123456789"
 	fogAlphabet        = fogUpper + fogLower + fogDigits
 	fogInstruction     = "从左到右输入六位字符，区分大小写。"
-	textureAlphabet    = "ACDEFGHJKMNPRTUVWXY346789"
+	textureAlphabet    = "34679ACDEFGHJKMNPQRTUVWXY"
 	textureInstruction = "从左到右输入六位大写字母或数字（不区分大小写）。"
 )
 
@@ -36,6 +36,14 @@ func validTextAnswer(answer string) bool {
 func validTextureAnswer(answer string) bool {
 	return len(answer) == letterCount && !strings.ContainsFunc(answer, func(r rune) bool {
 		return !strings.ContainsRune(textureAlphabet, r)
+	})
+}
+
+// Old version-3 rows may contain 8. Keep their exact, case-folded HMAC
+// verification usable while new generation uses only the 25-character pool.
+func validTextureResponse(answer string) bool {
+	return len(answer) == letterCount && !strings.ContainsFunc(answer, func(r rune) bool {
+		return !strings.ContainsRune(textureAlphabet+"8", r)
 	})
 }
 

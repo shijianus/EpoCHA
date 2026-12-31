@@ -73,7 +73,7 @@ func visualPresentation(mode string) string {
 	if mode == "flashlight" || mode == "slide" {
 		return "interactive"
 	}
-	if mode == "r027" || mode == "adaptive" {
+	if mode == "r027" || mode == "adaptive" || mode == "texture" {
 		return "animated"
 	}
 	return "static"

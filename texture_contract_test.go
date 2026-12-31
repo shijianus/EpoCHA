@@ -3,7 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
-	"math/rand/v2"
+	
 	"strings"
 	"testing"
 )
@@ -15,7 +15,7 @@ func TestR037TextureAnswerContract(t *testing.T) {
 			t.Fatal("invalid Texture sample", err)
 		}
 	}
-	for _, answer := range []string{"H4P7QG", "Ab7Def", "AC7DF", "AC7DFGG", "AC7D0G", "AC7DOG", "AC7DIG", "AC7D1G", "AC7D5G", "AC7DSG", "AC7D2G", "AC7DZG", "ＡC7DFG"} {
+	for _, answer := range []string{"H4P8QG", "Ab7Def", "AC7DF", "AC7DFGG", "AC7D0G", "AC7DOG", "AC7DIG", "AC7D1G", "AC7D5G", "AC7DSG", "AC7D2G", "AC7DZG", "ＡC7DFG"} {
 		if validTextureAnswer(answer) {
 			t.Fatalf("invalid alphabet accepted: %q", answer)
 		}
@@ -53,7 +53,7 @@ func TestR037TexturePublicAndConsumption(t *testing.T) {
 	const origin = "https://test.example"
 	for _, correct := range []bool{false, true} {
 		q, err := e.issueVisualReplacing(t.Context(), "test", origin, "hell", textRecognitionType.ID, "visual", "", "texture")
-		if err != nil || q.CaseSensitive || q.RendererVersion != "r037.6" || q.Presentation != "static" || q.Assurance != "experimental-visual" {
+		if err != nil || q.CaseSensitive || q.RendererVersion != "r041.1" || q.Presentation != "animated" || q.Assurance != "experimental-visual" {
 			t.Fatal("Texture public contract", err)
 		}
 		public, _ := json.Marshal(q)
@@ -91,44 +91,9 @@ func TestR037TexturePublicAndConsumption(t *testing.T) {
 	}
 }
 
-func TestR037TextureLayoutDiagnostic(t *testing.T) {
-	for seed := range uint64(12) {
-		rng := rand.New(rand.NewPCG(seed, seed^0x3701face))
-		m, err := textureMasks("AC7DFG", rng)
-		if err != nil {
-			t.Fatalf("seed %d masks: %v", seed, err)
-		}
-		p, err := texturePhases(&m, rng)
-		if err != nil {
-			t.Fatalf("seed %d phases: %v", seed, err)
-		}
-		if _, err := textureDecoys(p, rng); err != nil {
-			t.Fatalf("seed %d decoys: %v", seed, err)
-		}
-		_, f, err := renderTexture("AC7DFG", seed)
-		if err != nil {
-			t.Errorf("seed %d render: %v", seed, err)
-			continue
-		}
-		if reason := validateTexture(f); reason != "" {
-			t.Errorf("seed %d guard: %s", seed, reason)
-		}
-	}
-}
-
-func TestR037TextureAlphabetLayouts(t *testing.T) {
-	for _, char := range textureAlphabet {
-		answer := strings.Repeat(string(char), letterCount)
-		for seed := range uint64(8) {
-			rng := rand.New(rand.NewPCG(seed, seed^0x3701face))
-			m, err := textureMasks(answer, rng)
-			if err != nil {
-				t.Errorf("synthetic %c seed %d masks: %v", char, seed, err)
-				continue
-			}
-			if _, err := texturePhases(&m, rng); err != nil {
-				t.Errorf("synthetic %c seed %d phases: %v", char, seed, err)
-			}
-		}
-	}
+func TestR041TextureLegacyEight(t *testing.T) {
+ e := testEngine(t)
+ fixture := append([]byte{textureTextVerifierVersion}, e.digest(textAnswerPurpose, "fixture:AC7D8G")...)
+ if !e.matchesAnswer(textRecognitionType.ID, "fixture", fixture, "ac7d8g") { t.Fatal("legacy in-flight Texture answer rejected") }
+ if e.matchesAnswer(textRecognitionType.ID, "fixture", fixture, "ac7dqg") { t.Fatal("wrong answer accepted") }
 }

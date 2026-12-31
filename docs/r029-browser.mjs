@@ -244,6 +244,19 @@ try {
    assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth'));
    assert.ok(await evaluate(`(()=>{const d=document.querySelector('iframe').contentDocument;return d.documentElement.scrollWidth<=d.documentElement.clientWidth&&['#sample','#answer','#submit','#refresh'].every(s=>{const r=d.querySelector(s).getBoundingClientRect();return r.x>=0&&r.y>=0&&r.right<=d.documentElement.clientWidth+1&&r.bottom<=d.documentElement.clientHeight+1})})()`));
    if(level==='hell')await shot(mode.id+'-375.png');
+   if(mode.id==='texture'){
+    const moving=await pixels();
+    await until('Texture advances at 30FPS',async()=>await pixels()!==moving);
+    await evaluate(lookup('#motion')+'.click()');
+    assert.match(await evaluate(lookup('#motion')+'.textContent'),/播放动态噪点/);
+    const still=await pixels();
+    await stable(true);
+    assert.equal(await pixels(),still,'paused Texture stays hidden');
+    assert.ok(await evaluate(`Array.from(${lookup('#sample')}.getContext('2d').getImageData(0,0,264,96).data).every(v=>v===0)`));
+    await evaluate(lookup('#motion')+'.click()');
+    assert.match(await evaluate(lookup('#motion')+'.textContent'),/暂停动态/);
+    await until('Texture resumes',async()=>await pixels()!==still);
+   }
    if(mode.id==='slide'){
     const {checkSlide}=await import('./r039-slide.mjs');
     await checkSlide({call,evaluate,lookup,pixels,until,stable,shot});

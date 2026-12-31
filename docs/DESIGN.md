@@ -1,5 +1,7 @@
 # EpoCHA — 从零开始的基础验证框
 
+> 当前修改 R041：`texture` 改为随机点运动实验，静态线框仅离线对照；[交付与 BLOCKED 项](TEXTURE-R041.md)。下方 R037.6 URL 与 PASS 均是历史部署，尚未更新为本轮源码。
+
 > 2026-12-31 公测部署：[Texture R037.6 / 8543](https://8543-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/play/text-recognition?level=hell&render_mode=texture)。运行源码 `80f64a0`，Linux 工程与公网浏览器通过；[完整部署收据与未验收项](DEPLOYMENT-2026-12-31.md)。
 
 > R037.6 · 2026-12-30。统一题框中的地狱档 `texture` 使用等对比、等格距的纯相位棋盘纹理与受控几何扰动，继续使用静态 PNG，见 [DECISIONS R037.6](DECISIONS.md)。R037.5 的历史测量不适用于本版；真人与抗 AI/OCR 未验收。
@@ -228,3 +230,5 @@
 两轮 `TestR029BrowserIntegration` 均在 Linux 回环测试服务与真实 Chromium 上执行。`matrix` 中 `hell / adaptive` 在 375×667 下换题、兑换及业务核验成功。另有键盘切半速、恢复常速、减少动态下持续播放、错答换题检查。`display` 的七种条件属于静态款。正确答案由隔离测试夹具提供。[单帧截图](r034-evidence/2026-12-15/canvas/adaptive-375.png)仅记录画面。
 
 **NOT_RUN**  真人在 1.8 秒内读全六位、真机、辅助技术、其他浏览器与现代模型。人工验证项未完成。未开放公网服务，未更改默认题型或正式平台支持范围。工程二进制和 R033 `235c9aa` 至 R034 `c68b82d` 的增量补丁保存在本地 `bin/`，对应 [SHA-256 清单](r034-evidence/2026-12-15/SHA256SUMS)。
+> R041 · 2026-12-31。仅 `hell / texture` 替换为随机点运动主图 + 独立断裂线框静态对照。算法、参数、统计检查与未验收边界见 [R041 决策](DECISIONS.md) 及 [交付记录](TEXTURE-R041.md)。本轮指定 Linux SSH 在握手阶段被重设，执行验收 BLOCKED；旧 Texture 测量不继承。
+

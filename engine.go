@@ -505,7 +505,7 @@ func (e *engine) matchesAnswer(kind, id string, verifier []byte, answer string) 
 			}
 		case textureTextVerifierVersion:
 			answer = strings.ToUpper(answer)
-			if !validTextureAnswer(answer) {
+			if !validTextureResponse(answer) {
 				return false
 			}
 		default:

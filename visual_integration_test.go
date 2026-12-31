@@ -74,10 +74,11 @@ func TestR029LiveMatrixAndPrivateBoundary(t *testing.T) {
 				if mode == "r027" {
 					width, height = 1056, 288
 				}
+				if mode == "texture" { width, height = frameWidth*textureColumns, frameHeight*textureRows }
 				if im.Bounds().Dx() != width || im.Bounds().Dy() != height {
 					t.Fatal("presentation dimensions")
 				}
-				if q.RenderMode != mode || q.Presentation != map[bool]string{true: "animated", false: "static"}[mode == "r027"] {
+				if q.RenderMode != mode || q.Presentation != visualPresentation(mode) {
 					t.Fatal("presentation metadata")
 				}
 				sum := sha256.Sum256(raw)

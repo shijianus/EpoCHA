@@ -57,7 +57,7 @@ func decodeTexture(t *testing.T, g generated) *image.Paletted {
 func TestR037TextureLive(t *testing.T) {
 	g, err := generateVisualQuestion("text-recognition", "hell", "texture")
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("%v (%+v)", err, g.renderReport)
 	}
 	decodeTexture(t, g)
 	if g.renderReport.Attempts < 1 || g.renderReport.Attempts > 4 || visualVersion("texture") != "r037.6" || visualPresentation("texture") != "static" {

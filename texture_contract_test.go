@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"math/rand/v2"
 	"strings"
 	"testing"
 )
@@ -92,6 +93,18 @@ func TestR037TexturePublicAndConsumption(t *testing.T) {
 
 func TestR037TextureLayoutDiagnostic(t *testing.T) {
 	for seed := range uint64(12) {
+		rng := rand.New(rand.NewPCG(seed, seed^0x3701face))
+		m, err := textureMasks("AC7DFG", rng)
+		if err != nil {
+			t.Fatalf("seed %d masks: %v", seed, err)
+		}
+		p, err := texturePhases(&m, rng)
+		if err != nil {
+			t.Fatalf("seed %d phases: %v", seed, err)
+		}
+		if _, err := textureDecoys(p, rng); err != nil {
+			t.Fatalf("seed %d decoys: %v", seed, err)
+		}
 		_, f, err := renderTexture("AC7DFG", seed)
 		if err != nil {
 			t.Errorf("seed %d render: %v", seed, err)

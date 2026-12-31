@@ -1,5 +1,11 @@
 # API 接入
 
+## Texture R037.6 · 2026-12-31
+
+仅 `text-recognition / hell / texture` 使用六位 `ACDEFGHJKMNPRTUVWXY346789`，允许重复，不要求混合大小写或同时含数字。题面显示大写；提交时接受同一 ASCII 字母的小写。该模式返回 `renderer_version:"r037.6"`、`presentation:"static"`，`case_sensitive` 为 false（JSON 的 false 零值省略）。请使用同版 `letters-frame.js`，并按响应模式判断输入格式；下方 R026/R027 的全 62 字符与严格大小写说明适用于其它文字模式。旧版本题目继续按各自 verifier 版本判分。
+
+仍须在全局与站点同时允许 `texture`。不改变 Origin、PoW、一次性消费和业务端核验边界，仍为 `experimental-visual`。本次公测入口与工程记录见 [2026-12-31 部署收据](DEPLOYMENT-2026-12-31.md)。
+
 ## R040 · 手电寻字
 
 仅在全局 `experimental_visual_modes` 与目标站点 `visual_modes` **都追加** `flashlight` 后可用。入口 `/play/text-recognition?level=hell&render_mode=flashlight` 或「二维扰字 → 地狱 → 当前实验候选 → 手电寻字」。SDK：`EpoCHA.mountTextRecognition(container, {siteKey, level:"hell", renderMode:"flashlight"})`。请使用同版 SDK、样式和 iframe；无需请求浏览器全屏权限。

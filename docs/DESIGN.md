@@ -1,8 +1,10 @@
 # EpoCHA — 从零开始的基础验证框
 
+> 2026-12-31 公测部署：[Texture R037.6 / 8543](https://8543-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/play/text-recognition?level=hell&render_mode=texture)。运行源码 `80f64a0`，Linux 工程与公网浏览器通过；[完整部署收据与未验收项](DEPLOYMENT-2026-12-31.md)。
+
 > R037.6 · 2026-12-30。统一题框中的地狱档 `texture` 使用等对比、等格距的纯相位棋盘纹理与受控几何扰动，继续使用静态 PNG，见 [DECISIONS R037.6](DECISIONS.md)。R037.5 的历史测量不适用于本版；真人与抗 AI/OCR 未验收。
 >
-> 指定 Linux 主机从 GitHub 检出本版后，在隔离的 Go 1.27.3 环境执行 `go test -count=1 -run '^TestR037Texture' .`。Texture 专项测试包括单一色对/4×4 格距、一阶模糊、二阶局部标准差、频谱相关、缩小支撑、几何缺口与诱饵布局；若需要输出对照图，使用仓库外全新临时目录。只使用固定合成样例，不替换实验室的历史题图。
+> 指定 Linux 主机从 GitHub 检出本版后，在隔离的 Go 1.27.3 环境执行 `go test -count=1 -run '^TestR037Texture' .`。Texture 专项断言覆盖单一色对/4×4 格距、缩小支撑、几何缺口与诱饵布局；一阶模糊和频谱仅记录新版观测，二阶局部标准差专项 NOT_RUN，完整局部统计相等尚未验收。若需要输出对照图，使用仓库外全新临时目录。只使用固定合成样例，不替换实验室的历史题图。
 >
 > 本轮使用指定 Linux 工程环境独立检出与回环监听，工程结果以实际检出提交为准。Texture 仍只在 `text-recognition / hell` 且全局与站点同时允许时签发，保持 `experimental-visual`。人工验证、真机、辅助技术、OCR 与现代视觉模型评测必须单独报告，不能由统计守卫代替。
 

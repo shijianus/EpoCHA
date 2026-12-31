@@ -115,3 +115,20 @@ func TestR037TextureLayoutDiagnostic(t *testing.T) {
 		}
 	}
 }
+
+func TestR037TextureAlphabetLayouts(t *testing.T) {
+	for _, char := range textureAlphabet {
+		answer := strings.Repeat(string(char), letterCount)
+		for seed := range uint64(8) {
+			rng := rand.New(rand.NewPCG(seed, seed^0x3701face))
+			m, err := textureMasks(answer, rng)
+			if err != nil {
+				t.Errorf("synthetic %c seed %d masks: %v", char, seed, err)
+				continue
+			}
+			if _, err := texturePhases(&m, rng); err != nil {
+				t.Errorf("synthetic %c seed %d phases: %v", char, seed, err)
+			}
+		}
+	}
+}

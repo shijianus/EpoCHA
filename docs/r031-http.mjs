@@ -14,13 +14,13 @@ const levels=['classic','easy','standard','enhanced','hell'];
 assert.deepEqual(catalog.text_levels,levels);
 assert.deepEqual(catalog.text_profiles.map(p=>p.id),levels);
 const hell=catalog.text_profiles[4],ids=hell.render_modes.map(m=>m.id);
-const order=['adaptive-negative','relief','negative','deconstructed','contour','fragmented','gestalt','texture','adaptive'];
+const order=['adaptive-negative','relief','negative','deconstructed','contour','fragmented','gestalt','texture','adaptive','slide','flashlight'];
 assert.deepEqual(ids,order.filter(id=>ids.includes(id)));
 assert.deepEqual(catalog.text_render_modes,hell.render_modes);
 assert.equal(hell.default_render_mode,ids[0]??'');
 for(const mode of hell.render_modes){
  assert.deepEqual(mode.levels,['hell']);
- assert.equal(mode.group,['adaptive-negative','relief'].includes(mode.id)?'candidate':'historical');
+ assert.equal(mode.group,['adaptive-negative','relief','slide','flashlight'].includes(mode.id)?'candidate':'historical');
 }
 const post=async(body)=>{const r=await fetch(base+'/api/challenge',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify(body)});return {status:r.status,q:await r.json()}};
 const common={site_key:catalog.demo_site,origin:base,type:'text-recognition',mode:'visual'},matrix=[],rejected=[];let previous;
@@ -35,7 +35,8 @@ for(const profile of catalog.text_profiles){
   assert.ok(mode.levels.includes(profile.id));
   const r=await post({...common,level:profile.id,render_mode:mode.id,...(previous?{replace_challenge:previous}:{})});
   assert.equal(r.status,200,mode.id+'/'+profile.id);const q=r.q,b=Buffer.from(q.image,'base64');
-  assert.equal(q.render_mode,mode.id);assert.equal(q.level,profile.id);assert.equal(q.case_sensitive,true);
+  assert.equal(q.render_mode,mode.id);assert.equal(q.level,profile.id);assert.equal(q.case_sensitive===true,mode.id!=='texture');
+  if(mode.id==='texture')assert.equal(q.renderer_version,'r037.6');
   assert.equal(q.presentation,mode.presentation);
   if(mode.id==='adaptive-negative')assert.equal(q.renderer_version,'r033.1');
   if(mode.id==='relief')assert.equal(q.renderer_version,'r032.1');

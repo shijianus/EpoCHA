@@ -223,6 +223,11 @@ func TestR042RigidMotionAndLifetime(t *testing.T) {
 	if r := float64(changed) / float64(n); r < .12 || r > .14 {
 		t.Fatal("renewal flip rate", r)
 	}
+	steps,count:=0,0
+	for cell:=0;cell<10000;cell++ {for generation:=1;generation<=10;generation++ {steps+=textureLifetime(textureHash(uint64(cell)),generation);count++}}
+	meanMS:=1000*float64(steps)/float64(count)/textureFPS
+	t.Logf("100000 independent material lifetimes: mean %.4f ms",meanMS)
+	if meanMS<200||meanMS>280 {t.Fatal("measured visible lifetime",meanMS)}
 }
 
 func TestR042LiveGlyphGeometry(t *testing.T) {

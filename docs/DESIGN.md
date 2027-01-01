@@ -238,3 +238,5 @@
 
 > R042 · 2027-01-01。最新五档 Texture 候选源码 `69b0b99` 已从 GitHub 检出到指定 Linux，独立公开于 8547。公开 Chromium 验证 19 组模式/档位、7 种显示条件通过；L1/L3/L4 仍 FAIL，真人/广义抗 AI/OCR NOT_RUN。旧 R041 与 R043 冻结副本保留。见 [设计](TEXTURE-R042.md)、[统计与工程实测](TEXTURE-R042-VALIDATION.md)及[部署身份、命令与证据](DEPLOYMENT-R042-2027-01-01.md)。
 
+> R042.3 · 2027-01-01。仅当前 Texture 运动相干性修复、非循环帧及 L7 门禁，实施前设计见 [TEXTURE-COHERENCE](TEXTURE-COHERENCE.md)。
+

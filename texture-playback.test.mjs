@@ -12,7 +12,7 @@ test('Texture WebGL: real shader contract, no interpolation, hidden pause, clean
  vm.runInContext(readFileSync(new URL('./web/texture-playback.js',import.meta.url),'utf8'),context);
  const playback=context.texturePlayback;
  assert.equal(playback.version,'r042.1');
- assert.equal(playback.frameAt(1000),30);assert.equal(playback.frameAt(2000),0);
+ assert.equal(playback.frameAt(1000),30);assert.equal(playback.frameAt(2000),60);
  const player=playback.mount(canvas,{});
  player.paint(34,false);assert.equal(calls.filter(c=>c[0]==='drawArrays').length,1);
  player.paint(35,true);assert.equal(calls.filter(c=>c[0]==='drawArrays').length,1);

@@ -46,8 +46,8 @@ type powSpec struct {
 	Bits  int    `json:"bits"`
 }
 type challengeDTO struct {
-	TextureImages []string `json:"texture_images,omitempty"`
-	TextureFrames int `json:"texture_frames,omitempty"`
+	TextureImages   []string   `json:"texture_images,omitempty"`
+	TextureFrames   int        `json:"texture_frames,omitempty"`
 	RendererVersion string     `json:"renderer_version,omitempty"`
 	RenderMode      string     `json:"render_mode,omitempty"`
 	Presentation    string     `json:"presentation,omitempty"`

@@ -28,6 +28,7 @@ func validFogAnswer(answer string) bool {
 }
 
 func validTextAnswer(answer string) bool {
+	if validTextureAnswer(answer) { return true }
 	return len(answer) == letterCount &&
 		!strings.ContainsFunc(answer, func(r rune) bool { return !strings.ContainsRune(fogAlphabet, r) }) &&
 		strings.ContainsAny(answer, fogUpper) && strings.ContainsAny(answer, fogLower) && strings.ContainsAny(answer, fogDigits)
@@ -77,7 +78,7 @@ func generateTextRecognition(level string) (generated, error) {
 	if _, ok := challengeWork[level]; !ok {
 		return generated{}, errors.New("invalid text level")
 	}
-	answer, err := sampleTextAnswer()
+	answer, err := sampleTextureAnswer()
 	if err != nil {
 		return generated{}, err
 	}

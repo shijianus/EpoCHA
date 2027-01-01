@@ -27,6 +27,7 @@ const fogVerifierVersion byte = 1
 const fogAnswerPurpose = "answer/letters-veil-v2"
 const textVerifierVersion byte = 2
 const textureTextVerifierVersion byte = 3
+const cleanTextVerifierVersion byte = 4
 const textAnswerPurpose = "answer/text-recognition-v1"
 
 type engine struct {
@@ -235,6 +236,10 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 			return q, errRejected
 		}
 	}
+	if replace != "" && renderMode == "texture" {
+		var issued int64
+		if e.db.QueryRowContext(ctx, "SELECT issued FROM challenges WHERE id=? AND site=? AND origin=? AND state=0", previous.ID, site, origin).Scan(&issued) != nil || time.Now().Unix()-issued < 2 { return q, errRejected }
+	}
 	if err := e.allowed(ctx, site, origin); err != nil {
 		return q, err
 	}
@@ -306,6 +311,7 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	id, nonce := randomID(), randomID()
 	now := time.Now().Unix()
 	expires := now + 300
+	if kind == textRecognitionType.ID && renderMode == "texture" { expires = now + textureProfiles[level].TTL }
 	tx, err := e.db.BeginTx(ctx, nil)
 	if err != nil {
 		return q, err
@@ -342,12 +348,9 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	}
 	verifier := e.digest("answer", id+":"+g.answer)
 	if kind == textRecognitionType.ID {
-		version := textVerifierVersion
+		version := cleanTextVerifierVersion
 		answer := g.answer
-		if renderMode == "texture" {
-			version = textureTextVerifierVersion
-			answer = strings.ToUpper(answer)
-		}
+		answer = strings.ToUpper(answer)
 		verifier = append([]byte{version}, e.digest(textAnswerPurpose, id+":"+answer)...)
 	}
 
@@ -390,7 +393,8 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	}
 	q = challengeDTO{Token: e.sign(claims{"challenge", id, site, origin, expires, bits}), Expires: expires, Type: kind, Mode: mode, Level: level, Instruction: g.instruction, Image: g.image, Mime: g.mime, Rows: g.rows, Choices: 6, Text: g.text, Hints: g.hints, Pow: powSpec{nonce, bits}, Assurance: assurance}
 	q.HoldMS = holdMS
-	q.CaseSensitive = kind == textRecognitionType.ID && renderMode != "texture"
+	q.CaseSensitive = false
+	if kind == textRecognitionType.ID { q.Instruction = textureInstruction }
 	if kind == textRecognitionType.ID {
 		q.RenderMode, q.Presentation, q.RendererVersion = renderMode, visualPresentation(renderMode), visualVersion(renderMode)
 	}
@@ -503,6 +507,9 @@ func (e *engine) matchesAnswer(kind, id string, verifier []byte, answer string) 
 			if !validTextAnswer(answer) {
 				return false
 			}
+		case cleanTextVerifierVersion:
+			answer = strings.ToUpper(answer)
+			if !validTextureAnswer(answer) { return false }
 		case textureTextVerifierVersion:
 			answer = strings.ToUpper(answer)
 			if !validTextureResponse(answer) {

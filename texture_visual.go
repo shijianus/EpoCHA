@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	textureVersion     = "r041.1"
+	textureVersion     = "r042.1"
 	textureDark        = 136
 	textureLight       = 200
 	textureGrain       = 2
@@ -150,73 +150,8 @@ func renderTextureContext(ctx context.Context, answer string, seed uint64) (*ima
 	if err := ctx.Err(); err != nil {
 		return nil, candidateFrame{}, err
 	}
-	rng := rand.New(rand.NewPCG(seed, seed^0x4101face))
-	f, err := textureMasks(answer, rng)
-	if err != nil {
-		return nil, f, err
-	}
-	if validateTexture(f) != "" {
-		return nil, f, errTextureBounds
-	}
-	// Sample the smooth mask at native resolution, then assign a whole 2px
-	// noise particle. Cutting a particle at the mask edge creates a spatial
-	// contrast seam even when all pixel marginals remain fair binary samples.
-	owner := make([]uint8, candidatePixels)
-	for i, g := range f.Glyphs {
-		for y := 0; y < frameHeight; y += textureGrain {
-			for x := 0; x < frameWidth; x += textureGrain {
-				coverage := 0
-				for dy := range textureGrain {
-					for dx := range textureGrain {
-						coverage += int(g[(y+dy)*frameWidth+x+dx])
-					}
-				}
-				if coverage == 0 || rng.IntN(255*textureGrain*textureGrain) >= coverage {
-					continue
-				}
-				for dy := range textureGrain {
-					for dx := range textureGrain {
-						owner[(y+dy)*frameWidth+x+dx] = uint8(i + 1)
-					}
-				}
-			}
-		}
-	}
-	var fields [letterCount + 1][]uint8
-	for i := range fields {
-		fields[i] = newTextureNoise(rng)
-	}
-	// Every vector has length one grain. No stationary background or region.
-	flows := [letterCount + 1]image.Point{{-1, 0}, {1, 0}, {0, 1}, {0, -1}, {1, 0}, {0, 1}, {0, -1}}
-	atlas := image.NewPaletted(image.Rect(0, 0, textureColumns*frameWidth, textureRows*frameHeight), texturePalette)
-	for frame := range textureFrames {
-		if err := ctx.Err(); err != nil {
-			return nil, f, err
-		}
-		if frame > 0 {
-			for _, field := range fields {
-				refreshTextureNoise(field, rng)
-			}
-		}
-		tile := image.NewPaletted(image.Rect(0, 0, frameWidth, frameHeight), texturePalette)
-		for p, layer := range owner {
-			v := flows[layer]
-			x := (p%frameWidth/textureGrain - frame*v.X + textureFrames*textureNoiseWidth) % textureNoiseWidth
-			y := (p/frameWidth/textureGrain - frame*v.Y + textureFrames*textureNoiseHeight) % textureNoiseHeight
-			tile.Pix[p] = fields[layer][y*textureNoiseWidth+x]
-		}
-		texturePutTile(atlas, tile, frame)
-	}
-	// Padding tiles are independent noise, never an easier rendition of the
-	// same answer. The static engine is used only for offline comparison.
-	for index := textureFrames; index < textureColumns*textureRows; index++ {
-		tile := image.NewPaletted(image.Rect(0, 0, frameWidth, frameHeight), texturePalette)
-		for p := range tile.Pix {
-			tile.Pix[p] = uint8(rng.IntN(2))
-		}
-		texturePutTile(atlas, tile, index)
-	}
-	return atlas, f, nil
+	return renderTextureFlow(ctx, answer, "hell", seed)
+
 }
 
 func renderTexture(answer string, seed uint64) (*image.Paletted, candidateFrame, error) {
@@ -225,7 +160,7 @@ func renderTexture(answer string, seed uint64) (*image.Paletted, candidateFrame,
 
 func textureAtlas(ctx context.Context, answer, level string, seed uint64) (*image.Paletted, renderReport, error) {
 	report := renderReport{Reasons: map[string]int{}}
-	if level != "hell" || !validTextureAnswer(answer) {
+	if _, ok := textureProfiles[level]; !ok || !validTextureAnswer(answer) {
 		return nil, report, errRejected
 	}
 	for attempt := range 4 {
@@ -233,7 +168,7 @@ func textureAtlas(ctx context.Context, answer, level string, seed uint64) (*imag
 			return nil, report, err
 		}
 		report.Attempts++
-		atlas, _, err := renderTextureContext(ctx, answer, seed+uint64(attempt)*0x9e3779b97f4a7c15)
+		atlas, _, err := renderTextureFlow(ctx, answer, level, seed+uint64(attempt)*0x9e3779b97f4a7c15)
 		if errors.Is(err, errTextureBounds) {
 			report.Reasons["texture-bounds"]++
 			continue

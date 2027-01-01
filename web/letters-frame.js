@@ -4,14 +4,14 @@
   const params = new URLSearchParams(location.search);
   const origin = params.get("origin"), channel = params.get("channel");
   const input = byID("answer"), submit = byID("submit"), refresh = byID("refresh");
-  const canvas = byID("sample"), ctx = canvas.getContext("2d");
+  let canvas = byID("sample"), ctx, texturePlayer;
   const instruction = byID("instruction");
   const kind = "text-recognition";
   const level = params.get("level") || "easy";
   const modes = [...new Set(params.getAll("render_mode"))];
   if (level !== "hell" && !modes.length) modes.push("r027");
   function validMode(mode) {
-    if (level !== "hell") return mode === "r027";
+    if (level !== "hell") return mode === "r027" || mode === "texture";
     return ["adaptive-negative", "relief", "adaptive", "negative", "deconstructed", "contour", "fragmented", "gestalt", "texture", "slide", "flashlight"].includes(mode);
   }
   let nextMode = 0;
@@ -24,7 +24,7 @@
   let controller, question, atlas, frame = 0, clock, expiry, proof = "";
   let paused = preference.matches, busy = false, presented = false;
   let slow = preference.matches, elapsed = 0, lastTick, animation;
-  let texturePaused = preference.matches;
+  let texturePaused = preference.matches, refreshAvailableAt = 0;
   let expanded = false, lamp;
   function searchLayout(active) {
     if (expanded === active) return;
@@ -42,7 +42,7 @@
   }
   function paint() {
     if (texturing()) {
-      texturePlayback.paint(ctx, atlas, elapsed, texturePaused);
+      texturePlayer?.paint(elapsed, texturePaused || document.hidden);
       return;
     }
     const current = question?.presentation === "static" ? 0 : frame;
@@ -97,8 +97,7 @@
     }
   }
   function enabled() {
-    const format = question?.render_mode === "texture" ? /^[34679ACDEFGHJKMNPQRTUVWXY]{6}$/i :
-      question?.case_sensitive === true ? /^[A-Za-z0-9]{6}$/ : /^[A-Za-z]{6}$/;
+    const format = /^[34679ACDEFGHJKMNPQRTUVWXY]{6}$/i;
     submit.disabled = busy || !proof || !format.test(input.value);
   }
   function clear() {
@@ -106,6 +105,8 @@
     lamp = null;
     clearTimeout(expiry);
     stopPlayback();
+    texturePlayer?.dispose();
+    texturePlayer = undefined;
     question = atlas = null;
     elapsed = frame = 0;
     texturePaused = preference.matches;
@@ -117,7 +118,7 @@
     refresh.disabled = false;
     delete canvas.dataset.ready;
     delete canvas.dataset.renderMode;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx?.clearRect(0, 0, canvas.width, canvas.height);
   }
   function unavailable(message) {
     clear();
@@ -155,7 +156,7 @@
         origin, level, render_mode:requested, ...(replace ? {replace_challenge:replace} : {})}, signal);
       if (signal.aborted) return;
       if (q.type !== kind || q.mode !== "visual" || q.level !== level ||
-          (q.case_sensitive === true) !== (q.render_mode !== "texture") ||
+          q.case_sensitive === true ||
           typeof q.challenge !== "string" || !q.challenge || q.mime !== "image/png" || typeof q.image !== "string" ||
           q.image.length > 87384 || !Number.isSafeInteger(q.expires) || q.expires * 1000 <= Date.now()) throw Error();
       if (!validMode(q.render_mode) || (requested !== undefined && q.render_mode !== requested)) throw Error();
@@ -178,7 +179,17 @@
       const slide = sliding ? await import("/slide-reveal.js") : null;
       if (signal.aborted) return;
       searchLayout(searching);
+      const contextType = texture ? "webgl" : "2d";
+      if (canvas.dataset.context && canvas.dataset.context !== contextType) {
+        const replacement = canvas.cloneNode(false); canvas.replaceWith(replacement); canvas = replacement;
+      }
+      canvas.dataset.context = contextType;
+      if (texture) {
+        ctx = undefined; texturePlayer = texturePlayback.mount(canvas, image);
+        canvas.addEventListener("webglcontextlost", () => unavailable("绘图连接中断，请换一题。"), {once:true, signal});
+      } else { ctx = canvas.getContext("2d"); if (!ctx) throw Error(); }
       question = q;
+      refreshAvailableAt = Date.now() + 2000;
       let focus = input;
       if (flashlight) {
         instruction.textContent = q.instruction;
@@ -190,8 +201,7 @@
         canvas.setAttribute("aria-label", "左右拖动或用下方滑块逐段显字，停下后重新遮住");
       } else {
         atlas = image;
-        instruction.textContent = texture ? q.instruction :
-          scanning() ? "随光带依次输入六位，区分大小写。" : "从左到右输入六位字符，区分大小写。";
+        instruction.textContent = q.instruction;
         canvas.setAttribute("aria-label", texture ? "从左到右输入六位大写字母或数字，不区分大小写" :
           scanning() ? "从左到右循环显影的六位大小写字母与数字，可放慢速度" : "六位大小写字母与数字");
         if (scanning()) paintScan(); else paint();
@@ -225,6 +235,7 @@
       if (signal.aborted) return;
       clearTimeout(expiry);
       stopPlayback();
+      texturePlayer?.dispose(); texturePlayer = undefined;
       atlas = null;
       motion.disabled = true;
       post("success", {response:r.response, expires:r.expires, assurance:r.assurance, deadlineAt:Date.now() + 6000});
@@ -239,7 +250,12 @@
     }
   });
   input.addEventListener("input", () => { input.setAttribute("aria-invalid", "false"); enabled(); });
-  refresh.addEventListener("click", () => load("", question?.expires * 1000 > Date.now() ? question.challenge : ""));
+  input.addEventListener("compositionend", enabled);
+  input.addEventListener("paste", () => queueMicrotask(enabled));
+  refresh.addEventListener("click", () => {
+    if (texturing() && Date.now() < refreshAvailableAt) { feedback.textContent = "请稍候再换一题。"; return; }
+    load("", question?.expires * 1000 > Date.now() ? question.challenge : "");
+  });
   motion.addEventListener("click", () => {
     if (texturing()) {
       texturePaused = !texturePaused;

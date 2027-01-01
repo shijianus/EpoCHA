@@ -10,7 +10,7 @@ func TestR042CurrentTextContract(t *testing.T) {
 	for _, level := range candidateLevels {
 		t.Run(level, func(t *testing.T) {
 			e := testEngine(t)
-			enableVisualTestSite(t, e, allVisualModes())
+			enableVisualTestSite(t, e, candidateModes)
 			var answer string
 			e.generateQuestion = func(kind, level, mode string) (generated, error) {
 				g, err := generateVisualQuestion(kind, level, mode)

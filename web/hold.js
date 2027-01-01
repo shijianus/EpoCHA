@@ -216,7 +216,7 @@
     }
     const modes = renderModes ?? (renderMode === undefined ? [] : [renderMode]);
     for (const mode of modes) {
-      if (level === "hell" ? !hellModes.has(mode) : mode !== "r027") {
+      if (level === "hell" ? !hellModes.has(mode) : mode !== "r027" && mode !== "texture") {
         throw new TypeError("EpoCHA render mode is unavailable at this level");
       }
     }

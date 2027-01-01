@@ -31,6 +31,7 @@ type textProfile struct {
 }
 
 func validRenderSelection(kind, level, mode string) bool {
+	if canonicalQuestionType(kind) == textRecognitionType.ID && mode == "texture" && slices.Contains(candidateLevels, level) { return true };
 	if canonicalQuestionType(kind) == textRecognitionType.ID && level == "hell" {
 		return slices.Contains(allVisualModes(), mode)
 	}
@@ -43,6 +44,7 @@ func textProfiles(hellModes []textRenderMode) []textProfile {
 	profiles := make([]textProfile, 0, len(candidateLevels))
 	for i, level := range candidateLevels {
 		modes := []textRenderMode{original}
+		for _, candidate := range hellModes { if candidate.ID == "texture" { modes = append(modes, candidate) } }
 		if level == "hell" {
 			modes = hellModes
 		}
@@ -101,6 +103,7 @@ func (e *engine) textRenderModes(ctx context.Context, site string) []textRenderM
 			label = names[i] + " · 动态实验"
 		}
 		add(mode, label, "historical")
+		if mode == "texture" && len(modes) > 0 && modes[len(modes)-1].ID == mode { modes[len(modes)-1].Levels = slices.Clone(candidateLevels) }
 	}
 	add("adaptive", "冷蓝流形 · 动画", "historical")
 	add("slide", "滑动显字 · 交互实验", "candidate")
@@ -121,7 +124,7 @@ func generateVisualQuestionContext(ctx context.Context, kind, level, mode string
 		}
 		ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 		defer cancel()
-		answerSampler := sampleTextAnswer
+		answerSampler := sampleTextureAnswer
 		if mode == "texture" {
 			answerSampler = sampleTextureAnswer
 		}
@@ -181,7 +184,7 @@ func generateVisualQuestionContext(ctx context.Context, kind, level, mode string
 	// A wide character combination can fail every layout for one seed family.
 	// Resample the whole question while retaining the requested visual system.
 	for range 4 {
-		answer, err := sampleTextAnswer()
+		answer, err := sampleTextureAnswer()
 		if err != nil {
 			return generated{}, err
 		}

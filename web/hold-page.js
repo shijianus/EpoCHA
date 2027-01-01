@@ -30,7 +30,7 @@
       delete slot.dataset.verification;
       status.textContent = "";
       const level = preview?.value || "easy";
-      const renderMode = level === "hell" ? visual?.value : "";
+      const renderMode = visual?.value || "";
       if (settings) {
         const url = new URL(location.href);
         url.searchParams.set("level", level);
@@ -60,32 +60,22 @@
       option.textContent = profile.name + (option.disabled ? "（暂无可用模式）" : "");
       return option;
     }));
-    const current = document.createElement("optgroup");
-    current.label = "当前实验候选";
-    const historical = document.createElement("optgroup");
-    historical.label = "历史对照";
-    for (const mode of modes.values()) {
-      const option = document.createElement("option");
-      option.value = mode.id;
-      option.textContent = mode.name;
-      (mode.group === "candidate" ? current : historical).append(option);
-    }
-    if (current.children.length) visual.append(current);
-    if (historical.children.length) visual.append(historical);
-    function changeLevel(requested = defaultMode) {
+    function changeLevel(requested) {
       if (preview.value === "hell" && !defaultMode) preview.value = "standard";
-      const active = preview.value === "hell";
-      settings.hidden = visual.disabled = !active;
-      visual.value = active ? requested : "";
-      document.getElementById("profile-note").textContent = active
-        ? "地狱档为实验题面。各模式的可读性和识别效果需独立评估。"
-        : defaultMode ? "当前使用原版题面；地狱难度可另选实验视觉模式。" : "当前使用原版题面。地狱档暂无可用模式。";
+      const profile = profiles.find(p => p.id === preview.value);
+      const available = profile.render_modes || [];
+      visual.replaceChildren(...available.map(mode => {
+        const option = document.createElement("option");
+        option.value = mode.id; option.textContent = mode.name; return option;
+      }));
+      visual.value = available.some(m => m.id === requested) ? requested : profile.default_render_mode;
+      settings.hidden = visual.disabled = available.length < 2 && preview.value !== "hell";
+      document.getElementById("profile-note").textContent = "实验题面。各模式的可读性和识别效果需独立评估。";
       show();
-    }
-    const query = new URLSearchParams(location.search);
+    }    const query = new URLSearchParams(location.search);
     const level = query.get("level");
     preview.value = profiles.some(profile => profile.id === level) ? level : "standard";
-    changeLevel(query.getAll("render_mode").find(id => modes.has(id)));
+    changeLevel(query.get("render_mode"));
     visual.addEventListener("change", show);
     preview.addEventListener("change", () => changeLevel());
     preview.disabled = false;

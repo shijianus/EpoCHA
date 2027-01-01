@@ -46,6 +46,7 @@ func TestR043BaselinePixelReceipt(t *testing.T) {
 func TestR043CopyConsumptionAndAuthorization(t *testing.T) {
 	e:=testEngine(t)
 	enableVisualTestSite(t,e,[]string{frozenTextureMode})
+	if err:=e.configureVisualModes([]string{frozenTextureMode});err!=nil{t.Fatal(err)}
 	var answer string
 	e.generateQuestion=func(kind,level,mode string)(generated,error){g,err:=generateVisualQuestion(kind,level,mode);answer=g.answer;return g,err}
 	q,err:=e.issueVisualReplacing(t.Context(),"test","https://test.example","enhanced",textRecognitionType.ID,"visual","",frozenTextureMode)

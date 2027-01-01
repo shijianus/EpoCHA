@@ -108,7 +108,7 @@ try {
  assert.deepEqual(profiles.map(profile=>profile.id),['classic','easy','standard','enhanced','hell']);
  for(const profile of profiles.slice(0,4)){
   assert.equal(profile.default_render_mode,'r027');
-  assert.deepEqual(profile.render_modes.map(mode=>mode.id),['r027']);
+  assert.deepEqual(profile.render_modes.map(mode=>mode.id),profile.id==='enhanced'?['r027','texture-r041']:['r027']);
  }
  const hell=profiles.find(profile=>profile.id==='hell'),modes=hell.render_modes;
  assert.equal(hell.default_render_mode,currentCandidate);
@@ -130,10 +130,10 @@ try {
  const changeMode=mode=>evaluate(`(()=>{const s=document.querySelector('#render-mode');if(s.disabled)throw Error('mode unavailable');s.value=${JSON.stringify(mode)};s.dispatchEvent(new Event('change'))})()`);
  const selectMode=async(mode,level)=>{
   await changeLevel(level);
-  if(level==='hell'){
+  if(level==='hell'||level==='enhanced'){
    if(await selected()!==mode)await changeMode(mode);
    assert.equal(await selected(),mode);
-   assert.deepEqual(await params(),[mode]);
+   assert.deepEqual(await params(),mode==='r027'?[]:[mode]);
   }else{
    assert.equal(mode,'r027');
    assert.equal(await selected(),'');
@@ -223,10 +223,10 @@ try {
    const level=profile.id,width=level==='enhanced'?667:375,height=level==='enhanced'?320:667;
    await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
    await selectMode(mode.id,level);
-   if(mode.group==='historical')assert.equal(await evaluate('document.querySelector("#render-mode").selectedOptions[0].parentElement.label'),'历史对照');
+   if(level==='hell'&&mode.group==='historical')assert.equal(await evaluate('document.querySelector("#render-mode").selectedOptions[0].parentElement.label'),'历史对照');
    await expectChallenge(openText,level,mode.id);
-   assert.equal(await evaluate('document.querySelector("#visual-settings").hidden'),level!=='hell');
-   assert.deepEqual(await frameModes(),level==='hell'?[mode.id]:[]);
+   assert.equal(await evaluate('document.querySelector("#visual-settings").hidden'),level!=='hell'&&level!=='enhanced');
+   assert.deepEqual(await frameModes(),level==='hell'||mode.id==='texture-r041'?[mode.id]:[]);
    await stable(true);
    const dialogSize=await checkDialog();
    const before=await pixels();assert.ok(!seen.has(before),'repeated generated canvas');seen.add(before);
@@ -243,8 +243,8 @@ try {
    }
    assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth'));
    assert.ok(await evaluate(`(()=>{const d=document.querySelector('iframe').contentDocument;return d.documentElement.scrollWidth<=d.documentElement.clientWidth&&['#sample','#answer','#submit','#refresh'].every(s=>{const r=d.querySelector(s).getBoundingClientRect();return r.x>=0&&r.y>=0&&r.right<=d.documentElement.clientWidth+1&&r.bottom<=d.documentElement.clientHeight+1})})()`));
-   if(level==='hell')await shot(mode.id+'-375.png');
-   if(mode.id==='texture'){
+   if(level==='hell'||mode.id==='texture-r041')await shot(mode.id+'-375.png');
+   if(mode.id==='texture'||mode.id==='texture-r041'){
     const moving=await pixels();
     await until('Texture advances at 30FPS',async()=>await pixels()!==moving);
     await evaluate(lookup('#motion')+'.click()');
@@ -280,13 +280,13 @@ try {
     await flashlight.assertBlack({evaluate,lookup,stable});
     if(privateLedger)assert.notEqual((await ledger()).sha256,previousAsset,'fresh dot plates after replacement');
    }else assert.notEqual(await pixels(),before,'fresh image after replacement');
-   if(privateLedger){const a=await ledger();await input(mode.id==='texture'?a.answer.toLowerCase():a.answer);await until('business accepted',()=>evaluate('document.querySelector("#hold-widget").dataset.verification==="accepted"'))}
-   else {await input(mode.id==='texture'?'AAAAAA':'AAAAA0');await until('wrong answer rejected and replaced',()=>evaluate('!!'+lookup('#sample[data-ready]')+'&&'+lookup('#feedback')+'.textContent.includes("已换一题")'));await evaluate('document.querySelector(".ec-dismiss").click()')}
+   if(privateLedger){const a=await ledger();await input(mode.id==='texture'||mode.id==='texture-r041'?a.answer.toLowerCase():a.answer);await until('business accepted',()=>evaluate('document.querySelector("#hold-widget").dataset.verification==="accepted"'))}
+   else {await input(mode.id==='texture'||mode.id==='texture-r041'?'AAAAAA':'AAAAA0');await until('wrong answer rejected and replaced',()=>evaluate('!!'+lookup('#sample[data-ready]')+'&&'+lookup('#feedback')+'.textContent.includes("已换一题")'));await evaluate('document.querySelector(".ec-dismiss").click()')}
    if(flashlight)await until('flashlight releases host scrolling',()=>evaluate(`!document.querySelector('dialog[open]') && getComputedStyle(document.documentElement).overflowY !== 'hidden'`));
    matrix.push({mode:mode.id,level,viewport:[width,height],refresh:true,serverResult:privateLedger?'correct+business accepted':'wrong rejected',flashlightDisplay});
   }
  }
- assert.equal(matrix.length,4+modes.length);
+ assert.equal(matrix.length,5+modes.length);
  const directHistorical=modes.find(mode=>mode.group==='historical').id;
  await nav('/play/text-recognition?level=hell&render_mode='+directHistorical+'&render_mode=r027&render_mode=relief&render_mode='+directHistorical+'&from=archive');
  await until('historical link entry',()=>evaluate('!!document.querySelector(".epocha-entry")'));

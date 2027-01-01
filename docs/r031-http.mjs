@@ -16,7 +16,7 @@ assert.deepEqual(catalog.text_profiles.map(p=>p.id),levels);
 const hell=catalog.text_profiles[4],ids=hell.render_modes.map(m=>m.id);
 const order=['adaptive-negative','relief','negative','deconstructed','contour','fragmented','gestalt','texture','adaptive','slide','flashlight'];
 assert.deepEqual(ids,order.filter(id=>ids.includes(id)));
-assert.deepEqual(catalog.text_render_modes,hell.render_modes);
+assert.deepEqual(catalog.text_render_modes.filter(mode=>mode.levels.includes('hell')),hell.render_modes);
 assert.equal(hell.default_render_mode,ids[0]??'');
 for(const mode of hell.render_modes){
  assert.deepEqual(mode.levels,['hell']);
@@ -27,7 +27,7 @@ const common={site_key:catalog.demo_site,origin:base,type:'text-recognition',mod
 for(const profile of catalog.text_profiles){
  if(profile.id!=='hell'){
   assert.equal(profile.default_render_mode,'r027');
-  assert.deepEqual(profile.render_modes.map(m=>m.id),['r027']);
+  assert.deepEqual(profile.render_modes.map(m=>m.id),profile.id==='enhanced'?['r027','texture-r041']:['r027']);
   assert.equal(profile.render_modes[0].group,'baseline');
   assert.deepEqual(profile.render_modes[0].levels,levels.slice(0,4));
  }
@@ -35,8 +35,8 @@ for(const profile of catalog.text_profiles){
   assert.ok(mode.levels.includes(profile.id));
   const r=await post({...common,level:profile.id,render_mode:mode.id,...(previous?{replace_challenge:previous}:{})});
   assert.equal(r.status,200,mode.id+'/'+profile.id);const q=r.q,b=Buffer.from(q.image,'base64');
-  assert.equal(q.render_mode,mode.id);assert.equal(q.level,profile.id);assert.equal(q.case_sensitive===true,mode.id!=='texture');
-  if(mode.id==='texture')assert.equal(q.renderer_version,'r041.1');
+  assert.equal(q.render_mode,mode.id);assert.equal(q.level,profile.id);assert.equal(q.case_sensitive===true,mode.id!=='texture'&&mode.id!=='texture-r041');
+  if(mode.id==='texture'||mode.id==='texture-r041')assert.equal(q.renderer_version,'r041.1');
   assert.equal(q.presentation,mode.presentation);
   if(mode.id==='adaptive-negative')assert.equal(q.renderer_version,'r033.1');
   if(mode.id==='relief')assert.equal(q.renderer_version,'r032.1');
@@ -63,6 +63,7 @@ for(const type of ['text-recognition','letters','letters-veil'])await reject({ty
 await reject({level:'hell',render_mode:['adaptive-negative','relief']},'invalid-request');
 await reject({level:'hell',render_mode:'adaptive-negative,relief'});
 for(const level of levels.slice(0,4))for(const id of order)await reject({level,render_mode:id});
+for(const level of levels.filter(level=>level!=='enhanced'))await reject({level,render_mode:'texture-r041'});
 const replacement=await post({...common,level:'standard',replace_challenge:previous});
 assert.equal(replacement.status,200,'invalid combinations must not consume previous challenge');
 assert.equal(replacement.q.render_mode,'r027');

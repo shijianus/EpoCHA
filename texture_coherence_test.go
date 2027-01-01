@@ -77,15 +77,17 @@ func TestR042TextureSequenceBoundedAndNonrepeating(t *testing.T) {
 		t.Fatal("sequence exceeds total budget")
 	}
 	flow, _ := newTextureFlow("AC7DFQ", "hell", 4201)
-	seen:=map[[32]byte]bool{}
+	seen := map[[32]byte]bool{}
 	for i := 0; i < 750; i++ {
 		tile, _, err := flow.next(t.Context())
 		if err != nil {
 			t.Fatal(err)
 		}
-		fingerprint:=sha256.Sum256(tile.Pix)
-		if seen[fingerprint] {t.Fatal("repeated frame",i)}
-		seen[fingerprint]=true
+		fingerprint := sha256.Sum256(tile.Pix)
+		if seen[fingerprint] {
+			t.Fatal("repeated frame", i)
+		}
+		seen[fingerprint] = true
 	}
 	t.Logf("750 unique timeline positions; %d bounded chunks, %d compressed bytes", len(chunks), total)
 }

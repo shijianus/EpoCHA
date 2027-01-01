@@ -36,11 +36,12 @@ for (const failure of ['unavailable','context-throws','shader','upload']) {
   const player=context.texturePlayback.mount(canvas,atlas);
   assert.equal(player.canvas,replacement);assert.equal(replaced,1);assert.equal(player.backend,'2d');
   assert.equal(ctx.imageSmoothingEnabled,false);
-  for (const [ms,index] of [[0,0],[34,1],[1999,59],[2000,0]]) {
+  for (const [ms,index] of [[0,0],[34,1],[1999,59]]) {
    player.paint(ms,false);
    assert.deepEqual(calls.at(-1),['draw',atlas,index%4*264,Math.floor(index/4)*96,264,96,0,0,264,96]);
   }
   const count=calls.filter(c=>c[0]==='draw').length;
+	player.paint(2000,false);assert.equal(calls.at(-1)[0],'clear');
   player.paint(35,true);assert.equal(calls.at(-1)[0],'clear');
   player.dispose();player.dispose();player.paint(67,false);
   assert.equal(calls.filter(c=>c[0]==='draw').length,count);

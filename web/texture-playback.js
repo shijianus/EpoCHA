@@ -3,9 +3,11 @@
 // in-render reads, hooks, screenshots or extraction of the network atlas.
 globalThis.texturePlayback = Object.freeze({
   version:"r042.1", frames:60, fps:30, columns:4, rows:15,
-  frameAt(ms) { return Math.floor(Math.max(0,ms)*30/1000)%60; },
-  mount(canvas,atlas) {
-    try { return mountWebGL(canvas,atlas); }
+  frameAt(ms) { return Math.floor(Math.max(0,ms)*30/1000); },
+  mount(canvas,atlas,frameCount) {
+    const chunks=Array.isArray(atlas)?atlas:[atlas];
+    const count=frameCount??chunks.length*60;
+    try { return mountWebGL(canvas,chunks,count); }
     catch {
       // A canvas cannot switch context types after successful WebGL creation.
       // Use a fresh surface even when shader compilation or upload failed.
@@ -21,9 +23,10 @@ globalThis.texturePlayback = Object.freeze({
         paint(ms,hidden) {
           if (disposed) return;
           clear();
-          if (hidden) return;
-          const frame=Math.floor(Math.max(0,ms)*30/1000)%60;
-          ctx.drawImage(atlas,frame%4*replacement.width,Math.floor(frame/4)*replacement.height,
+          const index=Math.floor(Math.max(0,ms)*30/1000);
+          if (hidden || index>=count) return;
+          const frame=index%60;
+          ctx.drawImage(chunks[Math.floor(index/60)],frame%4*replacement.width,Math.floor(frame/4)*replacement.height,
             replacement.width,replacement.height,0,0,replacement.width,replacement.height);
         },
         dispose() { if (!disposed) { clear(); disposed=true; } }
@@ -32,7 +35,7 @@ globalThis.texturePlayback = Object.freeze({
   }
 });
 
-function mountWebGL(canvas,atlas) {
+function mountWebGL(canvas,chunks,count) {
     const gl=canvas.getContext("webgl",{preserveDrawingBuffer:false,alpha:true,antialias:false,depth:false,stencil:false,premultipliedAlpha:false});
     if (!gl) throw Error("WebGL unavailable");
     const shaders=[], program=gl.createProgram(), buffer=gl.createBuffer(), texture=gl.createTexture();
@@ -62,16 +65,21 @@ function mountWebGL(canvas,atlas) {
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,texture);
       for (const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,key,gl.NEAREST);
       for (const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,chunks[0]);
       if (gl.getError() !== gl.NO_ERROR) throw Error("Texture upload unavailable");
       gl.uniform1i(gl.getUniformLocation(program,"atlas"),0);
       const frame=gl.getUniformLocation(program,"frame");
+      let uploaded=0;
       return Object.freeze({
         canvas, backend:"webgl",
         paint(ms,hidden) {
           if (disposed) return;
           gl.viewport(0,0,canvas.width,canvas.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
-          if (!hidden) { gl.uniform1f(frame,Math.floor(Math.max(0,ms)*30/1000)%60); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); }
+          const index=Math.floor(Math.max(0,ms)*30/1000),chunk=Math.floor(index/60);
+          if (!hidden && index<count) {
+            if(chunk!==uploaded){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,chunks[chunk]);uploaded=chunk}
+            gl.uniform1f(frame,index%60);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+          }
         }, dispose
       });
     } catch(error) { dispose(); throw error; }

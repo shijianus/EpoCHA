@@ -7,173 +7,126 @@ import (
 	"math/rand/v2"
 )
 
-// Configuration, not a measured human difficulty calibration. Amplitude in
-// pixels, flow period in seconds, refresh probability per 1/30 s, TTL seconds.
 type textureProfile struct {
 	Amplitude, Frequency, Refresh float64
-	TTL                           int64
+	TTL int64
 }
 
 var textureProfiles = map[string]textureProfile{
-	"classic":  {5.5, 1.0, .20, 30},
-	"easy":     {6, .95, .22, 30},
-	"standard": {6.5, .85, .24, 28},
-	"enhanced": {7, .75, .27, 26},
-	"hell":     {8, .65, .30, 25},
+	"classic": {7, 1.35, 2. / 15, 30}, "easy": {7, 1.35, 2. / 15, 30},
+	"standard": {7, 1.35, 2. / 15, 28}, "enhanced": {7, 1.35, 2. / 15, 26}, "hell": {7, 1.35, 2. / 15, 25},
 }
 
 type textureScene struct {
-	base    candidateFrame
-	phases  [letterCount]float64
-	phase   float64
+	base candidateFrame
+	phases [letterCount]float64
+	phase float64
 	profile textureProfile
 }
 
 func newTextureScene(answer, level string, rng *rand.Rand) (textureScene, error) {
-	s := textureScene{profile: textureProfiles[level], phase: rng.Float64() * 2 * math.Pi}
+	s := textureScene{profile: textureProfiles[level], phase: rng.Float64()*2*math.Pi}
 	var err error
-	s.base, err = textureMasks(answer, rng)
-	for i := range s.phases {
-		s.phases[i] = rng.Float64() * 2 * math.Pi
-	}
+	s.base, err = textureLiveMasks(answer, rng)
+	for i := range s.phases { s.phases[i] = rng.Float64()*2*math.Pi }
 	return s, err
 }
 
 func (s textureScene) pose(i int, seconds float64) (float64, float64, float64) {
 	p := s.phases[i]
-	// Adjacent horizontal phases are intentionally shared; independent vertical
-	// phases/frequencies provide swimming without destroying reading order.
-	x := math.Sin(seconds*math.Pi+s.phase) + 2*math.Sin(seconds*math.Pi+p) + .15*math.Sin(seconds*2*math.Pi+p*float64(i+1))
-	y := .8*math.Sin(seconds*math.Pi+s.phase) + s.profile.Amplitude*math.Sin(seconds*math.Pi+p)
-	angle := (8 * math.Pi / 180) * math.Sin(seconds*math.Pi+p)
-	return x, y, angle
+	return 1.1*math.Sin(seconds*.73+p), s.profile.Amplitude*math.Sin(seconds*s.profile.Frequency+p), 0
 }
 
-// No scene, masks, per-character coordinates or seed enter a public DTO.
-// A future authorized frame stream can reuse this server-only scene.
 func (s textureScene) masks(seconds float64) candidateFrame {
-	f := candidateFrame{Mode: "texture"}
+	f := candidateFrame{Mode:"texture"}
 	for i, source := range s.base.Glyphs {
-		dx, dy, angle := s.pose(i, seconds)
-		cx := 29. + 41*float64(i)
-		sn, cs := math.Sincos(angle)
-		im := &image.Alpha{Pix: source, Stride: frameWidth, Rect: image.Rect(0, 0, frameWidth, frameHeight)}
-		g := make([]uint8, candidatePixels)
-		for y := 1; y < frameHeight-1; y++ {
-			wave := .7 * math.Sin(float64(y)/15+seconds*math.Pi+s.phases[i])
-			for x := max(1, int(cx)-25); x < min(frameWidth-1, int(cx)+26); x++ {
-				u, v := float64(x)+.5-cx-dx, float64(y)+.5-48-dy
-				// Inverse smooth rotation, breathing and wave; reduced envelope
-				// reserves room for every extremum rather than clipping at edges.
-				bx := cx + (cs*u+sn*v-wave)/.78
-				by := 48 + (-sn*u+cs*v)/(.77+.015*math.Sin(seconds*math.Pi+s.phases[i]))
-				g[y*frameWidth+x] = uint8(255*sampleFogAlpha(im, bx, by) + .5)
+		dx,dy,_ := s.pose(i,seconds)
+		g := make([]uint8,candidatePixels)
+		for y:=1;y<frameHeight-1;y++ {
+			sy:=int(math.Floor(float64(y)-dy+.5))
+			if sy<0 || sy>=frameHeight {continue}
+			for x:=max(1,8+41*i);x<min(frameWidth-1,51+41*i);x++ {
+				sx:=int(math.Floor(float64(x)-dx+.5))
+				g[y*frameWidth+x]=source[sy*frameWidth+sx]
 			}
 		}
-		f.Glyphs[i] = g
+		f.Glyphs[i]=g
 	}
 	return f
 }
 
-// Each row roll followed by each column roll is a bijection, even when the
-// shifts vary across space/time. Unlike arbitrary nearest-neighbor warping,
-// it cannot duplicate source bits and introduce density/variance contours.
-func textureAdvect(field []uint8, layer int, seconds float64, profile textureProfile, phase float64, residualX, residualY []float64) {
-	w, h := textureNoiseWidth, textureNoiseHeight
-	tmp := make([]uint8, len(field))
-	// Smooth phase modulation, no shared translation component.
-	turn := .65 * math.Sin(2*math.Pi*seconds/profile.Frequency+phase)
-	sign, orthogonal := 1., 0.
-	if layer > 0 {
-		sign = -1
-		orthogonal = float64(layer%3) * math.Pi / 2
-	}
-	for y := range h {
-		residualX[y] += sign * 4 * (2 / math.Pi) * math.Asin(math.Sin(float64(y)*.55+turn+phase+orthogonal))
-		shift := int(math.Round(residualX[y]))
-		residualX[y] -= float64(shift)
-		for x := range w {
-			tmp[y*w+x] = field[y*w+(x-shift+4*w)%w]
-		}
-	}
-	for x := range w {
-		residualY[x] += sign * 4 * (2 / math.Pi) * math.Asin(math.Cos(float64(x)*.35-turn+phase-orthogonal))
-		shift := int(math.Round(residualY[x]))
-		residualY[x] -= float64(shift)
-		for y := range h {
-			field[y*w+x] = tmp[((y-shift+4*h)%h)*w+x]
-		}
-	}
+const textureOmega = .383
+const textureCenterY = 254.4
+
+// Rigid material coordinates, never repeated warping of resampled pixels.
+// Layers share spatial statistics; only their motion differs.
+type textureMotion struct { angle [letterCount+1]float64 }
+func (m *textureMotion) step(dt float64) {
+	for i:=range m.angle { sign:=1.;if i>0 {sign=-1};m.angle[i]+=sign*textureOmega*dt }
+}
+func textureCenter(layer int) (float64,float64) {
+	if layer==0 {return 132,textureCenterY}
+	return 29+41*float64(layer-1), 270+float64(layer%3)*8
+}
+func (m textureMotion) material(layer int,x,y float64)(float64,float64) {
+	cx,cy:=textureCenter(layer);sn,cs:=math.Sincos(m.angle[layer]);x-=cx;y-=cy
+	return cx+cs*x+sn*y,cy-sn*x+cs*y
+}
+func (m textureMotion) world(layer int,x,y float64)(float64,float64) {
+	cx,cy:=textureCenter(layer);sn,cs:=math.Sincos(m.angle[layer]);x-=cx;y-=cy
+	return cx+cs*x-sn*y,cy+sn*x+cs*y
 }
 
-func renderTextureFlow(ctx context.Context, answer, level string, seed uint64) (*image.Paletted, candidateFrame, error) {
-	profile, ok := textureProfiles[level]
-	if !ok || !validTextureAnswer(answer) {
-		return nil, candidateFrame{}, errRejected
-	}
-	if err := ctx.Err(); err != nil {
-		return nil, candidateFrame{}, err
-	}
-	rng := rand.New(rand.NewPCG(seed, seed^0x4201face))
-	scene, err := newTextureScene(answer, level, rng)
-	if err != nil {
-		return nil, candidateFrame{}, err
-	}
-	atlas := image.NewPaletted(image.Rect(0, 0, textureColumns*frameWidth, textureRows*frameHeight), texturePalette)
-	var fields [letterCount + 1][]uint8
-	var rx, ry [letterCount + 1][]float64
-	for i := range fields {
-		fields[i] = newTextureNoise(rng)
-		rx[i] = make([]float64, textureNoiseHeight)
-		ry[i] = make([]float64, textureNoiseWidth)
-	}
+func textureHash(x uint64) uint64 {
+	x+=0x9e3779b97f4a7c15;x=(x^(x>>30))*0xbf58476d1ce4e5b9;x=(x^(x>>27))*0x94d049bb133111eb;return x^(x>>31)
+}
+// Independently phased 7/8-step renewal intervals: mean lifetime 250ms.
+// Full increasing epoch enters the hash; output frames are never replayed.
+func textureBit(seed uint64,layer,x,y,frame int) uint8 {
+	key:=textureHash(seed^uint64(int64(x))*0x9e3779b97f4a7c15^uint64(int64(y))*0xd1b54a32d192ed03^uint64(layer)*0x94d049bb133111eb)
+	t:=frame+int(key%15)
+	epoch:=2*(t/15);if t%15>=7 {epoch++}
+	return uint8(textureHash(key^uint64(epoch)*0x632be59bd9b4e019)&1)
+}
+
+type textureFlow struct {
+	scene textureScene
+	seed uint64
+	motion textureMotion
+	frame int
+}
+func newTextureFlow(answer,level string,seed uint64)(*textureFlow,error) {
+	if _,ok:=textureProfiles[level];!ok||!validTextureAnswer(answer){return nil,errRejected}
+	s,err:=newTextureScene(answer,level,rand.New(rand.NewPCG(seed,seed^0x4201face)))
+	return &textureFlow{scene:s,seed:seed},err
+}
+func textureOwner(f candidateFrame,x,y int) int {
+	for i,g:=range f.Glyphs {if g[y*frameWidth+x]>=128{return i+1}}
+	return 0
+}
+func (f *textureFlow) next(ctx context.Context)(*image.Paletted,candidateFrame,error) {
+	if err:=ctx.Err();err!=nil{return nil,candidateFrame{},err}
+	if f.frame>0 {f.motion.step(1./textureFPS)}
+	mask:=f.scene.masks(float64(f.frame)/textureFPS)
+	if validateTexture(mask)!="" {return nil,mask,errTextureBounds}
+	tile:=image.NewPaletted(image.Rect(0,0,frameWidth,frameHeight),textureLivePalette)
+	var sn,cs [letterCount+1]float64
+	for i,a:=range f.motion.angle {sn[i],cs[i]=math.Sincos(a)}
+	for y:=0;y<frameHeight;y+=2 {for x:=0;x<frameWidth;x+=2 {
+		owner:=textureOwner(mask,x+1,y+1)
+		cx,cy:=textureCenter(owner);u,v:=float64(x+1)-cx,float64(y+1)-cy
+		sx,sy:=cx+cs[owner]*u+sn[owner]*v,cy-sn[owner]*u+cs[owner]*v
+		value:=textureBit(f.seed,owner,int(math.Floor(sx/2)),int(math.Floor(sy/2)),f.frame)
+		p:=y*frameWidth+x;tile.Pix[p]=value;tile.Pix[p+1]=value;tile.Pix[p+frameWidth]=value;tile.Pix[p+frameWidth+1]=value
+	}}
+	f.frame++
+	return tile,mask,nil
+}
+
+func renderTextureFlow(ctx context.Context,answer,level string,seed uint64)(*image.Paletted,candidateFrame,error){
+	f,err:=newTextureFlow(answer,level,seed);if err!=nil{return nil,candidateFrame{},err}
+	atlas:=image.NewPaletted(image.Rect(0,0,textureColumns*frameWidth,textureRows*frameHeight),textureLivePalette)
 	var first candidateFrame
-	for frame := range textureFrames {
-		if err := ctx.Err(); err != nil {
-			return nil, first, err
-		}
-		seconds := float64(frame) / textureFPS
-		f := scene.masks(seconds)
-		if validateTexture(f) != "" {
-			return nil, f, errTextureBounds
-		}
-		if frame == 0 {
-			first = f
-		}
-		if frame > 0 {
-			for i, field := range fields {
-				textureAdvect(field, i, seconds, profile, scene.phase, rx[i], ry[i])
-				for p := range field {
-					if rng.Float64() < profile.Refresh {
-						field[p] = uint8(rng.IntN(2))
-					}
-				}
-			}
-		}
-		tile := image.NewPaletted(image.Rect(0, 0, frameWidth, frameHeight), texturePalette)
-		for y := 0; y < frameHeight; y += textureGrain {
-			for x := 0; x < frameWidth; x += textureGrain {
-				owner := 0
-				for i, g := range f.Glyphs {
-					coverage := 0
-					for yy := range textureGrain {
-						for xx := range textureGrain {
-							coverage += int(g[(y+yy)*frameWidth+x+xx])
-						}
-					}
-					if coverage > 0 && rng.IntN(255*textureGrain*textureGrain) < coverage {
-						owner = i + 1
-					}
-				}
-				value := fields[owner][y/textureGrain*textureNoiseWidth+x/textureGrain]
-				for yy := range textureGrain {
-					for xx := range textureGrain {
-						tile.Pix[(y+yy)*frameWidth+x+xx] = value
-					}
-				}
-			}
-		}
-		texturePutTile(atlas, tile, frame)
-	}
-	return atlas, first, nil
+	for i:=range textureFrames {tile,mask,err:=f.next(ctx);if err!=nil{return nil,mask,err};if i==0{first=mask};texturePutTile(atlas,tile,i)}
+	return atlas,first,nil
 }

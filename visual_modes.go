@@ -130,7 +130,9 @@ func generateVisualQuestionContext(ctx context.Context, kind, level, mode string
 		if canonicalQuestionType(kind) != textRecognitionType.ID {
 			return generated{}, errRejected
 		}
-		ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		timeout := 2*time.Second
+		if mode == "texture" { timeout = 8*time.Second }
+		ctx, cancel := context.WithTimeout(ctx, timeout)
 		defer cancel()
 		answerSampler := sampleTextureAnswer
 		if mode == "texture" {
@@ -148,6 +150,7 @@ func generateVisualQuestionContext(ctx context.Context, kind, level, mode string
 		var atlas *image.Paletted
 		var report renderReport
 		seed64 := binary.LittleEndian.Uint64(seed[:])
+		if mode == "texture" { return generateTextureSequence(ctx, answer, level, seed64) }
 		switch mode {
 		case "flashlight":
 			atlas, report, err = flashlightAtlas(ctx, answer, level, seed64)

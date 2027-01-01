@@ -48,6 +48,8 @@ func catalog() []catalogItem {
 }
 
 type generated struct {
+	textureImages []string
+	textureFrames int
 	renderReport                     renderReport
 	instruction, image, mime, answer string
 	rows                             int

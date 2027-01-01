@@ -21,11 +21,11 @@ func decodeTexture(t *testing.T, g generated) *image.Paletted {
 		t.Fatal("invalid Texture atlas dimensions", err)
 	}
 	pal, ok := im.(*image.Paletted)
-	if !ok || len(pal.Palette) != len(texturePalette) {
+	if !ok || len(pal.Palette) != len(textureLivePalette) {
 		t.Fatal("invalid Texture palette")
 	}
 	for i, c := range pal.Palette {
-		if c != texturePalette[i] {
+		if c != textureLivePalette[i] {
 			t.Fatal("palette mismatch")
 		}
 	}

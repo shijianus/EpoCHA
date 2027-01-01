@@ -164,6 +164,14 @@
       const searching = q.render_mode === "flashlight";
       const sliding = q.render_mode === "slide";
       const texture = q.render_mode === "texture";
+	  let textureImages;
+	  if (texture) {
+	    if (!Array.isArray(q.texture_images) || q.texture_images.length < 1 || q.texture_images.length > 14 ||
+	        !Number.isInteger(q.texture_frames) || q.texture_frames < 750 || q.texture_frames > 900 ||
+	        Math.ceil(q.texture_frames/60) !== q.texture_images.length+1 ||
+	        q.texture_images.some(s => typeof s !== "string" || !s || s.length > 87384) ||
+	        q.image.length+q.texture_images.reduce((n,s)=>n+s.length,0)>1398160) throw Error();
+	  }
       const still = q.render_mode !== "r027" && q.render_mode !== "adaptive" && !texture;
       if (q.presentation !== (searching || sliding ? "interactive" : still ? "static" : "animated")) throw Error();
       if (searching && q.renderer_version !== "r040.1") throw Error();
@@ -172,6 +180,15 @@
       const image = new Image();
       image.src = "data:image/png;base64," + q.image;
       await image.decode();
+	  if (texture) {
+	    textureImages = [image];
+	    for (const data of q.texture_images) {
+	      const chunk = new Image();chunk.src="data:image/png;base64,"+data;await chunk.decode();
+	      if (signal.aborted) return;
+	      if (chunk.naturalWidth!==1056 || chunk.naturalHeight!==1440) throw Error();
+	      textureImages.push(chunk);
+	    }
+	  }
       if (signal.aborted) return;
       const width = searching ? 672 : (sliding ? 2 : still ? 1 : 4) * canvas.width;
       const height = searching ? 336 : (texture ? texturePlayback.rows : still ? 1 : 3) * canvas.height;
@@ -186,7 +203,7 @@
       }
       canvas.dataset.context = contextType;
       if (texture) {
-        ctx = undefined; texturePlayer = texturePlayback.mount(canvas, image);
+        ctx = undefined; texturePlayer = texturePlayback.mount(canvas, textureImages, q.texture_frames);
         canvas = texturePlayer.canvas;
         canvas.dataset.context = texturePlayer.backend;
         canvas.dataset.playbackBackend = texturePlayer.backend;

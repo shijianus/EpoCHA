@@ -41,15 +41,17 @@ func textureBestShiftReference(a, b []float64) (int, int, float64) {
 // The scalar reference remains tested, including tie order and all 289 shifts.
 func textureBestShift(a, b []float64) (int, int, float64) {
 	var packedA, packedB [frameHeight][6]uint64
+	lo,hi:=a[0],a[0]
+	for p:=range a {lo=min(lo,a[p],b[p]);hi=max(hi,a[p],b[p])}
 	for p := 0; p < candidatePixels; p++ {
-		if (a[p] != textureDark && a[p] != textureLight) || (b[p] != textureDark && b[p] != textureLight) {
+		if (a[p] != lo && a[p] != hi) || (b[p] != lo && b[p] != hi) {
 			return textureBestShiftReference(a, b)
 		}
 		y, x := p/frameWidth, p%frameWidth
-		if a[p] == textureLight {
+		if a[p] == hi {
 			packedA[y][x/64] |= uint64(1) << uint(x%64)
 		}
-		if b[p] == textureLight {
+		if b[p] == hi {
 			packedB[y][x/64] |= uint64(1) << uint(x%64)
 		}
 	}
@@ -79,7 +81,7 @@ func textureBestShift(a, b []float64) (int, int, float64) {
 			}
 		}
 	}
-	return bx, by, float64(best*(textureLight-textureDark)) / float64((frameWidth-16)*(frameHeight-16))
+	return bx, by, float64(best)*(hi-lo) / float64((frameWidth-16)*(frameHeight-16))
 }
 
 func TestR042AlignmentFullPixelEquivalence(t *testing.T) {

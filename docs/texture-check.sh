@@ -39,7 +39,7 @@ run() {
 result=0
 run format bash -c 'test -z "$(gofmt -l -- *.go)"'
 run vet go vet ./...
-run texture env EPOCHA_TEXTURE_OUT="$out/diagnostics" EPOCHA_TEXTURE_L5_OUT="$out/l5" EPOCHA_TEXTURE_BROWSER_OUT="$out/webgl" go test -count=1 -run '^TestR0(37Texture|41Texture|42)' -v .
+run texture env EPOCHA_TEXTURE_OUT="$out/diagnostics" EPOCHA_TEXTURE_L5_OUT="$out/l5" EPOCHA_TEXTURE_L7_OUT="$out/l7" EPOCHA_TEXTURE_BROWSER_OUT="$out/webgl" go test -count=1 -run '^TestR0(37Texture|41Texture|42)' -v .
 run playback node --test texture-playback.test.mjs
 run javascript node --check web/letters-frame.js
 run unit go test -count=1 -v ./...

@@ -111,13 +111,6 @@ func TestR042SwimmingEnvelope(t *testing.T) {
 				x, y, _ := scene.pose(i, seconds)
 				nx, ny, _ := scene.pose(i, seconds+1./120)
 				maxSpeed = max(maxSpeed, 120*math.Hypot(nx-x, ny-y))
-				if step == 0 {
-					lx, ly, la := scene.pose(i, seconds+2)
-					_, _, a := scene.pose(i, seconds)
-					if math.Abs(lx-x)+math.Abs(ly-y)+math.Abs(la-a) > 1e-10 {
-						t.Fatal("mask cycle jumps")
-					}
-				}
 			}
 			if step%15 == 0 {
 				if reason := validateTexture(scene.masks(seconds)); reason != "" {
@@ -125,7 +118,7 @@ func TestR042SwimmingEnvelope(t *testing.T) {
 				}
 			}
 		}
-		if maxSpeed < 10 || maxSpeed > 30 {
+		if maxSpeed < 8 || maxSpeed > 12 {
 			t.Fatal("swimming speed outside envelope", level, maxSpeed)
 		}
 		t.Logf("%s maximum glyph-center speed %.3f px/s (fixed fixture)", level, maxSpeed)

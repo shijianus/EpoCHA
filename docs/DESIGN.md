@@ -1,5 +1,7 @@
 # EpoCHA — 从零开始的基础验证框
 
+> R042 · Texture 非均匀流场、游动遮罩、五档参数、短 TTL、WebGL 与 L5/L6，设计先见 [TEXTURE-R042](TEXTURE-R042.md)。历史档案及其它题型冻结，执行数据独立记录。
+
 > 2027-01-01 R041 已部署指定 Instabox Linux：[Texture 公网试玩](https://8544-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/play/text-recognition?level=hell&render_mode=texture)。运行源码 `6c8d8eb`；Linux 公开浏览器 PASS，但 L3/L4 统计门禁 FAIL，完整普通／竞态命令均退出 1。见 [部署收据与实际数据](DEPLOYMENT-R041-2027-01-01.md)。下方 BLOCKED 是前轮历史状态。
 
 > 当前修改 R041：`texture` 改为随机点运动实验，静态线框仅离线对照；[交付与 BLOCKED 项](TEXTURE-R041.md)。下方 R037.6 URL 与 PASS 均是历史部署，尚未更新为本轮源码。

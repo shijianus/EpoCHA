@@ -22,10 +22,12 @@ try {
  const settings=await until('browser port',()=>readFile(join(profile,'DevToolsActivePort'),'utf8').catch(()=>false));
  const tabs=await fetch('http://127.0.0.1:'+settings.split('\n')[0]+'/json/list').then(r=>r.json());
  ws=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);await once(ws,'open');
- let seq=0;const pending=new Map();
+ let seq=0,lastChallengeRequest;const pending=new Map();
  ws.addEventListener('message',({data})=>{const m=JSON.parse(data);
   if(m.method==='Runtime.exceptionThrown')report.exceptions.push(m.params.exceptionDetails.text);
-  if(m.method==='Network.responseReceived'&&m.params.response.url===base+'/api/challenge')report.challengeStatuses.push(m.params.response.status);
+  if(m.method==='Network.responseReceived'&&m.params.response.url===base+'/api/challenge'){
+   report.challengeStatuses.push(m.params.response.status);lastChallengeRequest=m.params.requestId;
+  }
   if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)}
  });
  const call=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}))});
@@ -46,6 +48,29 @@ try {
  assert.equal(report.initial.ready,'true',JSON.stringify(report.initial));
  assert.equal(report.initial.inputDisabled,false);
  assert.equal(report.initial.backend,mode==='enabled'?'webgl':'2d');
+ const response=await call('Network.getResponseBody',{requestId:lastChallengeRequest});
+ const image=JSON.parse(response.base64Encoded?Buffer.from(response.body,'base64').toString():response.body).image;
+ // Compare every public atlas frame against the real drawing backend, without
+ // exporting challenge tokens or using any server-private answer material.
+ report.exactFrames=await evaluate(`(async()=>{
+  const d=${doc},w=d.defaultView,image=new w.Image();image.src='data:image/png;base64,'+${JSON.stringify(image)};await image.decode();
+  const surface=d.createElement('canvas');surface.width=264;surface.height=96;
+  const player=w.texturePlayback.mount(surface,image),canvas=player.canvas,gl=canvas.getContext('webgl');
+  const reference=d.createElement('canvas');reference.width=264;reference.height=96;
+  const ctx=reference.getContext('2d');ctx.imageSmoothingEnabled=false;
+  let matched=0;
+  try{for(let index=0;index<60;index++){
+   player.paint(index*1000/30+.01,false);
+   ctx.clearRect(0,0,264,96);ctx.drawImage(image,index%4*264,Math.floor(index/4)*96,264,96,0,0,264,96);
+   const expected=ctx.getImageData(0,0,264,96).data;
+   const actual=gl?new Uint8Array(expected.length):canvas.getContext('2d').getImageData(0,0,264,96).data;
+   if(gl)gl.readPixels(0,0,264,96,gl.RGBA,gl.UNSIGNED_BYTE,actual);
+   for(let y=0;y<96;y++)for(let x=0;x<264;x++)for(let channel=0;channel<4;channel++){
+    if(actual[((gl?95-y:y)*264+x)*4+channel]!==expected[(y*264+x)*4+channel])throw Error('Frame pixel mismatch: '+index);
+   }matched++;
+  }return matched}finally{player.dispose()}
+ })()`);
+ assert.equal(report.exactFrames,60);
  const pixels=()=>evaluate(`(async()=>{const c=${element('#sample')},w=c.ownerDocument.defaultView;return await new Promise(resolve=>w.requestAnimationFrame(()=>{const gl=c.getContext('webgl');let bytes;if(gl){bytes=new Uint8Array(c.width*c.height*4);gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,bytes)}else{bytes=c.getContext('2d').getImageData(0,0,c.width,c.height).data}resolve({visible:bytes.some((v,i)=>i%4===3&&v!==0),colors:Array.from(new Set(Array.from(bytes).filter((_,i)=>i%4===0))).sort((a,b)=>a-b),signature:Array.from(bytes).join(',')})}))})()`);
  const first=await pixels();await delay(120);const next=await pixels();
  assert.equal(first.visible,true);assert.deepEqual(first.colors,[136,200]);assert.notEqual(first.signature,next.signature);

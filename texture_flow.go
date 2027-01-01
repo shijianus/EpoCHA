@@ -66,7 +66,7 @@ func (m *textureMotion) step(dt float64) {
 }
 func textureCenter(layer int) (float64,float64) {
 	if layer==0 {return 132,textureCenterY}
-	return 29+41*float64(layer-1), 270+float64(layer%3)*8
+	return 29+41*float64(layer-1), 269.8
 }
 func (m textureMotion) material(layer int,x,y float64)(float64,float64) {
 	cx,cy:=textureCenter(layer);sn,cs:=math.Sincos(m.angle[layer]);x-=cx;y-=cy
@@ -112,12 +112,12 @@ func (f *textureFlow) next(ctx context.Context)(*image.Paletted,candidateFrame,e
 	tile:=image.NewPaletted(image.Rect(0,0,frameWidth,frameHeight),textureLivePalette)
 	var sn,cs [letterCount+1]float64
 	for i,a:=range f.motion.angle {sn[i],cs[i]=math.Sincos(a)}
-	for y:=0;y<frameHeight;y+=2 {for x:=0;x<frameWidth;x+=2 {
-		owner:=textureOwner(mask,x+1,y+1)
-		cx,cy:=textureCenter(owner);u,v:=float64(x+1)-cx,float64(y+1)-cy
+	for y:=0;y<frameHeight;y++ {for x:=0;x<frameWidth;x++ {
+		owner:=textureOwner(mask,x,y)
+		cx,cy:=textureCenter(owner);u,v:=float64(x)+.5-cx,float64(y)+.5-cy
 		sx,sy:=cx+cs[owner]*u+sn[owner]*v,cy-sn[owner]*u+cs[owner]*v
 		value:=textureBit(f.seed,owner,int(math.Floor(sx/2)),int(math.Floor(sy/2)),f.frame)
-		p:=y*frameWidth+x;tile.Pix[p]=value;tile.Pix[p+1]=value;tile.Pix[p+frameWidth]=value;tile.Pix[p+frameWidth+1]=value
+		tile.Pix[y*frameWidth+x]=value
 	}}
 	f.frame++
 	return tile,mask,nil

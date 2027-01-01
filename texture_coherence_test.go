@@ -29,8 +29,8 @@ func TestR042CoherenceConfiguration(t *testing.T) {
 func textureTraceAgreement(a,b *image.Paletted,mask candidateFrame,previous,current textureMotion)([2]float64,[2]int){
 	var matches,counts [2]int
 	for y:=0;y<frameHeight;y++ {for x:=0;x<frameWidth;x++ {
-		cx,cy:=float64(x/2*2+1),float64(y/2*2+1)
-		owner:=textureOwner(mask,int(cx),int(cy))
+		cx,cy:=float64(x)+.5,float64(y)+.5
+		owner:=textureOwner(mask,x,y)
 		u,v:=current.material(owner,cx,cy);px,py:=previous.world(owner,u,v)
 		ix,iy:=int(math.Floor(px)),int(math.Floor(py))
 		if ix<0||ix>=frameWidth||iy<0||iy>=frameHeight {continue}

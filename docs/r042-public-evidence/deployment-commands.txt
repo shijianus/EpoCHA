@@ -1,0 +1,10 @@
+git fetch --no-tags origin codex/texture-flow-r042
+git worktree add --detach $r/src 69b0b99db2cec4febcee4193162797aaab6b49d6
+git archive --format=tar HEAD | sha256sum
+cp previously built Linux candidate to $r/release/epocha-foundation; sha256sum -c
+node $r/src/docs/r035-init.mjs $r $base
+GOMAXPROCS=1 nohup $r/release/epocha-foundation -listen 127.0.0.1:8547 -config $r/runtime/config.json -db $r/runtime/data/api.db -research-dir /data/home/epocha-r032-restored-20261211/runtime/research
+instabox-port publish 8547 --public --name epocha-texture-r042-latest --json
+curl -fsS --retry 3 --retry-delay 1 --max-time 30 $base/healthz
+for each texture-playback.js letters-frame.js hold.js hold-page.js: curl -fsS $base/$asset; cmp $r/src/web/$asset public-$asset
+curl -fsS $base/api/catalog; Node assertions: production_ready false, five levels expose texture

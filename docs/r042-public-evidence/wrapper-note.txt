@@ -1,0 +1,2 @@
+Initial public HTTP identity script completed all checks, then its final cat inherited a CR from the Windows pipe and exited 1. The generated files were read again successfully. Later scripts end with a comment to absorb the pipe terminator.
+The public browser Node command exited 0 and wrote PASS. Its initial SSH wrapper then attempted exit with a trailing CR and returned 1. An independent Node read of the saved Linux PASS report, final HTTPS health request and running binary checksum subsequently completed with exit 0.

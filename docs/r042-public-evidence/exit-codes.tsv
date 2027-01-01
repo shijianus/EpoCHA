@@ -1,0 +1,12 @@
+config-init	0
+health-local	0
+publish	0
+health-public	0
+public-asset-identity	0
+public-catalog	0
+public-browser	0
+public-http-wrapper-initial	1
+public-http-report-recheck	0
+health-final	0
+public-browser-wrapper-initial	1
+public-browser-report-recheck	0

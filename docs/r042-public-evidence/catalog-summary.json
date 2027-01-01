@@ -1,0 +1,50 @@
+{
+  "platform": "linux",
+  "production_ready": false,
+  "profiles": [
+    {
+      "level": "classic",
+      "modes": [
+        "r027",
+        "texture"
+      ]
+    },
+    {
+      "level": "easy",
+      "modes": [
+        "r027",
+        "texture"
+      ]
+    },
+    {
+      "level": "standard",
+      "modes": [
+        "r027",
+        "texture"
+      ]
+    },
+    {
+      "level": "enhanced",
+      "modes": [
+        "r027",
+        "texture"
+      ]
+    },
+    {
+      "level": "hell",
+      "modes": [
+        "adaptive-negative",
+        "relief",
+        "negative",
+        "deconstructed",
+        "contour",
+        "fragmented",
+        "gestalt",
+        "texture",
+        "adaptive",
+        "slide",
+        "flashlight"
+      ]
+    }
+  ]
+}

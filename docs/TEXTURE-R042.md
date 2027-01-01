@@ -31,7 +31,7 @@
 
 修改 texture_visual.go、web/texture-playback.js、visual_modes.go、engine.go、letters_veil.go、httpapi.go、questions.go 的第三题元数据、web/letters-frame.js、web/hold.js 的第三题验证、web/hold-page.js 的第三题选择、web/text-recognition.html、对应测试/诊断及设计索引。
 
-冻结 texture_static.go、非 Texture 绘制算法、experiments/、历史证据、素材、entry/hold 处理与题面、非视觉通道占位。执行数据待指定 Linux 回填；不打完成标签、不替换旧部署。
+冻结 texture_static.go、非 Texture 绘制算法、experiments/、历史证据、素材、entry/hold 处理与题面、非视觉通道占位。指定 Linux 的执行数据与失败见 [验证记录](TEXTURE-R042-VALIDATION.md)，2027-01-01 独立公开部署见 [交付收据](DEPLOYMENT-R042-2027-01-01.md)；不打完成标签、不替换旧部署。
 
 ## 最终配置（待本轮收据确认）
 

@@ -80,3 +80,23 @@ func TestR042RigidMotionAndLifetime(t *testing.T){
 	t.Logf("background speed %.5f..%.5f px/s, observed material flip %.5f, renewal 13.333%%, renewal mean 250ms",minSpeed,maxSpeed,float64(changed)/float64(n))
 	if r:=float64(changed)/float64(n);r<.06||r>.075 {t.Fatal("renewal flip rate",r)}
 }
+
+func TestR042TraceDiagnostic(t *testing.T){
+	f,_:=newTextureFlow("AC7DFQ","hell",4201)
+	a,am,_:=f.next(t.Context())
+	for frame:=1;frame<=90;frame++ {
+		prev:=f.motion;b,bm,_:=f.next(t.Context())
+		var n,sameOwner,sameCell,match [2]int
+		for y:=1;y<frameHeight;y+=2 {for x:=1;x<frameWidth;x+=2 {
+			owner:=textureOwner(bm,x,y);k:=0;if owner>0{k=1}
+			u,v:=f.motion.material(owner,float64(x),float64(y));px,py:=prev.world(owner,u,v)
+			ix,iy:=int(math.Floor(px)),int(math.Floor(py));if ix<0||ix>=frameWidth||iy<0||iy>=frameHeight{continue}
+			n[k]++;po:=textureOwner(am,ix/2*2+1,iy/2*2+1);if po==owner{sameOwner[k]++}
+			pu,pv:=prev.material(owner,float64(ix/2*2+1),float64(iy/2*2+1))
+			if math.Floor(pu/2)==math.Floor(u/2)&&math.Floor(pv/2)==math.Floor(v/2){sameCell[k]++}
+			if a.ColorIndexAt(ix,iy)==b.ColorIndexAt(x,y){match[k]++}
+		}}
+		if frame%10==0||frame<3 {t.Log(frame,n,sameOwner,sameCell,match)}
+		a,am=b,bm
+	}
+}

@@ -2,10 +2,14 @@ package main
 
 import (
 	"context"
+	"bytes"
 	"crypto/sha256"
 	"encoding/json"
 	"net/http/httptest"
 	"slices"
+	"fmt"
+	"strings"
+	"time"
 	"testing"
 )
 
@@ -32,10 +36,32 @@ func TestR043EnhancedCatalogAndScope(t *testing.T) {
 }
 
 func TestR043BaselinePixelReceipt(t *testing.T) {
-	for _, fixture := range []struct{answer string; seed uint64}{{"AC7DFQ",41},{"34679A",42},{"MNPQRT",43}} {
-		atlas, _, err := renderTexture(fixture.answer, fixture.seed)
+	for _, fixture := range []struct{answer string; seed uint64; hash string}{{"AC7DFQ",41,"327fc855cdc0ccf5039f7d619a769406799e83064b4b9e76ac017d93c005ea71"},{"34679A",42,"58eb3da50cac146740ecf9dfd9f431e5ae1786055133105760ca93e164bb99f9"},{"MNPQRT",43,"e4fe8b8c484b4015e428c116dcdfbaaba3163beea7aba0c721d1087bcd6936b5"}} {
+		atlas, _, err := renderFrozenTexture(fixture.answer, fixture.seed)
 		if err != nil { t.Fatal(err) }
-		t.Logf("baseline %s %d %x",fixture.answer,fixture.seed,sha256.Sum256(atlas.Pix))
+		if fmt.Sprintf("%x",sha256.Sum256(atlas.Pix)) != fixture.hash { t.Fatal("copy changed frozen baseline pixels") }
+	}
+}
+
+func TestR043CopyConsumptionAndAuthorization(t *testing.T) {
+	e:=testEngine(t)
+	enableVisualTestSite(t,e,[]string{frozenTextureMode})
+	var answer string
+	e.generateQuestion=func(kind,level,mode string)(generated,error){g,err:=generateVisualQuestion(kind,level,mode);answer=g.answer;return g,err}
+	q,err:=e.issueVisualReplacing(t.Context(),"test","https://test.example","enhanced",textRecognitionType.ID,"visual","",frozenTextureMode)
+	if err!=nil||q.CaseSensitive||q.RendererVersion!="r041.1"||q.Expires-time.Now().Unix()<295 {t.Fatal("copied contract changed",err)}
+	public,_:=json.Marshal(q)
+	for _,value:=range []string{answer,`"answer"`,`"seed"`,`"mask"`,`"verifier"`} {if bytes.Contains(public,[]byte(value)){t.Fatal("private data in copy")}}
+	work:=proof(q.Pow)
+	if _,err=e.redeem(t.Context(),q.Token,"https://other.example",work,answer);err==nil{t.Fatal("wrong origin accepted")}
+	r,err:=e.redeem(t.Context(),q.Token,"https://test.example",work,strings.ToLower(answer));if err!=nil{t.Fatal(err)}
+	if _,err=e.redeem(t.Context(),q.Token,"https://test.example",work,answer);err==nil{t.Fatal("challenge replay")}
+	if _,err=e.verify(t.Context(),"wrong-secret",r.Token);err==nil{t.Fatal("wrong secret accepted")}
+	if v,err:=e.verify(t.Context(),"test-secret",r.Token);err!=nil||!v.Success{t.Fatal("business verify",err)}
+	if _,err=e.verify(t.Context(),"test-secret",r.Token);err==nil{t.Fatal("response replay")}
+	for _,global:=range []bool{false,true} {
+		if global {if err=e.configureVisualModes([]string{frozenTextureMode});err!=nil{t.Fatal(err)};r032Site(t,e,nil)} else {if err=e.configureVisualModes(nil);err!=nil{t.Fatal(err)}}
+		if _,err=e.issueVisualReplacing(t.Context(),"test","https://test.example","enhanced",textRecognitionType.ID,"visual","",frozenTextureMode);err==nil{t.Fatal("copy bypassed explicit authorization")}
 	}
 }
 

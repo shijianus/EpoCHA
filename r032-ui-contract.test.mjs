@@ -43,7 +43,7 @@ const modes = [
   {id:'relief', name:'曲面留白 · 静态实验', presentation:'static', group:'candidate'}
 ];
 
-async function page(query = '', available = modes, defaultMode = 'adaptive-negative', question = 'text-recognition') {
+async function page(query = '', available = modes, defaultMode = 'adaptive-negative', question = 'text-recognition', enhancedModes = [baseline]) {
   const elements = new Map();
   const add = (tag, id, parent) => {
     const element = new Element(tag, id); elements.set(id, element); parent?.append(element); return element;
@@ -61,7 +61,7 @@ async function page(query = '', available = modes, defaultMode = 'adaptive-negat
   const mount = (slot, options) => { mounts.push(options); return {destroy() { destroyed++; }}; };
   const location = {href:'https://test.example/play/' + question + query, search:query, reload() {}};
   const profiles = ['classic', 'easy', 'standard', 'enhanced', 'hell'].map(id => ({
-    id, name:id, default_render_mode:id === 'hell' ? defaultMode : 'r027', render_modes:id === 'hell' ? available : [baseline]
+    id, name:id, default_render_mode:id === 'hell' ? defaultMode : 'r027', render_modes:id === 'hell' ? available : id === 'enhanced' ? enhancedModes : [baseline]
   }));
   await runInNewContext(source, {
     document:{body:{dataset:{question}}, getElementById:id => get(id) ?? null, createElement:tag => new Element(tag)},
@@ -101,6 +101,24 @@ test('R035 one mode from either group replaces the previous selection and widget
   assert.equal(p.destroyed(), 2);
   assert.equal(p.mounts.length, 3);
   assert.equal(p.mounts[0].renderMode, 'adaptive-negative');
+});
+
+test('R043 enhanced keeps original and frozen Texture in a working dropdown', async () => {
+  const frozen = {id:'texture-r041', name:'Texture · 旧版动态', presentation:'animated', group:'historical'};
+  const p = await page('?level=enhanced&render_mode=texture-r041', modes, 'adaptive-negative', 'text-recognition', [baseline, frozen]);
+  assert.equal(p.get('visual-settings').hidden, false);
+  assert.equal(p.visual.disabled, false);
+  assert.deepEqual(p.visual.options.map(option => option.value), ['r027', 'texture-r041']);
+  p.selected('texture-r041');
+  p.choose('r027');
+  assert.equal(Object.hasOwn(p.mounts.at(-1), 'renderMode'), false);
+  p.choose('texture-r041'); p.selected('texture-r041');
+  p.level('hell'); p.selected('adaptive-negative');
+  assert.equal(p.visual.options.some(option => option.value === 'texture-r041'), false);
+  p.level('enhanced'); assert.equal(p.visual.value, 'r027');
+  p.choose('texture-r041'); p.level('easy');
+  assert.equal(p.get('visual-settings').hidden, true);
+  assert.equal(new URL(p.location.href).searchParams.has('render_mode'), false);
 });
 
 test('R035 legacy links keep only the first authorized mode and preserve unrelated parameters', async () => {

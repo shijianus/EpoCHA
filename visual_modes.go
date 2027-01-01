@@ -31,6 +31,9 @@ type textProfile struct {
 }
 
 func validRenderSelection(kind, level, mode string) bool {
+	if mode == frozenTextureMode {
+		return canonicalQuestionType(kind) == textRecognitionType.ID && level == "enhanced"
+	}
 	if canonicalQuestionType(kind) == textRecognitionType.ID && level == "hell" {
 		return slices.Contains(allVisualModes(), mode)
 	}
@@ -44,7 +47,12 @@ func textProfiles(hellModes []textRenderMode) []textProfile {
 	for i, level := range candidateLevels {
 		modes := []textRenderMode{original}
 		if level == "hell" {
-			modes = hellModes
+			modes = []textRenderMode{}
+		}
+		for _, candidate := range hellModes {
+			if slices.Contains(candidate.Levels, level) {
+				modes = append(modes, candidate)
+			}
 		}
 		profile := textProfile{ID: level, Name: names[i], RenderModes: modes}
 		if len(modes) != 0 {
@@ -105,6 +113,9 @@ func (e *engine) textRenderModes(ctx context.Context, site string) []textRenderM
 	add("adaptive", "冷蓝流形 · 动画", "historical")
 	add("slide", "滑动显字 · 交互实验", "candidate")
 	add("flashlight", "手电寻字 · 框内交互", "candidate")
+	if e.visualModeAllowed(ctx, site, frozenTextureMode) == nil {
+		modes = append(modes, textRenderMode{frozenTextureMode, "Texture · 旧版动态", "animated", "experimental-visual", "historical", []string{"enhanced"}})
+	}
 	return modes
 }
 
@@ -115,7 +126,7 @@ func generateVisualQuestionContext(ctx context.Context, kind, level, mode string
 	if !validRenderSelection(kind, level, mode) {
 		return generated{}, errRejected
 	}
-	if mode == "flashlight" || mode == "slide" || mode == "texture" || mode == "contour" || mode == "relief" || slices.Contains(adaptiveModes, mode) {
+	if mode == frozenTextureMode || mode == "flashlight" || mode == "slide" || mode == "texture" || mode == "contour" || mode == "relief" || slices.Contains(adaptiveModes, mode) {
 		if canonicalQuestionType(kind) != textRecognitionType.ID {
 			return generated{}, errRejected
 		}
@@ -124,6 +135,9 @@ func generateVisualQuestionContext(ctx context.Context, kind, level, mode string
 		answerSampler := sampleTextAnswer
 		if mode == "texture" {
 			answerSampler = sampleTextureAnswer
+		}
+		if mode == frozenTextureMode {
+			answerSampler = sampleFrozenTextureAnswer
 		}
 		answer, err := answerSampler()
 
@@ -138,6 +152,8 @@ func generateVisualQuestionContext(ctx context.Context, kind, level, mode string
 		var report renderReport
 		seed64 := binary.LittleEndian.Uint64(seed[:])
 		switch mode {
+		case frozenTextureMode:
+			atlas, report, err = frozenTextureAtlas(ctx, answer, level, seed64)
 		case "flashlight":
 			atlas, report, err = flashlightAtlas(ctx, answer, level, seed64)
 		case "slide":
@@ -161,7 +177,7 @@ func generateVisualQuestionContext(ctx context.Context, kind, level, mode string
 		if mode == "slide" {
 			g.instruction = "左右滑动，输入六位，区分大小写。"
 		}
-		if mode == "texture" {
+		if mode == "texture" || mode == frozenTextureMode {
 			g.instruction = textureInstruction
 		}
 

@@ -344,7 +344,7 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	if kind == textRecognitionType.ID {
 		version := textVerifierVersion
 		answer := g.answer
-		if renderMode == "texture" {
+		if renderMode == "texture" || renderMode == frozenTextureMode {
 			version = textureTextVerifierVersion
 			answer = strings.ToUpper(answer)
 		}
@@ -390,7 +390,7 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	}
 	q = challengeDTO{Token: e.sign(claims{"challenge", id, site, origin, expires, bits}), Expires: expires, Type: kind, Mode: mode, Level: level, Instruction: g.instruction, Image: g.image, Mime: g.mime, Rows: g.rows, Choices: 6, Text: g.text, Hints: g.hints, Pow: powSpec{nonce, bits}, Assurance: assurance}
 	q.HoldMS = holdMS
-	q.CaseSensitive = kind == textRecognitionType.ID && renderMode != "texture"
+	q.CaseSensitive = kind == textRecognitionType.ID && renderMode != "texture" && renderMode != frozenTextureMode
 	if kind == textRecognitionType.ID {
 		q.RenderMode, q.Presentation, q.RendererVersion = renderMode, visualPresentation(renderMode), visualVersion(renderMode)
 	}

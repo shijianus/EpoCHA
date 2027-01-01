@@ -30,7 +30,7 @@
       delete slot.dataset.verification;
       status.textContent = "";
       const level = preview?.value || "easy";
-      const renderMode = level === "hell" ? visual?.value : "";
+      const renderMode = level === "hell" || level === "enhanced" && visual?.value === "texture-r041" ? visual?.value : "";
       if (settings) {
         const url = new URL(location.href);
         url.searchParams.set("level", level);
@@ -60,6 +60,7 @@
       option.textContent = profile.name + (option.disabled ? "（暂无可用模式）" : "");
       return option;
     }));
+    function populateHell() {
     const current = document.createElement("optgroup");
     current.label = "当前实验候选";
     const historical = document.createElement("optgroup");
@@ -72,11 +73,22 @@
     }
     if (current.children.length) visual.append(current);
     if (historical.children.length) visual.append(historical);
+    }
     function changeLevel(requested = defaultMode) {
       if (preview.value === "hell" && !defaultMode) preview.value = "standard";
-      const active = preview.value === "hell";
+      const profile = profiles.find(profile => profile.id === preview.value);
+      const enhanced = profile.id === "enhanced" && profile.render_modes.some(mode => mode.id === "texture-r041");
+      const active = preview.value === "hell" || enhanced;
+      visual.replaceChildren();
+      if (preview.value === "hell") populateHell();
+      else if (enhanced) {
+        for (const mode of profile.render_modes) {
+          const option = document.createElement("option");
+          option.value = mode.id; option.textContent = mode.name; visual.append(option);
+        }
+      }
       settings.hidden = visual.disabled = !active;
-      visual.value = active ? requested : "";
+      visual.value = active ? [...visual.options].some(option => option.value === requested) ? requested : enhanced ? profile.default_render_mode : defaultMode : "";
       document.getElementById("profile-note").textContent = active
         ? "地狱档为实验题面。各模式的可读性和识别效果需独立评估。"
         : defaultMode ? "当前使用原版题面；地狱难度可另选实验视觉模式。" : "当前使用原版题面。地狱档暂无可用模式。";
@@ -85,7 +97,9 @@
     const query = new URLSearchParams(location.search);
     const level = query.get("level");
     preview.value = profiles.some(profile => profile.id === level) ? level : "standard";
-    changeLevel(query.getAll("render_mode").find(id => modes.has(id)));
+    changeLevel(query.getAll("render_mode").find(id => preview.value === "enhanced"
+      ? profiles.find(profile => profile.id === "enhanced").render_modes.some(mode => mode.id === id)
+      : modes.has(id)));
     visual.addEventListener("change", show);
     preview.addEventListener("change", () => changeLevel());
     preview.disabled = false;

@@ -11,7 +11,7 @@
   const modes = [...new Set(params.getAll("render_mode"))];
   if (level !== "hell" && !modes.length) modes.push("r027");
   function validMode(mode) {
-    if (level !== "hell") return mode === "r027";
+    if (level !== "hell") return mode === "r027" || level === "enhanced" && mode === "texture-r041";
     return ["adaptive-negative", "relief", "adaptive", "negative", "deconstructed", "contour", "fragmented", "gestalt", "texture", "slide", "flashlight"].includes(mode);
   }
   let nextMode = 0;
@@ -33,7 +33,7 @@
     post("flashlight", {active});
   }
   const scanning = () => question?.render_mode === "adaptive";
-  const texturing = () => question?.render_mode === "texture";
+  const texturing = () => question?.render_mode === "texture" || question?.render_mode === "texture-r041";
   function post(action, data = {}) { parent.postMessage({channel, action, ...data}, origin); }
   function present() {
     if (presented) return;
@@ -97,7 +97,7 @@
     }
   }
   function enabled() {
-    const format = question?.render_mode === "texture" ? /^[34679ACDEFGHJKMNPQRTUVWXY]{6}$/i :
+    const format = texturing() ? /^[34679ACDEFGHJKMNPQRTUVWXY]{6}$/i :
       question?.case_sensitive === true ? /^[A-Za-z0-9]{6}$/ : /^[A-Za-z]{6}$/;
     submit.disabled = busy || !proof || !format.test(input.value);
   }
@@ -155,13 +155,13 @@
         origin, level, render_mode:requested, ...(replace ? {replace_challenge:replace} : {})}, signal);
       if (signal.aborted) return;
       if (q.type !== kind || q.mode !== "visual" || q.level !== level ||
-          (q.case_sensitive === true) !== (q.render_mode !== "texture") ||
+          (q.case_sensitive === true) !== (q.render_mode !== "texture" && q.render_mode !== "texture-r041") ||
           typeof q.challenge !== "string" || !q.challenge || q.mime !== "image/png" || typeof q.image !== "string" ||
           q.image.length > 87384 || !Number.isSafeInteger(q.expires) || q.expires * 1000 <= Date.now()) throw Error();
       if (!validMode(q.render_mode) || (requested !== undefined && q.render_mode !== requested)) throw Error();
       const searching = q.render_mode === "flashlight";
       const sliding = q.render_mode === "slide";
-      const texture = q.render_mode === "texture";
+      const texture = q.render_mode === "texture" || q.render_mode === "texture-r041";
       const still = q.render_mode !== "r027" && q.render_mode !== "adaptive" && !texture;
       if (q.presentation !== (searching || sliding ? "interactive" : still ? "static" : "animated")) throw Error();
       if (searching && q.renderer_version !== "r040.1") throw Error();

@@ -16,8 +16,10 @@ const textureChunkFrames = 16
 const textureChunkRows = 4
 
 func (g generated) imagePayloadBytes() int {
-	total:=pngPayloadBytes(g.image)
-	for _,chunk:=range g.textureImages {total+=pngPayloadBytes(chunk)}
+	total := pngPayloadBytes(g.image)
+	for _, chunk := range g.textureImages {
+		total += pngPayloadBytes(chunk)
+	}
 	return total
 }
 

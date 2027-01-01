@@ -108,7 +108,7 @@ func TestTextRecognitionEveryCharacterRendersAtEveryLevel(t *testing.T) {
 					covered[char] = true
 				}
 			}
-			if len(covered) != 25 {
+			if len(covered) != 62 {
 				t.Fatal("incomplete character rendering coverage")
 			}
 		})

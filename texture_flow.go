@@ -81,20 +81,20 @@ func (s textureScene) masks(seconds float64) candidateFrame {
 func textureAdvect(field []uint8, layer int, seconds float64, profile textureProfile, phase float64, residualX, residualY []float64) {
 	w, h := textureNoiseWidth, textureNoiseHeight
 	tmp := make([]uint8, len(field))
-	step := profile.Speed / float64(textureFPS*textureGrain)
+	// Smooth phase modulation, no shared translation component.
  turn := .65 * math.Sin(2*math.Pi*seconds/profile.Frequency+phase)
  sign, orthogonal := 1., 0.
  if layer > 0 { sign = -1; orthogonal = float64(layer%3)*math.Pi/2 }
 	for y := range h {
-		residualX[y] = sign * (1 + step*(1+math.Sin(float64(y)*.12+turn+phase+orthogonal))/2)
+		residualX[y] += sign * 4 * (2/math.Pi) * math.Asin(math.Sin(float64(y)*.55+turn+phase+orthogonal))
 		shift := int(math.Round(residualX[y]))
-		// Every row moves: no stationary band can leak through direct differencing.
+		residualX[y] -= float64(shift)
 		for x := range w {
 			tmp[y*w+x] = field[y*w+(x-shift+4*w)%w]
 		}
 	}
 	for x := range w {
-		residualY[x] += sign * step * math.Cos(float64(x)*.08-turn+phase-orthogonal)
+		residualY[x] += sign * 4 * (2/math.Pi) * math.Asin(math.Cos(float64(x)*.35-turn+phase-orthogonal))
 		shift := int(math.Round(residualY[x]))
 		residualY[x] -= float64(shift)
 		for y := range h {

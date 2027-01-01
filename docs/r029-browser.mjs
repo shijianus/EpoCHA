@@ -14,7 +14,7 @@ assert.ok(base&&out);
 if(publicUI)assert.equal(new URL(base).protocol,'https:');
 await mkdir(out,{recursive:true});
 const profile=await mkdtemp(join(tmpdir(),'epocha-r029-'));
-const browser=spawn('chromium',['--headless','--no-sandbox','--disable-dev-shm-usage','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+const browser=spawn('chromium',['--headless','--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
 const exited=once(browser,'exit');let ws;
 async function until(label,fn,ms=20000){const end=Date.now()+ms;do{const value=await fn();if(value)return value;await delay(60)}while(Date.now()<end);throw Error('Timed out: '+label)}
 try {
@@ -35,7 +35,7 @@ try {
  const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value};
  const lookup=s=>`document.querySelector('iframe')?.contentDocument?.querySelector(${JSON.stringify(s)})`;
  const exists=s=>evaluate('!!'+lookup(s));
- const pixels=()=>evaluate(lookup('#sample')+"?.toDataURL()");
+  const pixels=()=>evaluate(`(async()=>{const c=${lookup('#sample')};if(!c)return null;if(c.dataset.renderMode==='texture'){const w=c.ownerDocument.defaultView;return await new Promise(resolve=>w.requestAnimationFrame(()=>resolve(c.toDataURL())))}return c.toDataURL()})()`);
  const stability=[],transitions=[];
  const stable=async(requireModal=false)=>{
   await until('loaded, decoded, opaque modal',()=>evaluate(`(async()=>{
@@ -108,7 +108,7 @@ try {
  assert.deepEqual(profiles.map(profile=>profile.id),['classic','easy','standard','enhanced','hell']);
  for(const profile of profiles.slice(0,4)){
   assert.equal(profile.default_render_mode,'r027');
-  assert.deepEqual(profile.render_modes.map(mode=>mode.id),['r027']);
+  assert.deepEqual(profile.render_modes.map(mode=>mode.id),['r027','texture']);
  }
  const hell=profiles.find(profile=>profile.id==='hell'),modes=hell.render_modes;
  assert.equal(hell.default_render_mode,currentCandidate);
@@ -130,14 +130,14 @@ try {
  const changeMode=mode=>evaluate(`(()=>{const s=document.querySelector('#render-mode');if(s.disabled)throw Error('mode unavailable');s.value=${JSON.stringify(mode)};s.dispatchEvent(new Event('change'))})()`);
  const selectMode=async(mode,level)=>{
   await changeLevel(level);
-  if(level==='hell'){
+  if(level==='hell'||mode==='texture'){
    if(await selected()!==mode)await changeMode(mode);
    assert.equal(await selected(),mode);
    assert.deepEqual(await params(),[mode]);
   }else{
    assert.equal(mode,'r027');
-   assert.equal(await selected(),'');
-   assert.deepEqual(await params(),[]);
+   assert.equal(await selected(),'r027');
+   assert.deepEqual(await params(),['r027']);
   }
  };
  const expectChallenge=async (action,level,mode,replace=false)=>{
@@ -157,11 +157,11 @@ try {
  assert.equal(await evaluate('document.querySelector(\'a[href="/research/r032/"]\')?.textContent.trim()'),'R032 历史样本');
  assert.ok(await evaluate('!!document.querySelector(\'a[href="/research"]\')&&!!document.querySelector(\'a[href="/research/blind"]\')'), 'historical research and anonymous study remain reachable');
  assert.equal(await evaluate('document.querySelector("#preview-mode").value'),'standard');
- assert.ok(await evaluate('document.querySelector("#visual-settings").hidden&&document.querySelector("#render-mode").disabled'));
+ assert.ok(await evaluate('!document.querySelector("#visual-settings").hidden&&!document.querySelector("#render-mode").disabled'));
  await shot('standard-original.png');
  await nav('/play/text-recognition?level=easy&render_mode=adaptive&render_mode=relief');
  await until('stale query normalized',()=>evaluate('!!document.querySelector(".epocha-entry")'));
- assert.ok(await evaluate('document.querySelector("#visual-settings").hidden&&!new URL(location.href).searchParams.has("render_mode")'));
+ assert.ok(await evaluate('!document.querySelector("#visual-settings").hidden&&new URL(location.href).searchParams.get("render_mode")==="r027"'));
  await changeLevel('hell');
  assert.equal(await selected(),currentCandidate);
  assert.deepEqual(await params(),[currentCandidate]);
@@ -194,7 +194,7 @@ try {
  assert.equal(await evaluate(lookup('#motion')+'.disabled'),false);
  const speedText=()=>evaluate(lookup('#motion')+'.textContent');
  assert.match(await speedText(),/放慢.*0\.5/);
- assert.match(await evaluate(lookup('#instruction')+'.textContent'),/扫|依次/);
+ assert.match(await evaluate(lookup('#instruction')+'.textContent'),/六位/);
  const moving=await pixels();await until('adaptive animation playback',async()=>(await pixels())!==moving);
  await evaluate(lookup('#motion')+'.focus()');
  for(const type of ['keyDown','keyUp'])await call('Input.dispatchKeyEvent',{type,key:' ',code:'Space',windowsVirtualKeyCode:32});
@@ -206,15 +206,15 @@ try {
  const reduced=await pixels();await delay(520);assert.notEqual(await pixels(),reduced,'reduced motion still reveals the sequence');
  await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
  await until('normal speed restored',async()=>/放慢.*0\.5/.test(await speedText()));
- await expectChallenge(()=>input('AAAAA0'),'hell','adaptive');
+ await expectChallenge(()=>input('AAAAAA'),'hell','adaptive');
  assert.match(await evaluate(lookup('#feedback')+'.textContent'),/已换一题/);
  assert.equal(await evaluate(lookup('#motion')+'.disabled'),false);
  await expectChallenge(refreshText,'hell','adaptive',true);
  assert.deepEqual(await frameModes(),['adaptive']);
  assert.equal(await selected(),'adaptive');
  await changeLevel('standard');
- assert.ok(await evaluate('document.querySelector("#visual-settings").hidden&&document.querySelector("#render-mode").disabled&&!new URL(location.href).searchParams.has("render_mode")&&!document.querySelector("iframe")'));
- assert.equal(await selected(),'');
+ assert.ok(await evaluate('!document.querySelector("#visual-settings").hidden&&!document.querySelector("#render-mode").disabled&&new URL(location.href).searchParams.get("render_mode")==="r027"&&!document.querySelector("iframe")'));
+ assert.equal(await selected(),'r027');
  await changeLevel('hell');
  assert.equal(await selected(),currentCandidate);
  const matrix=[],seen=new Set();
@@ -225,8 +225,8 @@ try {
    await selectMode(mode.id,level);
    if(mode.group==='historical')assert.equal(await evaluate('document.querySelector("#render-mode").selectedOptions[0].parentElement.label'),'历史对照');
    await expectChallenge(openText,level,mode.id);
-   assert.equal(await evaluate('document.querySelector("#visual-settings").hidden'),level!=='hell');
-   assert.deepEqual(await frameModes(),level==='hell'?[mode.id]:[]);
+   assert.equal(await evaluate('document.querySelector("#visual-settings").hidden'),false);
+   assert.deepEqual(await frameModes(),[mode.id]);
    await stable(true);
    const dialogSize=await checkDialog();
    const before=await pixels();assert.ok(!seen.has(before),'repeated generated canvas');seen.add(before);
@@ -252,7 +252,7 @@ try {
     const still=await pixels();
     await stable(true);
     assert.equal(await pixels(),still,'paused Texture stays hidden');
-    assert.ok(await evaluate(`Array.from(${lookup('#sample')}.getContext('2d').getImageData(0,0,264,96).data).every(v=>v===0)`));
+    assert.ok(await evaluate(`(()=>{const gl=${lookup('#sample')}.getContext('webgl'),a=new Uint8Array(264*96*4);gl.readPixels(0,0,264,96,gl.RGBA,gl.UNSIGNED_BYTE,a);return a.every(v=>v===0)})()`));
     await evaluate(lookup('#motion')+'.click()');
     assert.match(await evaluate(lookup('#motion')+'.textContent'),/暂停动态/);
     await until('Texture resumes',async()=>await pixels()!==still);
@@ -260,7 +260,7 @@ try {
    if(mode.id==='slide'){
     const {checkSlide}=await import('./r039-slide.mjs');
     await checkSlide({call,evaluate,lookup,pixels,until,stable,shot});
-    await expectChallenge(()=>input('AAAAA0'),'hell','slide');
+    await expectChallenge(()=>input('AAAAAA'),'hell','slide');
     assert.match(await evaluate(lookup('#feedback')+'.textContent'),/已换一题/);
     assert.equal(await evaluate(lookup('#slide-range')+'.valueAsNumber'),0);
    }
@@ -268,10 +268,11 @@ try {
    let flashlightDisplay;
    if(flashlight){
     flashlightDisplay=await flashlight.checkFlashlight({call,evaluate,lookup,until,stable,shot,checkDialog});
-    await expectChallenge(()=>input('AAAAA0'),'hell','flashlight');
+    await expectChallenge(()=>input('AAAAAA'),'hell','flashlight');
     await flashlight.assertBlack({evaluate,lookup,stable});
     assert.match(await evaluate(lookup('#feedback')+'.textContent'),/已换一题/);
    }
+   if(mode.id==='texture')await delay(2100);
    const previousAsset=privateLedger&&flashlight?(await ledger()).sha256:null;
    await expectChallenge(refreshText,level,mode.id,true);
    assert.deepEqual(await checkDialog(),dialogSize,'stable frame after replacement: '+mode.id);
@@ -281,7 +282,7 @@ try {
     if(privateLedger)assert.notEqual((await ledger()).sha256,previousAsset,'fresh dot plates after replacement');
    }else assert.notEqual(await pixels(),before,'fresh image after replacement');
    if(privateLedger){const a=await ledger();await input(mode.id==='texture'?a.answer.toLowerCase():a.answer);await until('business accepted',()=>evaluate('document.querySelector("#hold-widget").dataset.verification==="accepted"'))}
-   else {await input(mode.id==='texture'?'AAAAAA':'AAAAA0');await until('wrong answer rejected and replaced',()=>evaluate('!!'+lookup('#sample[data-ready]')+'&&'+lookup('#feedback')+'.textContent.includes("已换一题")'));await evaluate('document.querySelector(".ec-dismiss").click()')}
+   else {await input(mode.id==='texture'?'AAAAAA':'AAAAAA');await until('wrong answer rejected and replaced',()=>evaluate('!!'+lookup('#sample[data-ready]')+'&&'+lookup('#feedback')+'.textContent.includes("已换一题")'));await evaluate('document.querySelector(".ec-dismiss").click()')}
    if(flashlight)await until('flashlight releases host scrolling',()=>evaluate(`!document.querySelector('dialog[open]') && getComputedStyle(document.documentElement).overflowY !== 'hidden'`));
    matrix.push({mode:mode.id,level,viewport:[width,height],refresh:true,serverResult:privateLedger?'correct+business accepted':'wrong rejected',flashlightDisplay});
   }
@@ -294,7 +295,7 @@ try {
  assert.equal(await selected(),directHistorical);
  assert.equal(await evaluate('new URL(location.href).searchParams.get("from")'),'archive');
  await changeLevel('standard');
- assert.ok(await evaluate('document.querySelector("#visual-settings").hidden&&document.querySelector("#render-mode").disabled&&!new URL(location.href).searchParams.has("render_mode")&&!document.querySelector("iframe")'));
+ assert.ok(await evaluate('!document.querySelector("#visual-settings").hidden&&!document.querySelector("#render-mode").disabled&&new URL(location.href).searchParams.get("render_mode")==="r027"&&!document.querySelector("iframe")'));
  await changeLevel('hell');
  assert.equal(await selected(),currentCandidate,'candidate selection must not leak back');
  // Display conditions are separate from the mode/profile matrix.
@@ -326,7 +327,7 @@ try {
   assert.ok(await evaluate(`(()=>{const m=document.querySelector('dialog[open]');return m.matches(':modal')&&getComputedStyle(m).backgroundColor==='rgb(255, 255, 255)'})()`));
   await checkDialog();
   await shot('final-'+name+'.png');
-  await input('AAAAA0');await until('display error',()=>evaluate('!!'+lookup('#sample[data-ready]')+'&&'+lookup('#feedback')+'.textContent.includes("已换一题")'));
+  await input('AAAAAA');await until('display error',()=>evaluate('!!'+lookup('#sample[data-ready]')+'&&'+lookup('#feedback')+'.textContent.includes("已换一题")'));
   await shot('error-'+name+'.png');
   await evaluate(lookup('#answer')+'.focus()');
   await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
@@ -345,7 +346,7 @@ try {
  await evaluate(lookup('#motion')+'.click()');await until('resume',async()=>(await pixels())!==paused);
  await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  await delay(100);const still=await pixels();await delay(400);assert.equal(await pixels(),still);
- await input('AAAAA0');await until('wrong retry',()=>evaluate('!!'+lookup('#sample[data-ready]')+'&&'+lookup('#feedback')+'.textContent.includes("已换一题")'));
+ await input('AAAAAA');await until('wrong retry',()=>evaluate('!!'+lookup('#sample[data-ready]')+'&&'+lookup('#feedback')+'.textContent.includes("已换一题")'));
  if(!privateLedger){
   await closeText();
   await nav('/research');

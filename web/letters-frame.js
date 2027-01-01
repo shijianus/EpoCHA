@@ -203,7 +203,7 @@
         atlas = image;
         instruction.textContent = q.instruction;
         canvas.setAttribute("aria-label", texture ? "从左到右输入六位大写字母或数字，不区分大小写" :
-          scanning() ? "从左到右循环显影的六位大小写字母与数字，可放慢速度" : "六位大小写字母与数字");
+          scanning() ? "从左到右循环显影的六位大写字母或数字，可放慢速度" : "六位大写字母或数字，不区分大小写");
         if (scanning()) paintScan(); else paint();
       }
       input.autocapitalize = "none";

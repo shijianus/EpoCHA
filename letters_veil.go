@@ -28,12 +28,22 @@ func validFogAnswer(answer string) bool {
 }
 
 func validTextAnswer(answer string) bool {
-	if validTextureAnswer(answer) { return true }
+	if validTextureAnswer(answer) {
+		return true
+	}
 	return len(answer) == letterCount &&
 		!strings.ContainsFunc(answer, func(r rune) bool { return !strings.ContainsRune(fogAlphabet, r) }) &&
 		strings.ContainsAny(answer, fogUpper) && strings.ContainsAny(answer, fogLower) && strings.ContainsAny(answer, fogDigits)
 }
 
+// Fold ASCII only. Unicode lookalikes and whitespace remain invalid.
+func normalizeCleanText(answer string) (string, bool) {
+ if len(answer) != letterCount { return "", false }
+ b := []byte(answer)
+ for i, c := range b { if c >= 'a' && c <= 'z' { b[i] = c - 'a' + 'A' } }
+ result := string(b)
+ return result, validTextureAnswer(result)
+}
 func validTextureAnswer(answer string) bool {
 	return len(answer) == letterCount && !strings.ContainsFunc(answer, func(r rune) bool {
 		return !strings.ContainsRune(textureAlphabet, r)

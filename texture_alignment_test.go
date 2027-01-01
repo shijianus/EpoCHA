@@ -17,12 +17,12 @@ func textureBestShift(a,b []float64) (int,int,float64) {
 	best:=math.Inf(1); bx,by:=0,0
 	for dy:=-8;dy<=8;dy++ { for dx:=-8;dx<=8;dx++ {
 		var score float64
-		for y:=8;y<frameHeight-8;y+=2 { for x:=8;x<frameWidth-8;x+=2 {
+		for y:=8;y<frameHeight-8;y++ { for x:=8;x<frameWidth-8;x++ {
 			p:=y*frameWidth+x; score+=math.Abs(a[p]-b[(y-dy)*frameWidth+x-dx])
 		} }
 		if score<best {best=score;bx=dx;by=dy}
 	} }
-	return bx,by,best/float64((frameWidth-16)*(frameHeight-16)/4)
+	return bx,by,best/float64((frameWidth-16)*(frameHeight-16))
 }
 
 func textureAlignedMean(frames [][]float64, reverse bool) ([]float64,[][2]int) {

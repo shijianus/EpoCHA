@@ -72,7 +72,8 @@
       settings.hidden = visual.disabled = available.length < 2 && preview.value !== "hell";
       document.getElementById("profile-note").textContent = "实验题面。各模式的可读性和识别效果需独立评估。";
       show();
-    }    const query = new URLSearchParams(location.search);
+    }
+    const query = new URLSearchParams(location.search);
     const level = query.get("level");
     preview.value = profiles.some(profile => profile.id === level) ? level : "standard";
     changeLevel(query.get("render_mode"));

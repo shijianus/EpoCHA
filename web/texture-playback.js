@@ -2,8 +2,8 @@
 // Only composited server pixels arrive here. Buffer discard cannot prevent
 // in-render reads, hooks, screenshots or extraction of the network atlas.
 globalThis.texturePlayback = Object.freeze({
-  version:"r042.1", frames:30, fps:30, columns:4, rows:8,
-  frameAt(ms) { return Math.floor(Math.max(0,ms)*30/1000)%30; },
+  version:"r042.1", frames:60, fps:30, columns:4, rows:15,
+  frameAt(ms) { return Math.floor(Math.max(0,ms)*30/1000)%60; },
   mount(canvas,atlas) {
     const gl=canvas.getContext("webgl",{preserveDrawingBuffer:false,alpha:true,antialias:false,depth:false,stencil:false,premultipliedAlpha:false});
     if (!gl) throw Error("WebGL unavailable");
@@ -19,7 +19,7 @@ globalThis.texturePlayback = Object.freeze({
     try {
       for (const [type,source] of [
         [gl.VERTEX_SHADER,"attribute vec2 p; varying vec2 uv; void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}"],
-        [gl.FRAGMENT_SHADER,"precision mediump float; varying vec2 uv; uniform sampler2D atlas; uniform float frame; void main(){vec2 tile=vec2(mod(frame,4.),floor(frame/4.));gl_FragColor=texture2D(atlas,(tile+vec2(uv.x,1.-uv.y))/vec2(4.,8.));}"]
+        [gl.FRAGMENT_SHADER,"precision mediump float; varying vec2 uv; uniform sampler2D atlas; uniform float frame; void main(){vec2 tile=vec2(mod(frame,4.),floor(frame/4.));gl_FragColor=texture2D(atlas,(tile+vec2(uv.x,1.-uv.y))/vec2(4.,15.));}"]
       ]) {
         const shader=gl.createShader(type); shaders.push(shader);
         gl.shaderSource(shader,source); gl.compileShader(shader);
@@ -41,7 +41,7 @@ globalThis.texturePlayback = Object.freeze({
         paint(ms,hidden) {
           if (disposed) return;
           gl.viewport(0,0,canvas.width,canvas.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
-          if (!hidden) { gl.uniform1f(frame,Math.floor(Math.max(0,ms)*30/1000)%30); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); }
+          if (!hidden) { gl.uniform1f(frame,Math.floor(Math.max(0,ms)*30/1000)%60); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); }
         }, dispose
       });
     } catch(error) { dispose(); throw error; }

@@ -17,7 +17,7 @@ const (
 	textureGrain       = 2
 	textureSpeed       = 2
 	textureFPS         = 30
-	textureFrames      = 30
+	textureFrames      = 60
 	textureColumns     = 4
 	textureRows        = (textureFrames + textureColumns - 1) / textureColumns
 	textureNoiseWidth  = frameWidth / textureGrain

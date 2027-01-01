@@ -15,11 +15,11 @@ type textureProfile struct {
 }
 
 var textureProfiles = map[string]textureProfile{
-	"classic": {48, 8, 1.0, .20, 30},
-	"easy": {48, 9, .95, .22, 30},
-	"standard": {48, 10, .85, .24, 28},
-	"enhanced": {48, 11, .75, .27, 26},
-	"hell": {48, 12, .65, .30, 25},
+	"classic": {48, 5.5, 1.0, .20, 30},
+	"easy": {48, 6, .95, .22, 30},
+	"standard": {48, 6.5, .85, .24, 28},
+	"enhanced": {48, 7, .75, .27, 26},
+	"hell": {48, 8, .65, .30, 25},
 }
 
 type textureScene struct {
@@ -41,9 +41,9 @@ func (s textureScene) pose(i int, seconds float64) (float64, float64, float64) {
 	p := s.phases[i]
 	// Adjacent horizontal phases are intentionally shared; independent vertical
 	// phases/frequencies provide swimming without destroying reading order.
-	x := 2*math.Sin(seconds*1.3+s.phase) + 3*math.Sin(seconds*1.65+p)
-	y := 2*math.Sin(seconds*1.1+s.phase) + s.profile.Amplitude*math.Sin(seconds*(1.65+.06*float64(i))+p)
-	angle := (8*math.Pi/180)*math.Sin(seconds*.85+p)
+	x := 1*math.Sin(seconds*math.Pi+s.phase) + 2*math.Sin(seconds*math.Pi+p)
+	y := .8*math.Sin(seconds*math.Pi+s.phase) + s.profile.Amplitude*math.Sin(seconds*math.Pi+p)
+	angle := (8*math.Pi/180)*math.Sin(seconds*math.Pi+p)
 	return x, y, angle
 }
 
@@ -58,13 +58,13 @@ func (s textureScene) masks(seconds float64) candidateFrame {
 		im := &image.Alpha{Pix: source, Stride: frameWidth, Rect: image.Rect(0,0,frameWidth,frameHeight)}
 		g := make([]uint8, candidatePixels)
 		for y := 1; y < frameHeight-1; y++ {
-			wave := .7*math.Sin(float64(y)/15+seconds*1.1+s.phases[i])
+			wave := .7*math.Sin(float64(y)/15+seconds*math.Pi+s.phases[i])
 			for x := max(1,int(cx)-25); x < min(frameWidth-1,int(cx)+26); x++ {
 				u, v := float64(x)+.5-cx-dx, float64(y)+.5-48-dy
 				// Inverse smooth rotation, breathing and wave; reduced envelope
 				// reserves room for every extremum rather than clipping at edges.
 				bx := cx + (cs*u+sn*v-wave)/.78
-				by := 48 + (-sn*u+cs*v)/(.77+.015*math.Sin(seconds+s.phases[i]))
+				by := 48 + (-sn*u+cs*v)/(.77+.015*math.Sin(seconds*math.Pi+s.phases[i]))
 				g[y*frameWidth+x] = uint8(255*sampleFogAlpha(im,bx,by)+.5)
 			}
 		}

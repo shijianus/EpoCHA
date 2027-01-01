@@ -5,6 +5,34 @@ globalThis.texturePlayback = Object.freeze({
   version:"r042.1", frames:60, fps:30, columns:4, rows:15,
   frameAt(ms) { return Math.floor(Math.max(0,ms)*30/1000)%60; },
   mount(canvas,atlas) {
+    try { return mountWebGL(canvas,atlas); }
+    catch {
+      // A canvas cannot switch context types after successful WebGL creation.
+      // Use a fresh surface even when shader compilation or upload failed.
+      const replacement=canvas.cloneNode(false);
+      canvas.replaceWith(replacement);
+      const ctx=replacement.getContext("2d");
+      if (!ctx) throw Error("Texture drawing unavailable");
+      ctx.imageSmoothingEnabled=false;
+      let disposed=false;
+      const clear=()=>ctx.clearRect(0,0,replacement.width,replacement.height);
+      return Object.freeze({
+        canvas:replacement, backend:"2d",
+        paint(ms,hidden) {
+          if (disposed) return;
+          clear();
+          if (hidden) return;
+          const frame=Math.floor(Math.max(0,ms)*30/1000)%60;
+          ctx.drawImage(atlas,frame%4*replacement.width,Math.floor(frame/4)*replacement.height,
+            replacement.width,replacement.height,0,0,replacement.width,replacement.height);
+        },
+        dispose() { if (!disposed) { clear(); disposed=true; } }
+      });
+    }
+  }
+});
+
+function mountWebGL(canvas,atlas) {
     const gl=canvas.getContext("webgl",{preserveDrawingBuffer:false,alpha:true,antialias:false,depth:false,stencil:false,premultipliedAlpha:false});
     if (!gl) throw Error("WebGL unavailable");
     const shaders=[], program=gl.createProgram(), buffer=gl.createBuffer(), texture=gl.createTexture();
@@ -35,9 +63,11 @@ globalThis.texturePlayback = Object.freeze({
       for (const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,key,gl.NEAREST);
       for (const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
+      if (gl.getError() !== gl.NO_ERROR) throw Error("Texture upload unavailable");
       gl.uniform1i(gl.getUniformLocation(program,"atlas"),0);
       const frame=gl.getUniformLocation(program,"frame");
       return Object.freeze({
+        canvas, backend:"webgl",
         paint(ms,hidden) {
           if (disposed) return;
           gl.viewport(0,0,canvas.width,canvas.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -45,5 +75,4 @@ globalThis.texturePlayback = Object.freeze({
         }, dispose
       });
     } catch(error) { dispose(); throw error; }
-  }
-});
+}

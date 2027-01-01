@@ -118,6 +118,7 @@
     refresh.disabled = false;
     delete canvas.dataset.ready;
     delete canvas.dataset.renderMode;
+    delete canvas.dataset.playbackBackend;
     ctx?.clearRect(0, 0, canvas.width, canvas.height);
   }
   function unavailable(message) {
@@ -186,7 +187,12 @@
       canvas.dataset.context = contextType;
       if (texture) {
         ctx = undefined; texturePlayer = texturePlayback.mount(canvas, image);
-        canvas.addEventListener("webglcontextlost", () => unavailable("绘图连接中断，请换一题。"), {once:true, signal});
+        canvas = texturePlayer.canvas;
+        canvas.dataset.context = texturePlayer.backend;
+        canvas.dataset.playbackBackend = texturePlayer.backend;
+        if (texturePlayer.backend === "webgl") {
+          canvas.addEventListener("webglcontextlost", () => unavailable("绘图连接中断，请换一题。"), {once:true, signal});
+        }
       } else { ctx = canvas.getContext("2d"); if (!ctx) throw Error(); }
       question = q;
       refreshAvailableAt = Date.now() + 2000;
@@ -217,8 +223,9 @@
       present();
       const solution = await solveQuestionProof(q.pow, signal);
       if (!signal.aborted) { proof = solution; enabled(); }
-    } catch {
-      if (!signal.aborted) unavailable("加载失败，请换一题重试。");
+    } catch (error) {
+      if (!signal.aborted) unavailable(error.message === "Texture drawing unavailable" ?
+        "浏览器无法绘制动态题面，请启用图形功能或更换浏览器。" : "加载失败，请换一题重试。");
     }
   }
   byID("letters-form").addEventListener("submit", async event => {

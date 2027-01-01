@@ -98,13 +98,15 @@ func generateTextRecognition(level string) (generated, error) {
 // Retain every historical layout guard and resample the whole answer on a
 // rejected layout, as the other live visual modes already do. Bounded only;
 // historical atlas rendering and archived fixtures remain unchanged.
-func generateCurrentTextRecognition(level string, render func(string,string,func(int)int)*image.Paletted) (generated, error) {
+func generateCurrentTextRecognition(level string, render func(string, string, func(int) int) *image.Paletted) (generated, error) {
 	if _, ok := challengeWork[level]; !ok {
 		return generated{}, errors.New("invalid text level")
 	}
 	for range 4 {
 		answer, err := sampleTextureAnswer()
-		if err != nil { return generated{}, err }
+		if err != nil {
+			return generated{}, err
+		}
 		if atlas := render(answer, level, pick); atlas != nil {
 			return encodeFogLetters(atlas, answer)
 		}

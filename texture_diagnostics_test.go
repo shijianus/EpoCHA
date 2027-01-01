@@ -199,7 +199,7 @@ func TestR041TextureGates(t *testing.T) {
 		"L1": {Status: "PASS", Values: map[string]float64{}, Limits: map[string]float64{"max_blurred_mean_delta": 1.5}},
 		"L2": {Status: "PASS", Values: map[string]float64{}, Limits: map[string]float64{"max_local_std_delta": 1.5}},
 		"L3": {Status: "PASS", Values: map[string]float64{}, Limits: map[string]float64{"max_fft_peak_pair_fraction": .01, "max_gabor_mask_correlation": .15, "max_gabor_rim_correlation": .15, "max_checker_mask_correlation": .15, "max_checker_demodulation_correlation": .15}},
-		"L4": {Status: "PASS", Values: map[string]float64{}, Limits: map[string]float64{"max_diff_rate_delta": .02, "max_ten_frame_mean_delta": 1.5, "max_binary_probability_delta": .03, "max_entropy_deficit_bits": .02, "max_grain_lag_correlation": .06}},
+		"L4": {Status: "PASS", Values: map[string]float64{}, Limits: map[string]float64{"max_diff_rate_delta": .02, "max_ten_frame_mean_delta": 1.5, "max_thirty_frame_mean_delta":1.5, "max_binary_probability_delta": .03, "max_entropy_deficit_bits": .02, "max_grain_lag_correlation": .06}},
 	}
 	observe := func(gate, key string, value float64) { gates[gate].Values[key] = max(gates[gate].Values[key], value) }
 	dir := os.Getenv("EPOCHA_TEXTURE_OUT")
@@ -209,22 +209,25 @@ func TestR041TextureGates(t *testing.T) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
-	for sample, answer := range []string{"AC7DFQ", "H4P7RG", "MW9WMQ", "G9RYPJ", "H6J3K6", "A3MAF9"} {
-		atlas, f, err := renderTexture(answer, uint64(4100+sample))
+	for sample, answer := range []string{"AC7DFQ", "H4P7RG", "MW9WMQ", "G9RYPJ", "H6J3K6", "A3MAF9", "AC7DFQ", "AC7DFQ", "AC7DFQ", "AC7DFQ"} {
+		level:="hell";if sample>=6{level=candidateLevels[sample-6]}
+		atlas, f, err := renderTextureFlow(t.Context(),answer,level,uint64(4100+sample))
 		if err != nil {
 			t.Fatal(err)
 		}
-		scene, sceneErr := newTextureScene(answer, "hell", rand.New(rand.NewPCG(uint64(4100+sample), uint64(4100+sample)^0x4201face)))
+		scene, sceneErr := newTextureScene(answer, level, rand.New(rand.NewPCG(uint64(4100+sample), uint64(4100+sample)^0x4201face)))
 		if sceneErr != nil {
 			t.Fatal(sceneErr)
 		}
 		mask := textureCoverage(f)
 		var previous []float64
 		average := make([]float64, candidatePixels)
+		average30:=make([]float64,candidatePixels)
 		for frame := range 30 {
 			mask = textureCoverage(scene.masks(float64(frame) / textureFPS))
 			im := textureTile(atlas, frame)
 			a := textureSignal(im)
+			for p,v:=range a{average30[p]+=v/30}
 			l1, l2 := textureMoments(a, mask)
 			observe("L1", "max_blurred_mean_delta", l1)
 			observe("L2", "max_local_std_delta", l2)
@@ -262,6 +265,7 @@ func TestR041TextureGates(t *testing.T) {
 			}
 		}
 		observe("L4", "max_ten_frame_mean_delta", textureMeanDifference(textureGaussian(average), mask))
+		observe("L4", "max_thirty_frame_mean_delta", textureMeanDifference(textureGaussian(average30), mask))
 		if sample == 0 {
 			static, err := textureStatic(t.Context(), answer, uint64(4100+sample))
 			if err != nil {
@@ -274,6 +278,8 @@ func TestR041TextureGates(t *testing.T) {
 				meanImage.Pix[p] = uint8(v + .5)
 			}
 			textureWriteDiagnostic(t, dir, "mean-10.png", meanImage)
+			for p,v:=range average30{meanImage.Pix[p]=uint8(v+.5)}
+			textureWriteDiagnostic(t,dir,"mean-30.png",meanImage)
 			// A solid glyph must fail both brightness and variance controls.
 			control := textureSignal(textureTile(atlas, 0))
 			for p, ink := range mask {
@@ -326,7 +332,7 @@ func TestR041TextureGates(t *testing.T) {
 		}
 		t.Logf("%s: %+v", name, *gate)
 	}
-	report := map[string]any{"renderer": textureVersion, "samples": 6, "frames_per_sample": 30, "gates": gates, "human_readability": "NOT_RUN", "ocr_vlm_optical_flow": "NOT_RUN", "visual_absence_of_outlines": "NOT_RUN", "scope": "aggregate statistical diagnostics only; 2px grains are spatially correlated; 60 frames loop; independent static engine is offline only"}
+	report := map[string]any{"renderer": textureVersion, "samples": 10, "frames_per_sample": 30, "gates": gates, "human_readability": "NOT_RUN", "ocr_vlm_optical_flow": "NOT_RUN", "visual_absence_of_outlines": "NOT_RUN", "scope": "aggregate statistical diagnostics only; 2px grains are spatially correlated; 60 frames loop; independent static engine is offline only"}
 	raw, err := json.MarshalIndent(report, "", "  ")
 	if err != nil {
 		t.Fatal(err)

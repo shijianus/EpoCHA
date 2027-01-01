@@ -54,6 +54,8 @@ try {
     assert.equal(capture.attributes.preserveDrawingBuffer,false);
     assert.equal(capture.pausedHidden,true);
     assert.equal(capture.frames.length,31);
+    assert.deepEqual(capture.frames.map(f=>f.index),Array.from({length:31},(_,i)=>i),'no dropped output frames in sampled interval');
+    capture.distinctFrameFPS=30000/(capture.times.at(-1)-capture.times[0]);
     assert.ok(capture.callbackFPS>=30&&capture.callbackFPS<=75,'actual callback FPS');
     const atlasJSON=await fetch(base+'/pixels?level='+level).then(r=>r.json());
     for(const frame of capture.frames){

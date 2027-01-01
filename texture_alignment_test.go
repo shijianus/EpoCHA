@@ -126,12 +126,13 @@ func TestR042AlignmentL5(t *testing.T) {
 	results := map[string]any{}
 	failed := false
 	for _, level := range candidateLevels {
-		seed := uint64(4201)
-		atlas, _, err := renderTextureFlow(t.Context(), "AC7DFQ", level, seed)
+	 for sample, answer := range []string{"AC7DFQ", "H4P7RG", "MW9WMQ", "G9RYPJ", "H6J3K6", "A3MAF9"} {
+		seed := uint64(4201+sample)
+		atlas, _, err := renderTextureFlow(t.Context(), answer, level, seed)
 		if err != nil {
 			t.Fatal(err)
 		}
-		scene, err := newTextureScene("AC7DFQ", level, rand.New(rand.NewPCG(seed, seed^0x4201face)))
+		scene, err := newTextureScene(answer, level, rand.New(rand.NewPCG(seed, seed^0x4201face)))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -141,7 +142,7 @@ func TestR042AlignmentL5(t *testing.T) {
 		}
 		mask := textureCoverage(scene.masks(.5))
 		for _, reverse := range []bool{false, true} {
-			name := fmt.Sprintf("%s-reverse-%t", level, reverse)
+			name := fmt.Sprintf("%s-sample-%d-reverse-%t", level, sample, reverse)
 			mean, shifts := textureAlignedMean(frames, reverse)
 			delta, snr, corr := textureCropMetrics(mean, mask)
 			status := "PASS"
@@ -153,6 +154,7 @@ func TestR042AlignmentL5(t *testing.T) {
 			textureAttackImages(t, dir, name, mean)
 			t.Logf("%s %s delta=%.6f SNR=%.6f correlation=%.6f", name, status, delta, snr, corr)
 		}
+	 }
 	}
 	// Attack-validity control: a globally translating background and stationary
 	// glyph mask must be separable with precisely the same pipeline.

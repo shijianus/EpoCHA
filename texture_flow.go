@@ -11,7 +11,7 @@ import (
 // pixels, flow period in seconds, refresh probability per 1/30 s, TTL seconds.
 type textureProfile struct {
 	Amplitude, Frequency, Refresh float64
-	TTL                                  int64
+	TTL                           int64
 }
 
 var textureProfiles = map[string]textureProfile{

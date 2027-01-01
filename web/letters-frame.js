@@ -180,7 +180,7 @@
       if (signal.aborted) return;
       searchLayout(searching);
       const contextType = texture ? "webgl" : "2d";
-      if (canvas.dataset.context && canvas.dataset.context !== contextType) {
+      if (canvas.dataset.context && (canvas.dataset.context !== contextType || contextType === "webgl")) {
         const replacement = canvas.cloneNode(false); canvas.replaceWith(replacement); canvas = replacement;
       }
       canvas.dataset.context = contextType;

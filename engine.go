@@ -402,8 +402,12 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 		if renderMode == "texture" {
 			q.Instruction = textureInstruction
 		}
-		if renderMode == "slide" { q.Instruction = "滑动找齐六位，不区分大小写。" }
-		if renderMode == "flashlight" { q.Instruction = "按序输入六位，不区分大小写。" }
+		if renderMode == "slide" {
+			q.Instruction = "滑动找齐六位，不区分大小写。"
+		}
+		if renderMode == "flashlight" {
+			q.Instruction = "按序输入六位，不区分大小写。"
+		}
 	}
 	if kind == textRecognitionType.ID {
 		q.RenderMode, q.Presentation, q.RendererVersion = renderMode, visualPresentation(renderMode), visualVersion(renderMode)

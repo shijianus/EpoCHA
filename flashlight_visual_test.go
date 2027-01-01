@@ -90,7 +90,7 @@ func TestR040FlashlightPolicyAndRedemption(t *testing.T) {
 		}
 	}
 	if _, err := e.redeem(ctx, q.Token, origin, proof(q.Pow), strings.ToLower(answer)); err != nil {
-		t.Fatal("rejected case-insensitive answer",err)
+		t.Fatal("rejected case-insensitive answer", err)
 	}
 	q, err = issue()
 	if err != nil {

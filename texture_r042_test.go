@@ -24,9 +24,13 @@ func TestR042CurrentTextContract(t *testing.T) {
 				t.Fatal("Texture must be explicitly selectable in every level", err)
 			}
 			c, err := e.parse(q.Token, "challenge")
-			if err != nil { t.Fatal(err) }
+			if err != nil {
+				t.Fatal(err)
+			}
 			var issued, expires int64
-			if err = e.db.QueryRow("SELECT issued,expires FROM challenges WHERE id=?",c.ID).Scan(&issued,&expires); err != nil { t.Fatal(err) }
+			if err = e.db.QueryRow("SELECT issued,expires FROM challenges WHERE id=?", c.ID).Scan(&issued, &expires); err != nil {
+				t.Fatal(err)
+			}
 			if !validTextureAnswer(answer) || q.CaseSensitive || expires-issued != textureProfiles[level].TTL || q.Expires != expires || c.Expires != expires {
 				t.Fatal("new text alphabet/case/TTL contract", expires-issued)
 			}

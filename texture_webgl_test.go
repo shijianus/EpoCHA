@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -33,9 +34,19 @@ func TestR042WebGLRealFrames(t *testing.T) {
 	t.Log(string(log))
 	// L5 uses frames read from the real fragment shader, not a substitute
 	// renderer. They have already been compared byte-for-byte to the atlas.
+	metrics:=map[string]any{}
 	for _,level:=range candidateLevels{
 		raw,err:=os.ReadFile(filepath.Join(out,level+"-browser-frames.bin"));if err!=nil||len(raw)!=31*candidatePixels{t.Fatal(err)}
 		frames:=make([][]float64,31);for i:=range frames{frames[i]=make([]float64,candidatePixels);for p:=range frames[i]{frames[i][p]=float64(raw[i*candidatePixels+p])}}
-		for _,reverse:=range []bool{false,true}{mean,_:=textureAlignedMean(frames,reverse);textureAttackImages(t,out,fmt.Sprintf("%s-real-reverse-%t",level,reverse),mean)}
+		scene,_:=newTextureScene("AC7DFQ",level,rand.New(rand.NewPCG(4201,4201^0x4201face)))
+		mask:=textureCoverage(scene.masks(.5))
+		for _,reverse:=range []bool{false,true}{
+			mean,shifts:=textureAlignedMean(frames,reverse);name:=fmt.Sprintf("%s-real-reverse-%t",level,reverse)
+			textureAttackImages(t,out,name,mean)
+			delta,snr,corr:=textureCropMetrics(mean,mask)
+			status:="PASS";if delta>=1.5||snr>=.3||corr>=.15{status="FAIL";t.Errorf("real WebGL L5 %s delta=%f snr=%f correlation=%f",level,delta,snr,corr)}
+			metrics[name]=map[string]any{"status":status,"mean_gray_delta":delta,"pooled_snr":snr,"mask_correlation":corr,"shifts":shifts}
+		}
 	}
+	raw,_:=json.MarshalIndent(metrics,"","  ");if err:=os.WriteFile(filepath.Join(out,"l5-real.json"),raw,0600);err!=nil{t.Fatal(err)}
 }

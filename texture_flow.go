@@ -43,7 +43,7 @@ func (s textureScene) pose(i int, seconds float64) (float64, float64, float64) {
 	p := s.phases[i]
 	// Adjacent horizontal phases are intentionally shared; independent vertical
 	// phases/frequencies provide swimming without destroying reading order.
-	x := 1*math.Sin(seconds*math.Pi+s.phase) + 2*math.Sin(seconds*math.Pi+p)
+	x := math.Sin(seconds*math.Pi+s.phase) + 2*math.Sin(seconds*math.Pi+p) + .15*math.Sin(seconds*2*math.Pi+p*float64(i+1))
 	y := .8*math.Sin(seconds*math.Pi+s.phase) + s.profile.Amplitude*math.Sin(seconds*math.Pi+p)
 	angle := (8 * math.Pi / 180) * math.Sin(seconds*math.Pi+p)
 	return x, y, angle

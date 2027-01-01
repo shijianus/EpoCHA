@@ -288,12 +288,12 @@ try {
     if(privateLedger)assert.notEqual((await ledger()).sha256,previousAsset,'fresh dot plates after replacement');
    }else assert.notEqual(await pixels(),before,'fresh image after replacement');
    if(privateLedger){const a=await ledger();await input(mode.id==='texture'?a.answer.toLowerCase():a.answer);await until('business accepted',()=>evaluate('document.querySelector("#hold-widget").dataset.verification==="accepted"'))}
-   else {await input(mode.id==='texture'?'AAAAAA':'AAAAAA');await until('wrong answer rejected and replaced',()=>evaluate('!!'+lookup('#sample[data-ready]')+'&&'+lookup('#feedback')+'.textContent.includes("已换一题")'));await evaluate('document.querySelector(".ec-dismiss").click()')}
+   else {await input('AAAAAA');await until('wrong answer rejected and replaced',()=>evaluate('!!'+lookup('#sample[data-ready]')+'&&'+lookup('#feedback')+'.textContent.includes("已换一题")'));await evaluate('document.querySelector(".ec-dismiss").click()')}
    if(flashlight)await until('flashlight releases host scrolling',()=>evaluate(`!document.querySelector('dialog[open]') && getComputedStyle(document.documentElement).overflowY !== 'hidden'`));
    matrix.push({mode:mode.id,level,viewport:[width,height],refresh:true,serverResult:privateLedger?'correct+business accepted':'wrong rejected',flashlightDisplay});
   }
  }
- assert.equal(matrix.length,4+modes.length);
+ assert.equal(matrix.length,profiles.reduce((n,p)=>n+p.render_modes.length,0));
  const directHistorical=modes.find(mode=>mode.group==='historical').id;
  await nav('/play/text-recognition?level=hell&render_mode='+directHistorical+'&render_mode=r027&render_mode=relief&render_mode='+directHistorical+'&from=archive');
  await until('historical link entry',()=>evaluate('!!document.querySelector(".epocha-entry")'));

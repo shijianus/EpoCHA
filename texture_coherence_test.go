@@ -219,8 +219,8 @@ func TestR042RigidMotionAndLifetime(t *testing.T) {
 			}
 		}
 	}
-	t.Logf("background speed %.5f..%.5f px/s, observed material flip %.5f, renewal 13.333%%, renewal mean 250ms", minSpeed, maxSpeed, float64(changed)/float64(n))
-	if r := float64(changed) / float64(n); r < .06 || r > .075 {
+	t.Logf("background speed %.5f..%.5f px/s, observed material flip %.5f, countdown event target 13%%, mean visible lifetime 256.41ms", minSpeed, maxSpeed, float64(changed)/float64(n))
+	if r := float64(changed) / float64(n); r < .12 || r > .14 {
 		t.Fatal("renewal flip rate", r)
 	}
 }

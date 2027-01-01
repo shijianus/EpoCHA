@@ -13,8 +13,8 @@ type textureProfile struct {
 }
 
 var textureProfiles = map[string]textureProfile{
-	"classic": {7, 1.35, 2. / 15, 30}, "easy": {7, 1.35, 2. / 15, 30},
-	"standard": {7, 1.35, 2. / 15, 28}, "enhanced": {7, 1.35, 2. / 15, 26}, "hell": {7, 1.35, 2. / 15, 25},
+	"classic": {7, 1.35, .13, 30}, "easy": {7, 1.35, .13, 30},
+	"standard": {7, 1.35, .13, 28}, "enhanced": {7, 1.35, .13, 26}, "hell": {7, 1.35, .13, 25},
 }
 
 type textureScene struct {
@@ -103,16 +103,22 @@ func textureHash(x uint64) uint64 {
 	return x ^ (x >> 31)
 }
 
-// Independently phased 7/8-step renewal intervals: mean lifetime 250ms.
-// Full increasing epoch enters the hash; output frames are never replayed.
+type textureParticle struct { next, generation int; value uint8 }
+
+func textureCellSeed(seed uint64, layer,x,y int) uint64 {
+	return textureHash(seed ^ uint64(int64(x))*0x9e3779b97f4a7c15 ^ uint64(int64(y))*0xd1b54a32d192ed03 ^ uint64(layer)*0x94d049bb133111eb)
+}
+func textureLifetime(key uint64,generation int) int {
+	u:=float64(textureHash(key^uint64(generation)*0x632be59bd9b4e019)>>11)*(1./(1<<53))
+	return 1+int(math.Log1p(-u)/math.Log(.87))
+}
+func textureAdvanceParticle(p textureParticle,key uint64,frame int) textureParticle {
+	if p.next==0 {p.next=textureLifetime(key,1);p.generation=1;p.value=uint8(textureHash(key)&1)}
+	for p.next<=frame {p.value^=1;p.generation++;p.next+=textureLifetime(key,p.generation)}
+	return p
+}
 func textureBit(seed uint64, layer, x, y, frame int) uint8 {
-	key := textureHash(seed ^ uint64(int64(x))*0x9e3779b97f4a7c15 ^ uint64(int64(y))*0xd1b54a32d192ed03 ^ uint64(layer)*0x94d049bb133111eb)
-	t := frame + int(key%15)
-	epoch := 2 * (t / 15)
-	if t%15 >= 7 {
-		epoch++
-	}
-	return uint8(textureHash(key^uint64(epoch)*0x632be59bd9b4e019) & 1)
+	return textureAdvanceParticle(textureParticle{},textureCellSeed(seed,layer,x,y),frame).value
 }
 
 type textureFlow struct {
@@ -120,6 +126,15 @@ type textureFlow struct {
 	seed   uint64
 	motion textureMotion
 	frame  int
+	particles [letterCount+1]map[uint64]textureParticle
+}
+
+func (f *textureFlow) bit(layer,x,y int) uint8 {
+	if f.particles[layer]==nil {f.particles[layer]=make(map[uint64]textureParticle)}
+	cell:=uint64(uint32(x))|uint64(uint32(y))<<32
+	p:=f.particles[layer][cell]
+	if p.next==0||p.next<=f.frame {p=textureAdvanceParticle(p,textureCellSeed(f.seed,layer,x,y),f.frame);f.particles[layer][cell]=p}
+	return p.value
 }
 
 func newTextureFlow(answer, level string, seed uint64) (*textureFlow, error) {
@@ -159,7 +174,7 @@ func (f *textureFlow) next(ctx context.Context) (*image.Paletted, candidateFrame
 			cx, cy := textureCenter(owner)
 			u, v := float64(x)+.5-cx, float64(y)+.5-cy
 			sx, sy := cx+cs[owner]*u+sn[owner]*v, cy-sn[owner]*u+cs[owner]*v
-			value := textureBit(f.seed, owner, int(math.Floor(sx/2)), int(math.Floor(sy/2)), f.frame)
+			value := f.bit(owner, int(math.Floor(sx/2)), int(math.Floor(sy/2)))
 			tile.Pix[y*frameWidth+x] = value
 		}
 	}

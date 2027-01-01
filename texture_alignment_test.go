@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"math"
+	"math/bits"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -13,7 +14,7 @@ import (
 
 // Search both directions independently; use a fixed common crop so that a
 // shift cannot win by moving a difficult border outside the denominator.
-func textureBestShift(a, b []float64) (int, int, float64) {
+func textureBestShiftReference(a, b []float64) (int, int, float64) {
 	best := math.Inf(1)
 	bx, by := 0, 0
 	for dy := -8; dy <= 8; dy++ {
@@ -33,6 +34,47 @@ func textureBestShift(a, b []float64) (int, int, float64) {
 		}
 	}
 	return bx, by, best / float64((frameWidth-16)*(frameHeight-16))
+}
+
+// Fair binary pixels permit EXACT full-pixel MAE via XOR/popcount. This is
+// not downsampling: every pixel in the identical common crop participates.
+// The scalar reference remains tested, including tie order and all 289 shifts.
+func textureBestShift(a, b []float64) (int, int, float64) {
+	var packedA,packedB [frameHeight][6]uint64
+	for p:=0;p<candidatePixels;p++ {
+		if (a[p]!=textureDark&&a[p]!=textureLight)||(b[p]!=textureDark&&b[p]!=textureLight){return textureBestShiftReference(a,b)}
+		y,x:=p/frameWidth,p%frameWidth
+		if a[p]==textureLight{packedA[y][x/64]|=uint64(1)<<uint(x%64)}
+		if b[p]==textureLight{packedB[y][x/64]|=uint64(1)<<uint(x%64)}
+	}
+	chunk:=func(row *[6]uint64,x int)uint64 {
+		word,offset:=x/64,uint(x%64)
+		if offset==0{return row[word]}
+		return row[word]>>offset|row[word+1]<<(64-offset)
+	}
+	best,bx,by:=candidatePixels+1,0,0
+	for dy:=-8;dy<=8;dy++{for dx:=-8;dx<=8;dx++{
+		score:=0
+		for y:=8;y<frameHeight-8;y++{for x:=8;x<frameWidth-8;x+=64{
+			n:=min(64,frameWidth-8-x)
+			diff:=chunk(&packedA[y],x)^chunk(&packedB[y-dy],x-dx)
+			if n<64{diff&=(uint64(1)<<uint(n))-1}
+			score+=bits.OnesCount64(diff)
+		}}
+		if score<best{best,bx,by=score,dx,dy}
+	}}
+	return bx,by,float64(best*(textureLight-textureDark))/float64((frameWidth-16)*(frameHeight-16))
+}
+
+func TestR042AlignmentFullPixelEquivalence(t *testing.T) {
+	rng:=rand.New(rand.NewPCG(42,43))
+	for _,shift:=range [][2]int{{-8,-8},{8,8},{-3,4},{0,0},{3,-5},{0,8}}{
+		a,b:=make([]float64,candidatePixels),make([]float64,candidatePixels)
+		for p:=range a{a[p]=float64(textureDark+rng.IntN(2)*(textureLight-textureDark))}
+		for p:=range b{x,y:=p%frameWidth,p/frameWidth;b[p]=a[((y+shift[1]+frameHeight)%frameHeight)*frameWidth+(x+shift[0]+frameWidth)%frameWidth];if rng.IntN(5)==0{b[p]=float64(textureDark+rng.IntN(2)*(textureLight-textureDark))}}
+		x,y,score:=textureBestShift(a,b);rx,ry,reference:=textureBestShiftReference(a,b)
+		if x!=rx||y!=ry||score!=reference{t.Fatal("optimized attack changed full-pixel result",shift,x,y,score,rx,ry,reference)}
+	}
 }
 
 func textureAlignedMean(frames [][]float64, reverse bool) ([]float64, [][2]int) {

@@ -1,0 +1,3 @@
+/dev/shm/epocha-r0375.88fkZOnI/cache
+/dev/shm/epocha-preview.7xjT1A/gomodcache
+/dev/shm/epocha-compat.vnVQlusF/tmp

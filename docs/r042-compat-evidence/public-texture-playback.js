@@ -1,0 +1,78 @@
+"use strict";
+// Only composited server pixels arrive here. Buffer discard cannot prevent
+// in-render reads, hooks, screenshots or extraction of the network atlas.
+globalThis.texturePlayback = Object.freeze({
+  version:"r042.1", frames:60, fps:30, columns:4, rows:15,
+  frameAt(ms) { return Math.floor(Math.max(0,ms)*30/1000)%60; },
+  mount(canvas,atlas) {
+    try { return mountWebGL(canvas,atlas); }
+    catch {
+      // A canvas cannot switch context types after successful WebGL creation.
+      // Use a fresh surface even when shader compilation or upload failed.
+      const replacement=canvas.cloneNode(false);
+      canvas.replaceWith(replacement);
+      const ctx=replacement.getContext("2d");
+      if (!ctx) throw Error("Texture drawing unavailable");
+      ctx.imageSmoothingEnabled=false;
+      let disposed=false;
+      const clear=()=>ctx.clearRect(0,0,replacement.width,replacement.height);
+      return Object.freeze({
+        canvas:replacement, backend:"2d",
+        paint(ms,hidden) {
+          if (disposed) return;
+          clear();
+          if (hidden) return;
+          const frame=Math.floor(Math.max(0,ms)*30/1000)%60;
+          ctx.drawImage(atlas,frame%4*replacement.width,Math.floor(frame/4)*replacement.height,
+            replacement.width,replacement.height,0,0,replacement.width,replacement.height);
+        },
+        dispose() { if (!disposed) { clear(); disposed=true; } }
+      });
+    }
+  }
+});
+
+function mountWebGL(canvas,atlas) {
+    const gl=canvas.getContext("webgl",{preserveDrawingBuffer:false,alpha:true,antialias:false,depth:false,stencil:false,premultipliedAlpha:false});
+    if (!gl) throw Error("WebGL unavailable");
+    const shaders=[], program=gl.createProgram(), buffer=gl.createBuffer(), texture=gl.createTexture();
+    let disposed=false;
+    function dispose() {
+      if (disposed) return;
+      gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.deleteTexture(texture); gl.deleteBuffer(buffer); gl.deleteProgram(program);
+      for (const shader of shaders) gl.deleteShader(shader);
+      disposed=true;
+    }
+    try {
+      for (const [type,source] of [
+        [gl.VERTEX_SHADER,"attribute vec2 p; varying vec2 uv; void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}"],
+        [gl.FRAGMENT_SHADER,"precision mediump float; varying vec2 uv; uniform sampler2D atlas; uniform float frame; void main(){vec2 tile=vec2(mod(frame,4.),floor(frame/4.));gl_FragColor=texture2D(atlas,(tile+vec2(uv.x,1.-uv.y))/vec2(4.,15.));}"]
+      ]) {
+        const shader=gl.createShader(type); shaders.push(shader);
+        gl.shaderSource(shader,source); gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error("Shader unavailable");
+        gl.attachShader(program,shader);
+      }
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error("Program unavailable");
+      gl.useProgram(program); gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+      const p=gl.getAttribLocation(program,"p"); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p,2,gl.FLOAT,false,0,0);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,texture);
+      for (const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,key,gl.NEAREST);
+      for (const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
+      if (gl.getError() !== gl.NO_ERROR) throw Error("Texture upload unavailable");
+      gl.uniform1i(gl.getUniformLocation(program,"atlas"),0);
+      const frame=gl.getUniformLocation(program,"frame");
+      return Object.freeze({
+        canvas, backend:"webgl",
+        paint(ms,hidden) {
+          if (disposed) return;
+          gl.viewport(0,0,canvas.width,canvas.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
+          if (!hidden) { gl.uniform1f(frame,Math.floor(Math.max(0,ms)*30/1000)%60); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); }
+        }, dispose
+      });
+    } catch(error) { dispose(); throw error; }
+}

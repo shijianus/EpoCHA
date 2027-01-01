@@ -1,0 +1,10 @@
+git fetch --no-tags origin codex/texture-flow-r042
+git checkout --detach 0e637bf; node --test texture-playback.test.mjs
+TMPDIR=$r/tmp node docs/texture-compat-browser.mjs $base $r/evidence/red-public disabled
+git checkout --detach 9b2036c
+sha256sum /proc/2006235/exe; verify executable path; kill -TERM 2006235; wait for port release
+GOMAXPROCS=1 nohup $r/release/epocha-foundation -listen 127.0.0.1:8547 -config $old/runtime/config.json -db $old/runtime/data/api.db -research-dir /data/home/epocha-r032-restored-20261211/runtime/research
+curl -fsS $base/healthz
+for asset in texture-playback.js letters-frame.js: curl -fsS $base/$asset; cmp public response with source
+for mode in disabled enabled shader-failure upload-failure: TMPDIR=$r/tmp node docs/texture-compat-browser.mjs $base $r/evidence/public $mode
+sha256sum /proc/2007928/exe

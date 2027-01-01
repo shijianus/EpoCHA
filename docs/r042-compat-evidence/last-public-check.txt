@@ -1,0 +1,5 @@
+Fri Jan  1 05:52:43 PM UTC 2027
+6a8e063c1c769cf5868e7cc21a59720e40be058a465300a798a0587e7930b4e0  /proc/2007928/exe
+foundation-preview
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                                       
+LISTEN 0      4096       127.0.0.1:8547      0.0.0.0:*    users:(("epocha-foundati",pid=2007928,fd=10))

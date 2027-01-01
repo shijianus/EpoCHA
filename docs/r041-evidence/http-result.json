@@ -1,0 +1,454 @@
+{
+  "status": "PASS",
+  "platform": "linux",
+  "base": "https://8544-agrbyynqio6qojnhjiwwmbvrce.instabox.tech",
+  "records": [
+    {
+      "path": "/",
+      "status": 200,
+      "bytes": 2743,
+      "sha256": "83c6a2fc405433d60e631791241bc0047e78a63a440d288ba82e0b6fe936170a"
+    },
+    {
+      "path": "/library",
+      "status": 200,
+      "bytes": 2743,
+      "sha256": "83c6a2fc405433d60e631791241bc0047e78a63a440d288ba82e0b6fe936170a"
+    },
+    {
+      "path": "/play",
+      "status": 200,
+      "bytes": 805,
+      "sha256": "53f692ff696c8fdb162abd3c219745c5a04b2d1cbcdab6d941f103a19e7348e2"
+    },
+    {
+      "path": "/play/hold",
+      "status": 200,
+      "bytes": 556,
+      "sha256": "5e1e54683b0f161adaca41bd6610bd53c5569fb43937f9368062108769cbc9b6"
+    },
+    {
+      "path": "/play/text-recognition",
+      "status": 200,
+      "bytes": 2363,
+      "sha256": "32360acc6cc835781eef95369793a54ea5270e7491c60e7196f7d70af2c0c5b6"
+    },
+    {
+      "path": "/materials",
+      "status": 200,
+      "bytes": 3874,
+      "sha256": "72b704c425835337aa2fe4d7bf0b71c9132df941aa6843623e14f85a2048ee44"
+    },
+    {
+      "path": "/brand",
+      "status": 200,
+      "bytes": 2463,
+      "sha256": "e37e9b1b6d4cbddba0e01eb941385dff32fc1248388a9f0b7dfe07b6ab7d1143"
+    },
+    {
+      "path": "/research",
+      "status": 200,
+      "bytes": 2595,
+      "sha256": "a4d5427a4c3f96c88865d9790d8eb9f4f4a488295530256d0e6b980adf88eac5"
+    },
+    {
+      "path": "/research/blind",
+      "status": 200,
+      "bytes": 1766,
+      "sha256": "412953ff1b9c16c522abf9ca3987b7d2679178548fc766ef542747c929b38e05"
+    }
+  ],
+  "matrix": [
+    {
+      "level": "classic",
+      "mode": "r027",
+      "bytes": 42052,
+      "version": "r027"
+    },
+    {
+      "level": "easy",
+      "mode": "r027",
+      "bytes": 43560,
+      "version": "r027"
+    },
+    {
+      "level": "standard",
+      "mode": "r027",
+      "bytes": 43441,
+      "version": "r027"
+    },
+    {
+      "level": "enhanced",
+      "mode": "r027",
+      "bytes": 43080,
+      "version": "r027"
+    },
+    {
+      "level": "hell",
+      "mode": "adaptive-negative",
+      "bytes": 5297,
+      "version": "r033.1"
+    },
+    {
+      "level": "hell",
+      "mode": "relief",
+      "bytes": 2073,
+      "version": "r032.1"
+    },
+    {
+      "level": "hell",
+      "mode": "negative",
+      "bytes": 4341,
+      "version": "r028-r029"
+    },
+    {
+      "level": "hell",
+      "mode": "deconstructed",
+      "bytes": 4890,
+      "version": "r028-r029"
+    },
+    {
+      "level": "hell",
+      "mode": "contour",
+      "bytes": 18391,
+      "version": "r036.3"
+    },
+    {
+      "level": "hell",
+      "mode": "fragmented",
+      "bytes": 3771,
+      "version": "r028-r029"
+    },
+    {
+      "level": "hell",
+      "mode": "gestalt",
+      "bytes": 2959,
+      "version": "r028-r029"
+    },
+    {
+      "level": "hell",
+      "mode": "texture",
+      "bytes": 35244,
+      "version": "r041.1"
+    },
+    {
+      "level": "hell",
+      "mode": "adaptive",
+      "bytes": 15542,
+      "version": "r034.2"
+    },
+    {
+      "level": "hell",
+      "mode": "slide",
+      "bytes": 18716,
+      "version": "r039.1"
+    },
+    {
+      "level": "hell",
+      "mode": "flashlight",
+      "bytes": 30820,
+      "version": "r040.1"
+    }
+  ],
+  "rejected": [
+    {
+      "type": "text-recognition",
+      "level": "hell",
+      "mode": "r027",
+      "status": 400
+    },
+    {
+      "type": "letters",
+      "level": "hell",
+      "mode": "r027",
+      "status": 400
+    },
+    {
+      "type": "letters-veil",
+      "level": "hell",
+      "mode": "r027",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "hell",
+      "mode": [
+        "adaptive-negative",
+        "relief"
+      ],
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "hell",
+      "mode": "adaptive-negative,relief",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "classic",
+      "mode": "adaptive-negative",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "classic",
+      "mode": "relief",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "classic",
+      "mode": "negative",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "classic",
+      "mode": "deconstructed",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "classic",
+      "mode": "contour",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "classic",
+      "mode": "fragmented",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "classic",
+      "mode": "gestalt",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "classic",
+      "mode": "texture",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "classic",
+      "mode": "adaptive",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "classic",
+      "mode": "slide",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "classic",
+      "mode": "flashlight",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "easy",
+      "mode": "adaptive-negative",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "easy",
+      "mode": "relief",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "easy",
+      "mode": "negative",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "easy",
+      "mode": "deconstructed",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "easy",
+      "mode": "contour",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "easy",
+      "mode": "fragmented",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "easy",
+      "mode": "gestalt",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "easy",
+      "mode": "texture",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "easy",
+      "mode": "adaptive",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "easy",
+      "mode": "slide",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "easy",
+      "mode": "flashlight",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "standard",
+      "mode": "adaptive-negative",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "standard",
+      "mode": "relief",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "standard",
+      "mode": "negative",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "standard",
+      "mode": "deconstructed",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "standard",
+      "mode": "contour",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "standard",
+      "mode": "fragmented",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "standard",
+      "mode": "gestalt",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "standard",
+      "mode": "texture",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "standard",
+      "mode": "adaptive",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "standard",
+      "mode": "slide",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "standard",
+      "mode": "flashlight",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "enhanced",
+      "mode": "adaptive-negative",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "enhanced",
+      "mode": "relief",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "enhanced",
+      "mode": "negative",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "enhanced",
+      "mode": "deconstructed",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "enhanced",
+      "mode": "contour",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "enhanced",
+      "mode": "fragmented",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "enhanced",
+      "mode": "gestalt",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "enhanced",
+      "mode": "texture",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "enhanced",
+      "mode": "adaptive",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "enhanced",
+      "mode": "slide",
+      "status": 400
+    },
+    {
+      "type": "text-recognition",
+      "level": "enhanced",
+      "mode": "flashlight",
+      "status": 400
+    }
+  ],
+  "hellDefault": "adaptive-negative",
+  "replacementPreserved": true
+}

@@ -1,5 +1,7 @@
 # Texture R041 修改与验收状态
 
+> 2027-01-01 续测：指定 Linux 已恢复，候选 `6c8d8eb` 已部署并由 Linux 浏览器验证公开 URL。L1/L2 PASS，L3/L4 FAIL；见 [最新部署收据、实际数值与公网链接](DEPLOYMENT-R041-2027-01-01.md)。下方 2026-12-31 BLOCKED 记录按原时点保留。
+
 2026-12-31，修改对象：r040 工作树中 `text-recognition / hell / texture`。**源码候选，未验收、未部署。**
 
 指定 SSH 入口多次在握手阶段关闭/重设。最后执行：

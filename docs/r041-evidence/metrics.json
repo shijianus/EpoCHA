@@ -1,0 +1,63 @@
+{
+  "frames_per_sample": 15,
+  "gates": {
+    "L1": {
+      "status": "PASS",
+      "values": {
+        "max_blurred_mean_delta": 1.4589710906198547
+      },
+      "upper_limits_exclusive": {
+        "max_blurred_mean_delta": 1.5
+      }
+    },
+    "L2": {
+      "status": "PASS",
+      "values": {
+        "max_local_std_delta": 0.15127412568168808
+      },
+      "upper_limits_exclusive": {
+        "max_local_std_delta": 1.5
+      }
+    },
+    "L3": {
+      "status": "FAIL",
+      "values": {
+        "max_checker_demodulation_correlation": 0.1456523240131107,
+        "max_checker_mask_correlation": 0.21183190619680428,
+        "max_fft_peak_pair_fraction": 0.0036623490448773784,
+        "max_gabor_mask_correlation": 0.07870019968837078,
+        "max_gabor_rim_correlation": 0.04259593860755706
+      },
+      "upper_limits_exclusive": {
+        "max_checker_demodulation_correlation": 0.15,
+        "max_checker_mask_correlation": 0.15,
+        "max_fft_peak_pair_fraction": 0.01,
+        "max_gabor_mask_correlation": 0.15,
+        "max_gabor_rim_correlation": 0.15
+      }
+    },
+    "L4": {
+      "status": "FAIL",
+      "values": {
+        "max_binary_probability_delta": 0.03532010944671127,
+        "max_diff_rate_delta": 0.035228930092269906,
+        "max_entropy_deficit_bits": 0.0021605823750707742,
+        "max_grain_lag_correlation": 0.045165394402035625,
+        "max_ten_frame_mean_delta": 0.6089899346450522
+      },
+      "upper_limits_exclusive": {
+        "max_binary_probability_delta": 0.03,
+        "max_diff_rate_delta": 0.02,
+        "max_entropy_deficit_bits": 0.02,
+        "max_grain_lag_correlation": 0.06,
+        "max_ten_frame_mean_delta": 1.5
+      }
+    }
+  },
+  "human_readability": "NOT_RUN",
+  "ocr_vlm_optical_flow": "NOT_RUN",
+  "renderer": "r041.1",
+  "samples": 6,
+  "scope": "aggregate statistical diagnostics only; 2px grains are spatially correlated; 30 frames loop; independent static engine is offline only",
+  "visual_absence_of_outlines": "NOT_RUN"
+}

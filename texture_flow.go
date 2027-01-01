@@ -68,18 +68,14 @@ type textureMotion struct{ angle [letterCount + 1]float64 }
 
 func (m *textureMotion) step(dt float64) {
 	for i := range m.angle {
-		sign := 1.
-		if i > 0 {
-			sign = -1
-		}
-		m.angle[i] += sign * textureOmega * dt
+		m.angle[i] += textureOmega * dt
 	}
 }
 func textureCenter(layer int) (float64, float64) {
 	if layer == 0 {
 		return 132, textureCenterY
 	}
-	return 29 + 41*float64(layer-1), 269.4
+	return 29 + 41*float64(layer-1), -174.4
 }
 func (m textureMotion) material(layer int, x, y float64) (float64, float64) {
 	cx, cy := textureCenter(layer)
@@ -103,37 +99,53 @@ func textureHash(x uint64) uint64 {
 	return x ^ (x >> 31)
 }
 
-type textureParticle struct { next, generation int; value uint8 }
+type textureParticle struct {
+	next, generation int
+	value            uint8
+}
 
-func textureCellSeed(seed uint64, layer,x,y int) uint64 {
+func textureCellSeed(seed uint64, layer, x, y int) uint64 {
 	return textureHash(seed ^ uint64(int64(x))*0x9e3779b97f4a7c15 ^ uint64(int64(y))*0xd1b54a32d192ed03 ^ uint64(layer)*0x94d049bb133111eb)
 }
-func textureLifetime(key uint64,generation int) int {
-	u:=float64(textureHash(key^uint64(generation)*0x632be59bd9b4e019)>>11)*(1./(1<<53))
-	return 1+int(math.Log1p(-u)/math.Log(.87))
+func textureLifetime(key uint64, generation int) int {
+	u := float64(textureHash(key^uint64(generation)*0x632be59bd9b4e019)>>11) * (1. / (1 << 53))
+	return 1 + int(math.Log1p(-u)/math.Log(.87))
 }
-func textureAdvanceParticle(p textureParticle,key uint64,frame int) textureParticle {
-	if p.next==0 {p.next=textureLifetime(key,1);p.generation=1;p.value=uint8(textureHash(key)&1)}
-	for p.next<=frame {p.value^=1;p.generation++;p.next+=textureLifetime(key,p.generation)}
+func textureAdvanceParticle(p textureParticle, key uint64, frame int) textureParticle {
+	if p.next == 0 {
+		p.next = textureLifetime(key, 1)
+		p.generation = 1
+		p.value = uint8(textureHash(key) & 1)
+	}
+	for p.next <= frame {
+		p.value ^= 1
+		p.generation++
+		p.next += textureLifetime(key, p.generation)
+	}
 	return p
 }
 func textureBit(seed uint64, layer, x, y, frame int) uint8 {
-	return textureAdvanceParticle(textureParticle{},textureCellSeed(seed,layer,x,y),frame).value
+	return textureAdvanceParticle(textureParticle{}, textureCellSeed(seed, layer, x, y), frame).value
 }
 
 type textureFlow struct {
-	scene  textureScene
-	seed   uint64
-	motion textureMotion
-	frame  int
-	particles [letterCount+1]map[uint64]textureParticle
+	scene     textureScene
+	seed      uint64
+	motion    textureMotion
+	frame     int
+	particles [letterCount + 1]map[uint64]textureParticle
 }
 
-func (f *textureFlow) bit(layer,x,y int) uint8 {
-	if f.particles[layer]==nil {f.particles[layer]=make(map[uint64]textureParticle)}
-	cell:=uint64(uint32(x))|uint64(uint32(y))<<32
-	p:=f.particles[layer][cell]
-	if p.next==0||p.next<=f.frame {p=textureAdvanceParticle(p,textureCellSeed(f.seed,layer,x,y),f.frame);f.particles[layer][cell]=p}
+func (f *textureFlow) bit(layer, x, y int) uint8 {
+	if f.particles[layer] == nil {
+		f.particles[layer] = make(map[uint64]textureParticle)
+	}
+	cell := uint64(uint32(x)) | uint64(uint32(y))<<32
+	p := f.particles[layer][cell]
+	if p.next == 0 || p.next <= f.frame {
+		p = textureAdvanceParticle(p, textureCellSeed(f.seed, layer, x, y), f.frame)
+		f.particles[layer][cell] = p
+	}
 	return p.value
 }
 

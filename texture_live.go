@@ -48,10 +48,10 @@ func textureLiveMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 		}
 		bold := make([]uint8, candidatePixels)
 		for y := 16; y < 80; y++ {
-			for x := 10+41*i; x < 48+41*i; x++ {
-				for yy := max(16,y-2); yy <= min(79,y+2); yy++ {
-					for xx := max(0,x-2); xx <= min(frameWidth-1,x+2); xx++ {
-						bold[y*frameWidth+x] = max(bold[y*frameWidth+x],g[yy*frameWidth+xx])
+			for x := 10 + 41*i; x < 48+41*i; x++ {
+				for yy := max(16, y-2); yy <= min(79, y+2); yy++ {
+					for xx := max(0, x-2); xx <= min(frameWidth-1, x+2); xx++ {
+						bold[y*frameWidth+x] = max(bold[y*frameWidth+x], g[yy*frameWidth+xx])
 					}
 				}
 			}

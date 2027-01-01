@@ -223,37 +223,61 @@ func TestR042RigidMotionAndLifetime(t *testing.T) {
 	if r := float64(changed) / float64(n); r < .12 || r > .14 {
 		t.Fatal("renewal flip rate", r)
 	}
-	steps,count:=0,0
-	for cell:=0;cell<10000;cell++ {for generation:=1;generation<=10;generation++ {steps+=textureLifetime(textureHash(uint64(cell)),generation);count++}}
-	meanMS:=1000*float64(steps)/float64(count)/textureFPS
-	t.Logf("100000 independent material lifetimes: mean %.4f ms",meanMS)
-	if meanMS<200||meanMS>280 {t.Fatal("measured visible lifetime",meanMS)}
+	steps, count := 0, 0
+	for cell := 0; cell < 10000; cell++ {
+		for generation := 1; generation <= 10; generation++ {
+			steps += textureLifetime(textureHash(uint64(cell)), generation)
+			count++
+		}
+	}
+	meanMS := 1000 * float64(steps) / float64(count) / textureFPS
+	t.Logf("100000 independent material lifetimes: mean %.4f ms", meanMS)
+	if meanMS < 200 || meanMS > 280 {
+		t.Fatal("measured visible lifetime", meanMS)
+	}
 }
 
 func TestR042LiveGlyphGeometry(t *testing.T) {
-	minHeight,maxHeight:=frameHeight,0
-	minForeground,maxForeground,minAngle:=math.Inf(1),0.,180.
-	for _,c:=range textureAlphabet {
-		flow,err:=newTextureFlow(strings.Repeat(string(c),6),"hell",4201);if err!=nil{t.Fatal(err)}
-		for _,g:=range flow.scene.base.Glyphs {
-			box:=textureInkBounds(&image.Alpha{Pix:g,Stride:frameWidth,Rect:image.Rect(0,0,frameWidth,frameHeight)})
-			minHeight=min(minHeight,box.Dy());maxHeight=max(maxHeight,box.Dy())
+	minHeight, maxHeight := frameHeight, 0
+	minForeground, maxForeground, minAngle := math.Inf(1), 0., 180.
+	for _, c := range textureAlphabet {
+		flow, err := newTextureFlow(strings.Repeat(string(c), 6), "hell", 4201)
+		if err != nil {
+			t.Fatal(err)
 		}
-		for frame:=0;frame<140;frame++ {
-			mask:=flow.scene.masks(float64(frame)/30)
-			if reason:=validateTexture(mask);reason!=""{t.Fatal("glyph geometry",string(c),frame,reason)}
-			for y:=0;y<frameHeight;y++ {for x:=0;x<frameWidth;x++ {
-				owner:=textureOwner(mask,x,y);if owner==0{continue}
-				cx,cy:=textureCenter(owner);u,v:=float64(x)+.5,float64(y)+.5
-				fx,fy:=textureOmega*(v-cy),-textureOmega*(u-cx)
-				bx,by:=textureOmega*(textureCenterY-v),textureOmega*(u-132)
-				speed:=math.Hypot(fx,fy);minForeground=min(minForeground,speed);maxForeground=max(maxForeground,speed)
-				angle:=math.Acos(max(-1,min(1,(fx*bx+fy*by)/(speed*math.Hypot(bx,by)))))*180/math.Pi;minAngle=min(minAngle,angle)
-			}}
+		for _, g := range flow.scene.base.Glyphs {
+			box := textureInkBounds(&image.Alpha{Pix: g, Stride: frameWidth, Rect: image.Rect(0, 0, frameWidth, frameHeight)})
+			minHeight = min(minHeight, box.Dy())
+			maxHeight = max(maxHeight, box.Dy())
+		}
+		for frame := 0; frame < 140; frame++ {
+			mask := flow.scene.masks(float64(frame) / 30)
+			if reason := validateTexture(mask); reason != "" {
+				t.Fatal("glyph geometry", string(c), frame, reason)
+			}
+			for y := 0; y < frameHeight; y++ {
+				for x := 0; x < frameWidth; x++ {
+					owner := textureOwner(mask, x, y)
+					if owner == 0 {
+						continue
+					}
+					cx, cy := textureCenter(owner)
+					u, v := float64(x)+.5, float64(y)+.5
+					fx, fy := textureOmega*(cy-v), textureOmega*(u-cx)
+					bx, by := textureOmega*(textureCenterY-v), textureOmega*(u-132)
+					speed := math.Hypot(fx, fy)
+					minForeground = min(minForeground, speed)
+					maxForeground = max(maxForeground, speed)
+					angle := math.Acos(max(-1, min(1, (fx*bx+fy*by)/(speed*math.Hypot(bx, by))))) * 180 / math.Pi
+					minAngle = min(minAngle, angle)
+				}
+			}
 		}
 	}
-	t.Logf("all alphabet: height %d..%d px, foreground speed %.4f..%.4f, minimum foreground/background angle %.4f degrees",minHeight,maxHeight,minForeground,maxForeground,minAngle)
-	if minHeight<63||maxHeight>69||minForeground<70||maxForeground>100||minAngle<75{t.Fatal("live geometry/flow limits")}
+	t.Logf("all alphabet: height %d..%d px, foreground speed %.4f..%.4f, minimum foreground/background angle %.4f degrees", minHeight, maxHeight, minForeground, maxForeground, minAngle)
+	if minHeight < 63 || maxHeight > 69 || minForeground < 70 || maxForeground > 100 || minAngle < 75 {
+		t.Fatal("live geometry/flow limits")
+	}
 }
 
 func TestR042TraceDiagnostic(t *testing.T) {

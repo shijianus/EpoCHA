@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"image"
@@ -76,18 +77,15 @@ func TestR042TextureSequenceBoundedAndNonrepeating(t *testing.T) {
 		t.Fatal("sequence exceeds total budget")
 	}
 	flow, _ := newTextureFlow("AC7DFQ", "hell", 4201)
-	var initial []byte
-	for i := 0; i < 121; i++ {
+	seen:=map[[32]byte]bool{}
+	for i := 0; i < 750; i++ {
 		tile, _, err := flow.next(t.Context())
 		if err != nil {
 			t.Fatal(err)
 		}
-		if i == 0 {
-			initial = append([]byte(nil), tile.Pix...)
-		}
-		if (i == 30 || i == 60 || i == 120) && bytes.Equal(initial, tile.Pix) {
-			t.Fatal("fixed frame cycle", i)
-		}
+		fingerprint:=sha256.Sum256(tile.Pix)
+		if seen[fingerprint] {t.Fatal("repeated frame",i)}
+		seen[fingerprint]=true
 	}
 	t.Logf("750 unique timeline positions; %d bounded chunks, %d compressed bytes", len(chunks), total)
 }

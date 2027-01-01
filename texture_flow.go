@@ -75,7 +75,7 @@ func textureCenter(layer int) (float64, float64) {
 	if layer == 0 {
 		return 132, textureCenterY
 	}
-	return 29 + 41*float64(layer-1), -174.4
+	return 29 + 41*float64(layer-1), -173.5
 }
 func (m textureMotion) material(layer int, x, y float64) (float64, float64) {
 	cx, cy := textureCenter(layer)

@@ -44,12 +44,12 @@ func TestR043PolicyBeforeGenerationAndConsumption(t *testing.T) {
 	if err := e.configureVisualModes(allVisualModes()); err != nil { t.Fatal(err) }
 	r032Site(t,e,allVisualModes())
 	ctx := context.Background()
-	q,err := e.issue(ctx,"test","https://test.example","text-recognition","visual","enhanced","r027","")
+	q,err := e.issueVisualReplacing(ctx,"test","https://test.example","enhanced","text-recognition","visual","","r027")
 	if err != nil { t.Fatal(err) }
 	calls:=0
 	e.generateQuestion=func(kind,level,mode string)(generated,error){ calls++;return generated{},errRejected }
 	for _,level:=range []string{"classic","easy","standard","hell"} {
-		if _,err:=e.issue(ctx,"test","https://test.example","text-recognition","visual",level,"texture-r041",q.Token);err==nil {t.Fatal("invalid copy level accepted")}
+		if _,err:=e.issueVisualReplacing(ctx,"test","https://test.example",level,"text-recognition","visual",q.Token,"texture-r041");err==nil {t.Fatal("invalid copy level accepted")}
 	}
 	if calls!=0 {t.Fatal("invalid copy reached generation")}
 	c,err:=e.parse(q.Token,"challenge");if err!=nil {t.Fatal(err)}

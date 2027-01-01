@@ -166,11 +166,11 @@
       const texture = q.render_mode === "texture";
 	  let textureImages;
 	  if (texture) {
-	    if (!Array.isArray(q.texture_images) || q.texture_images.length < 1 || q.texture_images.length > 14 ||
+	    if (!Array.isArray(q.texture_images) || q.texture_images.length < 1 || q.texture_images.length > 56 ||
 	        !Number.isInteger(q.texture_frames) || q.texture_frames < 750 || q.texture_frames > 900 ||
-	        Math.ceil(q.texture_frames/60) !== q.texture_images.length+1 ||
+	        Math.ceil(q.texture_frames/16) !== q.texture_images.length+1 ||
 	        q.texture_images.some(s => typeof s !== "string" || !s || s.length > 87384) ||
-	        q.image.length+q.texture_images.reduce((n,s)=>n+s.length,0)>1398160) throw Error();
+	        q.image.length+q.texture_images.reduce((n,s)=>n+s.length,0)>5592560) throw Error();
 	  }
       const still = q.render_mode !== "r027" && q.render_mode !== "adaptive" && !texture;
       if (q.presentation !== (searching || sliding ? "interactive" : still ? "static" : "animated")) throw Error();
@@ -185,7 +185,7 @@
 	    for (const data of q.texture_images) {
 	      const chunk = new Image();chunk.src="data:image/png;base64,"+data;await chunk.decode();
 	      if (signal.aborted) return;
-	      if (chunk.naturalWidth!==1056 || chunk.naturalHeight!==1440) throw Error();
+	      if (chunk.naturalWidth!==1056 || chunk.naturalHeight!==384) throw Error();
 	      textureImages.push(chunk);
 	    }
 	  }

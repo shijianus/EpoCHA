@@ -75,7 +75,7 @@ func TestR029LiveMatrixAndPrivateBoundary(t *testing.T) {
 					width, height = 1056, 288
 				}
 				if mode == "texture" {
-					width, height = frameWidth*textureColumns, frameHeight*textureRows
+					width, height = frameWidth*textureColumns, frameHeight*textureChunkRows
 				}
 				if im.Bounds().Dx() != width || im.Bounds().Dy() != height {
 					t.Fatal("presentation dimensions")

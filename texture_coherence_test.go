@@ -1,8 +1,11 @@
 package main
 
 import (
+	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"image"
+	"image/png"
 	"math"
 	"os"
 	"path/filepath"
@@ -22,6 +25,32 @@ func TestR042CoherenceConfiguration(t *testing.T) {
 			t.Errorf("%s redraw interval %.2fms", level, life)
 		}
 	}
+}
+
+func TestR042L7RejectsBoilingAndFrozen(t *testing.T){
+	f,err:=newTextureFlow("AC7DFQ","hell",4201);if err!=nil{t.Fatal(err)}
+	a,mask,err:=f.next(t.Context());if err!=nil{t.Fatal(err)}
+	b:=image.NewPaletted(a.Rect,a.Palette)
+	for p:=range b.Pix {b.Pix[p]=uint8(textureHash(uint64(p))&1)}
+	boiling,_:=textureTraceAgreement(a,b,mask,textureMotion{},textureMotion{})
+	frozen,_:=textureTraceAgreement(a,a,mask,textureMotion{},textureMotion{})
+	for k:=range boiling {if boiling[k]>=.75||frozen[k]<=.93 {t.Fatal("L7 failed to detect negative controls",boiling,frozen)}}
+	t.Logf("negative controls: boiling bg/fg %v; frozen bg/fg %v",boiling,frozen)
+}
+
+func TestR042TextureSequenceBoundedAndNonrepeating(t *testing.T){
+	g,err:=generateTextureSequence(t.Context(),"AC7DFQ","hell",4201);if err!=nil{t.Fatal(err)}
+	if g.textureFrames!=750||len(g.textureImages)+1!=(750+15)/16{t.Fatal("sequence does not cover TTL")}
+	chunks:=append([]string{g.image},g.textureImages...);total:=0
+	for _,chunk:=range chunks {
+		raw,err:=base64.StdEncoding.DecodeString(chunk);if err!=nil||len(raw)>65536{t.Fatal("chunk bound",err,len(raw))};total+=len(raw)
+		im,err:=png.Decode(bytes.NewReader(raw));if err!=nil||im.Bounds()!=image.Rect(0,0,1056,384){t.Fatal("chunk dimensions",err)}
+	}
+	if total>4*1024*1024{t.Fatal("sequence exceeds total budget")}
+	flow,_:=newTextureFlow("AC7DFQ","hell",4201)
+	var initial []byte
+	for i:=0;i<121;i++ {tile,_,err:=flow.next(t.Context());if err!=nil{t.Fatal(err)};if i==0{initial=append([]byte(nil),tile.Pix...)};if (i==30||i==60||i==120)&&bytes.Equal(initial,tile.Pix){t.Fatal("fixed frame cycle",i)}}
+	t.Logf("750 unique timeline positions; %d bounded chunks, %d compressed bytes",len(chunks),total)
 }
 
 // Actual displayed pixels, reverse traced with the exact private rigid
@@ -87,12 +116,12 @@ func TestR042TraceDiagnostic(t *testing.T){
 	for frame:=1;frame<=90;frame++ {
 		prev:=f.motion;b,bm,_:=f.next(t.Context())
 		var n,sameOwner,sameCell,match [2]int
-		for y:=1;y<frameHeight;y+=2 {for x:=1;x<frameWidth;x+=2 {
+		for y:=0;y<frameHeight;y++ {for x:=0;x<frameWidth;x++ {
 			owner:=textureOwner(bm,x,y);k:=0;if owner>0{k=1}
-			u,v:=f.motion.material(owner,float64(x),float64(y));px,py:=prev.world(owner,u,v)
+			u,v:=f.motion.material(owner,float64(x)+.5,float64(y)+.5);px,py:=prev.world(owner,u,v)
 			ix,iy:=int(math.Floor(px)),int(math.Floor(py));if ix<0||ix>=frameWidth||iy<0||iy>=frameHeight{continue}
-			n[k]++;po:=textureOwner(am,ix/2*2+1,iy/2*2+1);if po==owner{sameOwner[k]++}
-			pu,pv:=prev.material(owner,float64(ix/2*2+1),float64(iy/2*2+1))
+			n[k]++;po:=textureOwner(am,ix,iy);if po==owner{sameOwner[k]++}
+			pu,pv:=prev.material(owner,float64(ix)+.5,float64(iy)+.5)
 			if math.Floor(pu/2)==math.Floor(u/2)&&math.Floor(pv/2)==math.Floor(v/2){sameCell[k]++}
 			if a.ColorIndexAt(ix,iy)==b.ColorIndexAt(x,y){match[k]++}
 		}}

@@ -59,9 +59,8 @@ func TestR042WebGLRealFrames(t *testing.T) {
 			for i := range frames {
 				tile := textureTile(atlas, i)
 				a := make([]uint8, candidatePixels)
-				for p, index := range tile.Pix {
-					a[p] = uint8(textureDark + int(index)*(textureLight-textureDark))
-				}
+				values:=textureSignal(tile)
+				for p:=range a {a[p]=uint8(values[p])}
 				frames[i] = a
 			}
 			_ = json.NewEncoder(w).Encode(frames)

@@ -339,7 +339,7 @@ func TestR041TextureGates(t *testing.T) {
 		}
 		t.Logf("%s: %+v", name, *gate)
 	}
-	report := map[string]any{"renderer": textureVersion, "samples": 10, "frames_per_sample": 30, "gates": gates, "human_readability": "NOT_RUN", "ocr_vlm_optical_flow": "NOT_RUN", "visual_absence_of_outlines": "NOT_RUN", "scope": "aggregate statistical diagnostics only; 2px grains are spatially correlated; 60 frames loop; independent static engine is offline only"}
+	report := map[string]any{"renderer": textureVersion, "samples": 10, "frames_per_sample": 30, "gates": gates, "human_readability": "NOT_RUN", "ocr_vlm_optical_flow": "NOT_RUN", "visual_absence_of_outlines": "NOT_RUN", "scope": "aggregate diagnostics only; 2px material grains sampled nearest at output resolution; live sequence covers TTL without replay; independent static engine remains historical/offline"}
 	raw, err := json.MarshalIndent(report, "", "  ")
 	if err != nil {
 		t.Fatal(err)

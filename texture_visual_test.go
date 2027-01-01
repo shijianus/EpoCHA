@@ -17,7 +17,7 @@ func decodeTexture(t *testing.T, g generated) *image.Paletted {
 		t.Fatal("invalid Texture payload", err)
 	}
 	im, err := png.Decode(bytes.NewReader(raw))
-	if err != nil || im.Bounds() != image.Rect(0, 0, frameWidth*textureColumns, frameHeight*textureRows) {
+	if err != nil || im.Bounds() != image.Rect(0, 0, frameWidth*textureColumns, frameHeight*textureChunkRows) {
 		t.Fatal("invalid Texture atlas dimensions", err)
 	}
 	pal, ok := im.(*image.Paletted)
@@ -38,7 +38,7 @@ func TestR041TextureLive(t *testing.T) {
 		t.Fatal(err)
 	}
 	decodeTexture(t, g)
-	if g.instruction != textureInstruction || visualVersion("texture") != "r042.1" || visualPresentation("texture") != "animated" {
+	if g.instruction != textureInstruction || visualVersion("texture") != "r042.3" || visualPresentation("texture") != "animated" {
 		t.Fatal("Texture metadata")
 	}
 	for _, level := range []string{"classic", "easy", "standard", "enhanced"} {

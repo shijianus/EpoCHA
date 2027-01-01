@@ -10,7 +10,10 @@ import (
 )
 
 // Preserve the historical static palette/layout.
-var textureLivePalette = color.Palette{color.RGBA{82,90,98,255},color.RGBA{223,221,212,255}}
+var textureLivePalette = color.Palette{color.RGBA{131,131,131,255},color.RGBA{205,205,205,255}}
+
+const textureChunkFrames = 16
+const textureChunkRows = 4
 
 func textureLiveMasks(answer string,rng *rand.Rand)(candidateFrame,error){
 	f:=candidateFrame{Mode:"texture"}
@@ -38,11 +41,11 @@ func generateTextureSequence(ctx context.Context,answer,level string,seed uint64
 	f,err:=newTextureFlow(answer,level,seed);if err!=nil{return g,err}
 	g.textureFrames=int(textureProfiles[level].TTL)*textureFPS
 	total:=0
-	for start:=0;start<g.textureFrames;start+=textureFrames {
-		atlas:=image.NewPaletted(image.Rect(0,0,textureColumns*frameWidth,textureRows*frameHeight),textureLivePalette)
-		for i:=0;i<textureFrames&&start+i<g.textureFrames;i++ {tile,_,err:=f.next(ctx);if err!=nil{return generated{},err};texturePutTile(atlas,tile,i)}
+	for start:=0;start<g.textureFrames;start+=textureChunkFrames {
+		atlas:=image.NewPaletted(image.Rect(0,0,textureColumns*frameWidth,textureChunkRows*frameHeight),textureLivePalette)
+		for i:=0;i<textureChunkFrames&&start+i<g.textureFrames;i++ {tile,_,err:=f.next(ctx);if err!=nil{return generated{},err};texturePutTile(atlas,tile,i)}
 		chunk,err:=encodeLetters(atlas,answer);if err!=nil{return generated{},err}
-		total+=pngPayloadBytes(chunk.image);if total>1024*1024{return generated{},errRejected}
+		total+=pngPayloadBytes(chunk.image);if total>4*1024*1024{return generated{},errRejected}
 		if start==0{g.image=chunk.image}else{g.textureImages=append(g.textureImages,chunk.image)}
 	}
 	g.renderReport=renderReport{Attempts:1}

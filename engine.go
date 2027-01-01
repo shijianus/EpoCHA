@@ -398,7 +398,8 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	q.HoldMS = holdMS
 	q.CaseSensitive = false
 	if kind == textRecognitionType.ID {
-		q.Instruction = textureInstruction
+		q.Instruction = "从左到右输入六位，不区分大小写。"
+		if renderMode == "texture" { q.Instruction = textureInstruction }
 	}
 	if kind == textRecognitionType.ID {
 		q.RenderMode, q.Presentation, q.RendererVersion = renderMode, visualPresentation(renderMode), visualVersion(renderMode)

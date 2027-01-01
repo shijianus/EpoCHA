@@ -15,6 +15,12 @@ var textureLivePalette = color.Palette{color.RGBA{131, 131, 131, 255}, color.RGB
 const textureChunkFrames = 16
 const textureChunkRows = 4
 
+func (g generated) imagePayloadBytes() int {
+	total:=pngPayloadBytes(g.image)
+	for _,chunk:=range g.textureImages {total+=pngPayloadBytes(chunk)}
+	return total
+}
+
 func textureLiveMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 	f := candidateFrame{Mode: "texture"}
 	if !validTextureAnswer(answer) {

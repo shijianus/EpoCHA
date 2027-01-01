@@ -303,7 +303,7 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 			}
 			m.Attempts += uint64(max(1, g.renderReport.Attempts))
 			m.Nanoseconds += uint64(elapsed)
-			m.Bytes += uint64(pngPayloadBytes(g.image))
+			m.Bytes += uint64(g.imagePayloadBytes())
 			for reason, n := range g.renderReport.Reasons {
 				m.Reasons[reason] += uint64(n)
 			}
@@ -368,7 +368,7 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 		return q, errRejected
 	}
 	if kind == textRecognitionType.ID {
-		if _, err = tx.ExecContext(ctx, "INSERT INTO challenge_renders VALUES(?,?,?,?,?,?,?)", id, renderMode, visualVersion(renderMode), level, max(1, g.renderReport.Attempts), elapsed.Nanoseconds(), pngPayloadBytes(g.image)); err != nil {
+		if _, err = tx.ExecContext(ctx, "INSERT INTO challenge_renders VALUES(?,?,?,?,?,?,?)", id, renderMode, visualVersion(renderMode), level, max(1, g.renderReport.Attempts), elapsed.Nanoseconds(), g.imagePayloadBytes()); err != nil {
 			return q, err
 		}
 	}

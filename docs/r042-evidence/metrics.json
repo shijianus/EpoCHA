@@ -1,0 +1,65 @@
+{
+  "frames_per_sample": 30,
+  "gates": {
+    "L1": {
+      "status": "FAIL",
+      "values": {
+        "max_blurred_mean_delta": 1.8949430372043423
+      },
+      "upper_limits_exclusive": {
+        "max_blurred_mean_delta": 1.5
+      }
+    },
+    "L2": {
+      "status": "PASS",
+      "values": {
+        "max_local_std_delta": 0.22864754530806053
+      },
+      "upper_limits_exclusive": {
+        "max_local_std_delta": 1.5
+      }
+    },
+    "L3": {
+      "status": "FAIL",
+      "values": {
+        "max_checker_demodulation_correlation": 0.1980784623911788,
+        "max_checker_mask_correlation": 0.22512773394134428,
+        "max_fft_peak_pair_fraction": 0.0039846165495206155,
+        "max_gabor_mask_correlation": 0.09342239349941905,
+        "max_gabor_rim_correlation": 0.05157447181271343
+      },
+      "upper_limits_exclusive": {
+        "max_checker_demodulation_correlation": 0.15,
+        "max_checker_mask_correlation": 0.15,
+        "max_fft_peak_pair_fraction": 0.01,
+        "max_gabor_mask_correlation": 0.15,
+        "max_gabor_rim_correlation": 0.15
+      }
+    },
+    "L4": {
+      "status": "FAIL",
+      "values": {
+        "max_binary_probability_delta": 0.0520093230183476,
+        "max_diff_rate_delta": 0.0501845408139624,
+        "max_entropy_deficit_bits": 0.011195549436139318,
+        "max_grain_lag_correlation": 0.045483460559796435,
+        "max_ten_frame_mean_delta": 0.4845535117811437,
+        "max_thirty_frame_mean_delta": 0.2983652839872093
+      },
+      "upper_limits_exclusive": {
+        "max_binary_probability_delta": 0.03,
+        "max_diff_rate_delta": 0.02,
+        "max_entropy_deficit_bits": 0.02,
+        "max_grain_lag_correlation": 0.06,
+        "max_ten_frame_mean_delta": 1.5,
+        "max_thirty_frame_mean_delta": 1.5
+      }
+    }
+  },
+  "human_readability": "NOT_RUN",
+  "ocr_vlm_optical_flow": "NOT_RUN",
+  "renderer": "r042.1",
+  "samples": 10,
+  "scope": "aggregate statistical diagnostics only; 2px grains are spatially correlated; 60 frames loop; independent static engine is offline only",
+  "visual_absence_of_outlines": "NOT_RUN"
+}

@@ -1,0 +1,130 @@
+TAP version 13
+# Subtest: exact case, malformed outputs and tool failures retain the denominator
+ok 1 - exact case, malformed outputs and tool failures retain the denominator
+  ---
+  duration_ms: 0.800844
+  type: 'test'
+  ...
+# Subtest: case-sensitive reuse, malformed output, failed tool and zero-hit interval
+ok 2 - case-sensitive reuse, malformed output, failed tool and zero-hit interval
+  ---
+  duration_ms: 1.685905
+  type: 'test'
+  ...
+# Subtest: whole-string voting is frame ordered, truth independent and counts partial failures
+ok 3 - whole-string voting is frame ordered, truth independent and counts partial failures
+  ---
+  duration_ms: 0.377839
+  type: 'test'
+  ...
+# Subtest: paired discordance retains every pair and exact symmetric binomial test
+ok 4 - paired discordance retains every pair and exact symmetric binomial test
+  ---
+  duration_ms: 0.929487
+  type: 'test'
+  ...
+# Subtest: fixed model consumes all 12 frames, majority tie uses earliest and clear controls remain separate
+ok 5 - fixed model consumes all 12 frames, majority tie uses earliest and clear controls remain separate
+  ---
+  duration_ms: 4.106063
+  type: 'test'
+  ...
+# Subtest: generation failures and missing frames/predictions never reduce scheduled denominators
+ok 6 - generation failures and missing frames/predictions never reduce scheduled denominators
+  ---
+  duration_ms: 0.778871
+  type: 'test'
+  ...
+# Subtest: empty, unpaired, mismatched truth and stale extra calls fail loudly
+ok 7 - empty, unpaired, mismatched truth and stale extra calls fail loudly
+  ---
+  duration_ms: 1.124441
+  type: 'test'
+  ...
+# Subtest: OCR configurations stay separate and missing, malformed, wrong case and timeout remain in denominators
+ok 8 - OCR configurations stay separate and missing, malformed, wrong case and timeout remain in denominators
+  ---
+  duration_ms: 64.241214
+  type: 'test'
+  ...
+# Subtest: browser platform gate rejects Windows and other non-Linux hosts
+ok 9 - browser platform gate rejects Windows and other non-Linux hosts
+  ---
+  duration_ms: 2.951127
+  type: 'test'
+  ...
+# Subtest: non-Linux shell entries stop before starting, probing or stopping any service
+ok 10 - non-Linux shell entries stop before starting, probing or stopping any service
+  ---
+  duration_ms: 20.434622
+  type: 'test'
+  ...
+# Subtest: Make rejects a Windows environment before any recipe runs
+ok 11 - Make rejects a Windows environment before any recipe runs
+  ---
+  duration_ms: 6.425902
+  type: 'test'
+  ...
+# Subtest: R035 one mode from either group replaces the previous selection and widget
+ok 12 - R035 one mode from either group replaces the previous selection and widget
+  ---
+  duration_ms: 4.070911
+  type: 'test'
+  ...
+# Subtest: R035 legacy links keep only the first authorized mode and preserve unrelated parameters
+ok 13 - R035 legacy links keep only the first authorized mode and preserve unrelated parameters
+  ---
+  duration_ms: 1.31068
+  type: 'test'
+  ...
+# Subtest: R035 all four other levels remove selections, dispose the old instance and restore only the authorized default on return
+ok 14 - R035 all four other levels remove selections, dispose the old instance and restore only the authorized default on return
+  ---
+  duration_ms: 1.72949
+  type: 'test'
+  ...
+# Subtest: R035 catalog policy controls fallback, singleton, history-only and unavailable hell profiles
+ok 15 - R035 catalog policy controls fallback, singleton, history-only and unavailable hell profiles
+  ---
+  duration_ms: 2.5677
+  type: 'test'
+  ...
+# Subtest: R033 default remains standard, and hold never receives text rendering options
+ok 16 - R033 default remains standard, and hold never receives text rendering options
+  ---
+  duration_ms: 0.818832
+  type: 'test'
+  ...
+# Subtest: R033 only the same-origin trial parent can use gateway credentials
+ok 17 - R033 only the same-origin trial parent can use gateway credentials
+  ---
+  duration_ms: 2.688071
+  type: 'test'
+  ...
+# Subtest: R034 renders the closing transition from the last and first tiles only
+ok 18 - R034 renders the closing transition from the last and first tiles only
+  ---
+  duration_ms: 1.526685
+  type: 'test'
+  ...
+# Subtest: R033 frame rejects inconsistent challenge metadata, advances on retries and clears animation on static reload
+ok 19 - R033 frame rejects inconsistent challenge metadata, advances on retries and clears animation on static reload
+  ---
+  duration_ms: 55.643707
+  type: 'test'
+  ...
+# Subtest: Texture WebGL: real shader contract, no interpolation, hidden pause, cleanup
+ok 20 - Texture WebGL: real shader contract, no interpolation, hidden pause, cleanup
+  ---
+  duration_ms: 2.050723
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 180.587806

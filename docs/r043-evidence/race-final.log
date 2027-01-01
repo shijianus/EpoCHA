@@ -1,0 +1,11 @@
+# epocha.foundation.test
+/data/home/.cache/epocha-r036-go1.27.3-20261223/go1.27.3/pkg/tool/linux_amd64/link: mapping output file failed: no space left on device
+FAIL	epocha.foundation [build failed]
+=== RUN   TestCleanReadingAndCase
+--- PASS: TestCleanReadingAndCase (0.25s)
+=== RUN   TestEmptyMaskCannotMatch
+--- PASS: TestEmptyMaskCannotMatch (0.00s)
+PASS
+ok  	epocha.foundation/experiments/visual-language/recognize	1.266s
+?   	epocha.foundation/experiments/visual-language/serve	[no test files]
+FAIL

@@ -1,0 +1,63 @@
+All executions on the designated Instabox Linux via SSH port 2222.
+Source: a966e5615f850aa6759dd7f211fc5bc400db1e45
+r=/tmp/epocha-r043.ReFcKgbc
+base=https://8546-agrbyynqio6qojnhjiwwmbvrce.instabox.tech
+cd "$r/src"
+PATH=/data/home/.cache/epocha-r036-go1.27.3-20261223/go1.27.3/bin:$PATH
+GOTOOLCHAIN=local GOWORK=off GOPROXY=off GOFLAGS=-mod=readonly
+GOMODCACHE=/data/home/epocha-r037-test.HHQNdQeR/mod TMPDIR="$r/tmp"
+
+go test -count=1 -run '^TestR043' -v .
+  targeted-final.log; exit 0
+test -z "$(gofmt -l -- *.go)"
+  exit 0
+go vet ./...
+  vet.log; exit 0
+for file in web/*.js; do node --check "$file" || exit; done
+  exit 0
+node --test linux-policy.test.mjs r032-ui-contract.test.mjs texture-playback.test.mjs
+  node.log; exit 0; 13 PASS / 0 SKIP
+EPOCHA_R029_BROWSER_OUT="$r/evidence/unit-final-browser" CGO_ENABLED=0 go test -count=1 -v -timeout=15m ./...
+  unit-final.log; exit 1; sole failed test TestR041TextureGates, inherited statistics
+CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$r/release/epocha-foundation" .
+  exit 0
+node docs/r035-init.mjs "$r" "$base"
+  exit 0; creates fresh runtime outside source, never prints credentials
+GOMAXPROCS=1 nohup "$r/release/epocha-foundation" -listen 127.0.0.1:8546 -config "$r/runtime/config.json" -db "$r/runtime/data/api.db" -research-dir /data/home/epocha-r032-restored-20261211/runtime/research > "$r/logs/server.log" 2>&1 < /dev/null &
+  PID 1986778
+instabox-port publish 8546 --public --name epocha-texture-r041-enhanced
+  exit 0
+node docs/r031-http.mjs "$base" "$r/evidence"
+  public-http.log, http-result.json; exit 0
+node docs/r029-browser.mjs "$base" "$r/evidence/browser-public" --public-ui
+  public-browser.log, browser-public/public-ui.json; exit 0
+
+GOMODCACHE=/data/home/epocha-dev-20261127T094500Z-init/gomod
+GODEBUG=goindex=0 CGO_ENABLED=1 go test -race -count=1 -run '^TestR043' -v .
+  race-noindex.log; exit 0; 4 PASS / 0 SKIP / no DATA RACE
+TMPDIR=/data/home/epocha-r043-race.BQ1LZTrj
+EPOCHA_R029_BROWSER_OUT="$r/evidence/race-complete-browser" GODEBUG=goindex=0 CGO_ENABLED=1 go test -race -count=1 -v -timeout=15m ./...
+  race-complete.log; exit 1; sole failed test TestR041TextureGates; no skips/data race
+
+git diff --exit-code 6c8d8eb3fc5b50da532916defd3be73d7ed227b3 HEAD -- texture_visual.go texture_static.go letters_veil.go letters_veil_glyphs.go letters_fog.go letters_segmentation.go letters_structural.go adaptive_visual.go contour_visual.go flashlight_visual.go slide_visual.go relief_visual.go visual_candidates.go web/texture-playback.js
+  renderers-unchanged.txt; exit 0
+sed s/globalThis.frozenTexturePlayback/globalThis.texturePlayback/ web/texture-r041-playback.js | cmp - web/texture-playback.js
+  exit 0
+git archive --format=tar HEAD | sha256sum
+  source.sha256; exit 0
+sha256sum "$r/release/epocha-foundation"
+  binary.sha256; exit 0
+go version -m "$r/release/epocha-foundation"
+  build-info.txt; exit 0
+git status --short
+  final-worktree.txt; empty; exit 0
+curl -fsS --max-time 20 https://8546-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/healthz
+curl -fsS --max-time 20 https://8544-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/healthz
+  final-health.txt; both exit 0
+
+Initial setup failures and red attempts remain in exit-codes.tsv and raw logs.
+race.log: package index setup failure. race-final.log: /tmp out of space at link.
+Neither is treated as an executed full race result.
+Public screenshot texture-r041-667x320.png was copied from Linux browser-public/texture-r041-375.png.
+Its actual viewport is 667x320, as recorded for enhanced in the browser JSON.
+acceptance-evidence.tar.gz SHA-256: 2cb7a197218108427ea53c0a00d3dec4291f4209d46dbbc6daeffdd548ac1788

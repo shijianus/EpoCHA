@@ -1,0 +1,10 @@
+# epocha.foundation
+package epocha.foundation: cannot find package
+FAIL	epocha.foundation [setup failed]
+# epocha.foundation/experiments/visual-language/recognize
+package epocha.foundation: cannot find package
+FAIL	epocha.foundation/experiments/visual-language/recognize [setup failed]
+# epocha.foundation/experiments/visual-language/serve
+package epocha.foundation: cannot find package
+FAIL	epocha.foundation/experiments/visual-language/serve [setup failed]
+FAIL

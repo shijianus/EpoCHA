@@ -1,0 +1,13 @@
+=== RUN   TestR043EnhancedCatalogAndScope
+    texture_r043_test.go:22: high difficulty needs original and frozen copy: {ID:enhanced Name:高难度 DefaultRenderMode:r027 RenderModes:[{ID:r027 Name:原版 · 动画 Presentation:animated Assurance:experimental-visual Group:baseline Levels:[classic easy standard enhanced]}]}
+--- FAIL: TestR043EnhancedCatalogAndScope (0.00s)
+=== RUN   TestR043BaselinePixelReceipt
+    texture_r043_test.go:38: baseline AC7DFQ 41 327fc855cdc0ccf5039f7d619a769406799e83064b4b9e76ac017d93c005ea71
+    texture_r043_test.go:38: baseline 34679A 42 58eb3da50cac146740ecf9dfd9f431e5ae1786055133105760ca93e164bb99f9
+    texture_r043_test.go:38: baseline MNPQRT 43 e4fe8b8c484b4015e428c116dcdfbaaba3163beea7aba0c721d1087bcd6936b5
+--- PASS: TestR043BaselinePixelReceipt (0.09s)
+=== RUN   TestR043PolicyBeforeGenerationAndConsumption
+--- PASS: TestR043PolicyBeforeGenerationAndConsumption (0.02s)
+FAIL
+FAIL	epocha.foundation	0.116s
+FAIL

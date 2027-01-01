@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: browser platform gate rejects Windows and other non-Linux hosts
+ok 1 - browser platform gate rejects Windows and other non-Linux hosts
+  ---
+  duration_ms: 10.270431
+  type: 'test'
+  ...
+# Subtest: non-Linux shell entries stop before starting, probing or stopping any service
+ok 2 - non-Linux shell entries stop before starting, probing or stopping any service
+  ---
+  duration_ms: 45.356101
+  type: 'test'
+  ...
+# Subtest: Make rejects a Windows environment before any recipe runs
+ok 3 - Make rejects a Windows environment before any recipe runs
+  ---
+  duration_ms: 9.264028
+  type: 'test'
+  ...
+# Subtest: R035 one mode from either group replaces the previous selection and widget
+ok 4 - R035 one mode from either group replaces the previous selection and widget
+  ---
+  duration_ms: 3.039379
+  type: 'test'
+  ...
+# Subtest: R043 enhanced keeps original and frozen Texture in a working dropdown
+ok 5 - R043 enhanced keeps original and frozen Texture in a working dropdown
+  ---
+  duration_ms: 1.028567
+  type: 'test'
+  ...
+# Subtest: R035 legacy links keep only the first authorized mode and preserve unrelated parameters
+ok 6 - R035 legacy links keep only the first authorized mode and preserve unrelated parameters
+  ---
+  duration_ms: 1.986367
+  type: 'test'
+  ...
+# Subtest: R035 all four other levels remove selections, dispose the old instance and restore only the authorized default on return
+ok 7 - R035 all four other levels remove selections, dispose the old instance and restore only the authorized default on return
+  ---
+  duration_ms: 0.873373
+  type: 'test'
+  ...
+# Subtest: R035 catalog policy controls fallback, singleton, history-only and unavailable hell profiles
+ok 8 - R035 catalog policy controls fallback, singleton, history-only and unavailable hell profiles
+  ---
+  duration_ms: 2.184555
+  type: 'test'
+  ...
+# Subtest: R033 default remains standard, and hold never receives text rendering options
+ok 9 - R033 default remains standard, and hold never receives text rendering options
+  ---
+  duration_ms: 0.783167
+  type: 'test'
+  ...
+# Subtest: R033 only the same-origin trial parent can use gateway credentials
+ok 10 - R033 only the same-origin trial parent can use gateway credentials
+  ---
+  duration_ms: 3.101343
+  type: 'test'
+  ...
+# Subtest: R034 renders the closing transition from the last and first tiles only
+ok 11 - R034 renders the closing transition from the last and first tiles only
+  ---
+  duration_ms: 0.821905
+  type: 'test'
+  ...
+# Subtest: R033 frame rejects inconsistent challenge metadata, advances on retries and clears animation on static reload
+ok 12 - R033 frame rejects inconsistent challenge metadata, advances on retries and clears animation on static reload
+  ---
+  duration_ms: 39.357122
+  type: 'test'
+  ...
+# Subtest: Texture uses elapsed time, never interpolates noise, and hides the image when paused
+ok 13 - Texture uses elapsed time, never interpolates noise, and hides the image when paused
+  ---
+  duration_ms: 1.623761
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 109.821071

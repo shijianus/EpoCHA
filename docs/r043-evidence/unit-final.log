@@ -1,0 +1,352 @@
+=== RUN   TestR030AnimationIsTwelveDistinctFrames
+--- PASS: TestR030AnimationIsTwelveDistinctFrames (0.14s)
+=== RUN   TestR030ProfilesAndGlyphCoverage
+--- PASS: TestR030ProfilesAndGlyphCoverage (6.07s)
+=== RUN   TestR030BudgetsCancellationAndPolicyRace
+--- PASS: TestR030BudgetsCancellationAndPolicyRace (0.02s)
+=== RUN   TestR030MetadataRestartAndLegacyRows
+--- PASS: TestR030MetadataRestartAndLegacyRows (0.00s)
+=== RUN   TestR030GuardRejectsDamage
+--- PASS: TestR030GuardRejectsDamage (0.01s)
+=== RUN   TestR030MaximumEnvelope
+--- PASS: TestR030MaximumEnvelope (2.89s)
+=== RUN   TestR030LiveVersionAndLifecycle
+--- PASS: TestR030LiveVersionAndLifecycle (0.03s)
+=== RUN   TestAPIWrongSecretDoesNotConsume
+--- PASS: TestAPIWrongSecretDoesNotConsume (0.00s)
+=== RUN   TestAPIChallengeOneAttemptAndTamper
+--- PASS: TestAPIChallengeOneAttemptAndTamper (0.00s)
+=== RUN   TestSignedDifficultyMatchesAuthoritativeRow
+--- PASS: TestSignedDifficultyMatchesAuthoritativeRow (0.00s)
+=== RUN   TestAPIConcurrentTwoHandlesAndRestart
+--- PASS: TestAPIConcurrentTwoHandlesAndRestart (0.00s)
+=== RUN   TestAPIExpiryAndDisabledSite
+--- PASS: TestAPIExpiryAndDisabledSite (0.00s)
+=== RUN   TestAPIHTTPBoundsAndPrivateData
+--- PASS: TestAPIHTTPBoundsAndPrivateData (0.00s)
+=== RUN   TestCatalogAndFreshAssets
+--- PASS: TestCatalogAndFreshAssets (0.12s)
+=== RUN   TestHoldProgressReleaseAndLatch
+--- PASS: TestHoldProgressReleaseAndLatch (0.00s)
+=== RUN   TestRetiredTextChallengeAndSitePolicy
+--- PASS: TestRetiredTextChallengeAndSitePolicy (0.00s)
+=== RUN   TestAPICrossSiteAndNoAnswerPersistence
+--- PASS: TestAPICrossSiteAndNoAnswerPersistence (0.00s)
+=== RUN   TestBrandAssetsStandalone
+--- PASS: TestBrandAssetsStandalone (0.00s)
+=== RUN   TestEntryBrandsUseCurrentArtwork
+--- PASS: TestEntryBrandsUseCurrentArtwork (0.00s)
+=== RUN   TestR034PublicScan
+--- PASS: TestR034PublicScan (0.53s)
+=== RUN   TestR034HiddenInkDoesNotAffectPublicPixels
+--- PASS: TestR034HiddenInkDoesNotAffectPublicPixels (0.03s)
+=== RUN   TestR034VisibleMotion
+--- PASS: TestR034VisibleMotion (0.16s)
+=== RUN   TestR034RejectsDamagedScan
+--- PASS: TestR034RejectsDamagedScan (0.00s)
+=== RUN   TestR034GlyphMotionLoops
+--- PASS: TestR034GlyphMotionLoops (0.01s)
+=== RUN   TestConfigStoresDigestOnly
+--- PASS: TestConfigStoresDigestOnly (0.00s)
+=== RUN   TestConfigRemovalAndPolicyChangeInvalidateOutstanding
+--- PASS: TestConfigRemovalAndPolicyChangeInvalidateOutstanding (0.00s)
+=== RUN   TestProvisionRetainsCredentialAndStoresOnlyDigest
+--- PASS: TestProvisionRetainsCredentialAndStoresOnlyDigest (0.00s)
+=== RUN   TestR036ContourPublic
+--- PASS: TestR036ContourPublic (0.01s)
+=== RUN   TestR036ContourAllCharactersSurvive
+--- PASS: TestR036ContourAllCharactersSurvive (0.23s)
+=== RUN   TestR036ContourBoundsAndReplay
+--- PASS: TestR036ContourBoundsAndReplay (0.12s)
+=== RUN   TestR036ContourProjectedOverlap
+--- PASS: TestR036ContourProjectedOverlap (0.70s)
+=== RUN   TestR036ContourCurveSpread
+--- PASS: TestR036ContourCurveSpread (0.01s)
+=== RUN   TestR036ContourQualityAndRejection
+--- PASS: TestR036ContourQualityAndRejection (0.06s)
+=== RUN   TestR040FlashlightPolicyAndRedemption
+--- PASS: TestR040FlashlightPolicyAndRedemption (0.01s)
+=== RUN   TestR040FlashlightProjections
+--- PASS: TestR040FlashlightProjections (0.19s)
+=== RUN   TestR040FlashlightRandomBatch
+    flashlight_visual_test.go:210: generated=500 alphabet=62 PNG bytes=30508..31004
+--- PASS: TestR040FlashlightRandomBatch (0.88s)
+=== RUN   TestR040FlashlightReadingOrder
+--- PASS: TestR040FlashlightReadingOrder (0.01s)
+=== RUN   TestHoldTimingByLevel
+--- PASS: TestHoldTimingByLevel (0.00s)
+=== RUN   TestHoldVariableSpeedAndDisconnect
+--- PASS: TestHoldVariableSpeedAndDisconnect (0.00s)
+=== RUN   TestResumedHoldFromVisiblePosition
+--- PASS: TestResumedHoldFromVisiblePosition (0.00s)
+=== RUN   TestFirstQuestionFrozen
+--- PASS: TestFirstQuestionFrozen (0.00s)
+=== RUN   TestHoldPublicRoutes
+--- PASS: TestHoldPublicRoutes (0.00s)
+=== RUN   TestFogProfilesRenderBoundedAtlas
+--- PASS: TestFogProfilesRenderBoundedAtlas (1.26s)
+=== RUN   TestNewFogLevelsAreScopedAndRetainExactCase
+--- PASS: TestNewFogLevelsAreScopedAndRetainExactCase (0.01s)
+=== RUN   TestReplaceFogChallengeConsumesOldToken
+--- PASS: TestReplaceFogChallengeConsumesOldToken (0.05s)
+=== RUN   TestSegmentationNameAndTechnique
+--- PASS: TestSegmentationNameAndTechnique (0.00s)
+=== RUN   TestSegmentationAllCharactersAndFrames
+--- PASS: TestSegmentationAllCharactersAndFrames (0.78s)
+=== RUN   TestSegmentationQualityRejectsPixelDamage
+=== RUN   TestSegmentationQualityRejectsPixelDamage/invisible
+=== RUN   TestSegmentationQualityRejectsPixelDamage/critical
+=== RUN   TestSegmentationQualityRejectsPixelDamage/fusion
+=== RUN   TestSegmentationQualityRejectsPixelDamage/order
+=== RUN   TestSegmentationQualityRejectsPixelDamage/fragments
+=== RUN   TestSegmentationQualityRejectsPixelDamage/missing
+--- PASS: TestSegmentationQualityRejectsPixelDamage (0.02s)
+    --- PASS: TestSegmentationQualityRejectsPixelDamage/invisible (0.00s)
+    --- PASS: TestSegmentationQualityRejectsPixelDamage/critical (0.00s)
+    --- PASS: TestSegmentationQualityRejectsPixelDamage/fusion (0.00s)
+    --- PASS: TestSegmentationQualityRejectsPixelDamage/order (0.00s)
+    --- PASS: TestSegmentationQualityRejectsPixelDamage/fragments (0.00s)
+    --- PASS: TestSegmentationQualityRejectsPixelDamage/missing (0.00s)
+=== RUN   TestSegmentationPairedGroupsAndBoundedFallback
+--- PASS: TestSegmentationPairedGroupsAndBoundedFallback (1.77s)
+=== RUN   TestSegmentationAblationsKeepBaseGeometry
+--- PASS: TestSegmentationAblationsKeepBaseGeometry (0.14s)
+=== RUN   TestSegmentationRetainsAllStrokeModes
+--- PASS: TestSegmentationRetainsAllStrokeModes (0.19s)
+=== RUN   TestLetterAtlas
+--- PASS: TestLetterAtlas (0.03s)
+=== RUN   TestLetterOverprintCrossesPaperAndInk
+--- PASS: TestLetterOverprintCrossesPaperAndInk (0.00s)
+=== RUN   TestAll26LetterSilhouettesSurviveAndMove
+--- PASS: TestAll26LetterSilhouettesSurviveAndMove (0.20s)
+=== RUN   TestLettersUseBoundVerifierAndOneAttempt
+--- PASS: TestLettersUseBoundVerifierAndOneAttempt (0.08s)
+=== RUN   TestLettersRoutes
+--- PASS: TestLettersRoutes (0.00s)
+=== RUN   TestLettersPublishedCatalogAndArchiveBoundary
+--- PASS: TestLettersPublishedCatalogAndArchiveBoundary (0.00s)
+=== RUN   TestVeilGlyphsHaveDistinctUnclippedBrushForms
+--- PASS: TestVeilGlyphsHaveDistinctUnclippedBrushForms (0.00s)
+=== RUN   TestVeiledLettersAsset
+--- PASS: TestVeiledLettersAsset (0.34s)
+=== RUN   TestVeiledLettersUsesOneAttempt
+--- PASS: TestVeiledLettersUsesOneAttempt (0.11s)
+=== RUN   TestVeiledLettersRouteAndArchiveBoundary
+--- PASS: TestVeiledLettersRouteAndArchiveBoundary (0.00s)
+=== RUN   TestLibraryAndArtwork
+--- PASS: TestLibraryAndArtwork (0.00s)
+=== RUN   TestVerifySubprocessHelper
+--- PASS: TestVerifySubprocessHelper (0.00s)
+=== RUN   TestResponseReplayRejectedAfterActualProcessExit
+--- PASS: TestResponseReplayRejectedAfterActualProcessExit (0.01s)
+=== RUN   TestDataDirectoryLockIsExclusive
+--- PASS: TestDataDirectoryLockIsExclusive (0.00s)
+=== RUN   TestGeneratedAssetsVaryAndStayBounded
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/count
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/odd
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/match
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/rotate
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/mirror
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/sequence
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/larger
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/overlap
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/orientation
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/missing
+--- PASS: TestGeneratedAssetsVaryAndStayBounded (1.68s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/count (0.15s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/odd (0.14s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/match (0.19s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/rotate (0.19s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/mirror (0.19s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/sequence (0.18s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/larger (0.16s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/overlap (0.18s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/orientation (0.16s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/missing (0.14s)
+=== RUN   TestR032CatalogReliefIdentityAndPolicy
+--- PASS: TestR032CatalogReliefIdentityAndPolicy (0.00s)
+=== RUN   TestR032ModeVersionsPreserveLegacy
+--- PASS: TestR032ModeVersionsPreserveLegacy (0.00s)
+=== RUN   TestR032ReliefRejectsNonHellBeforeSideEffects
+--- PASS: TestR032ReliefRejectsNonHellBeforeSideEffects (0.01s)
+=== RUN   TestR032ReliefCoverageAndQuality
+--- PASS: TestR032ReliefCoverageAndQuality (0.20s)
+=== RUN   TestR032ReliefGuardRejectsDamage
+--- PASS: TestR032ReliefGuardRejectsDamage (0.01s)
+=== RUN   TestR030ExactImageByteAccounting
+--- PASS: TestR030ExactImageByteAccounting (0.00s)
+=== RUN   TestR032ResearchNamespace
+--- PASS: TestR032ResearchNamespace (0.00s)
+=== RUN   TestR030ResearchBoundary
+--- PASS: TestR030ResearchBoundary (0.00s)
+=== RUN   TestDefaultPublicOriginMatchesPublishedPreview
+--- PASS: TestDefaultPublicOriginMatchesPublishedPreview (0.00s)
+=== RUN   TestPublicSurface
+=== RUN   TestPublicSurface/GET/
+=== RUN   TestPublicSurface/HEAD/
+=== RUN   TestPublicSurface/GET/app.css
+=== RUN   TestPublicSurface/GET/app.js
+=== RUN   TestPublicSurface/GET/healthz
+=== RUN   TestPublicSurface/GET/api/admin/sites
+=== RUN   TestPublicSurface/GET/siteverify
+=== RUN   TestPublicSurface/GET/docs/DESIGN.md
+=== RUN   TestPublicSurface/GET/../go.mod
+=== RUN   TestPublicSurface/GET/%2e%2e/go.mod
+=== RUN   TestPublicSurface/POST/
+--- PASS: TestPublicSurface (0.00s)
+    --- PASS: TestPublicSurface/GET/ (0.00s)
+    --- PASS: TestPublicSurface/HEAD/ (0.00s)
+    --- PASS: TestPublicSurface/GET/app.css (0.00s)
+    --- PASS: TestPublicSurface/GET/app.js (0.00s)
+    --- PASS: TestPublicSurface/GET/healthz (0.00s)
+    --- PASS: TestPublicSurface/GET/api/admin/sites (0.00s)
+    --- PASS: TestPublicSurface/GET/siteverify (0.00s)
+    --- PASS: TestPublicSurface/GET/docs/DESIGN.md (0.00s)
+    --- PASS: TestPublicSurface/GET/../go.mod (0.00s)
+    --- PASS: TestPublicSurface/GET/%2e%2e/go.mod (0.00s)
+    --- PASS: TestPublicSurface/POST/ (0.00s)
+=== RUN   TestPreviewIdentity
+--- PASS: TestPreviewIdentity (0.00s)
+=== RUN   TestBoundedLimiterConcurrent
+--- PASS: TestBoundedLimiterConcurrent (0.00s)
+=== RUN   TestRateLimitResponse
+--- PASS: TestRateLimitResponse (0.00s)
+=== RUN   TestR039SlideOptInAndRedemption
+--- PASS: TestR039SlideOptInAndRedemption (0.01s)
+=== RUN   TestR039SlidePlates
+--- PASS: TestR039SlidePlates (0.02s)
+=== RUN   TestR033SurfaceCrossesInkAndDisplacesStrokes
+--- PASS: TestR033SurfaceCrossesInkAndDisplacesStrokes (1.17s)
+=== RUN   TestR033StaticBatch
+    surface_test.go:94: questions=500 attempts=500 maximum_png_bytes=5605
+--- PASS: TestR033StaticBatch (2.26s)
+=== RUN   TestTextRecognitionSingleCatalogAndAliases
+--- PASS: TestTextRecognitionSingleCatalogAndAliases (0.03s)
+=== RUN   TestTextRecognitionFullGlyphCoverage
+--- PASS: TestTextRecognitionFullGlyphCoverage (0.00s)
+=== RUN   TestTextRecognitionEveryCharacterRendersAtEveryLevel
+=== RUN   TestTextRecognitionEveryCharacterRendersAtEveryLevel/classic
+=== RUN   TestTextRecognitionEveryCharacterRendersAtEveryLevel/easy
+=== RUN   TestTextRecognitionEveryCharacterRendersAtEveryLevel/standard
+=== RUN   TestTextRecognitionEveryCharacterRendersAtEveryLevel/enhanced
+=== RUN   TestTextRecognitionEveryCharacterRendersAtEveryLevel/hell
+--- PASS: TestTextRecognitionEveryCharacterRendersAtEveryLevel (1.88s)
+    --- PASS: TestTextRecognitionEveryCharacterRendersAtEveryLevel/classic (0.15s)
+    --- PASS: TestTextRecognitionEveryCharacterRendersAtEveryLevel/easy (0.27s)
+    --- PASS: TestTextRecognitionEveryCharacterRendersAtEveryLevel/standard (0.26s)
+    --- PASS: TestTextRecognitionEveryCharacterRendersAtEveryLevel/enhanced (0.28s)
+    --- PASS: TestTextRecognitionEveryCharacterRendersAtEveryLevel/hell (0.92s)
+=== RUN   TestTextRecognitionRandomGeneration
+--- PASS: TestTextRecognitionRandomGeneration (4.70s)
+=== RUN   TestTextRecognitionVersionAndAtomicConsumption
+--- PASS: TestTextRecognitionVersionAndAtomicConsumption (0.07s)
+=== RUN   TestTextRecognitionAliasPoliciesAndReplacement
+--- PASS: TestTextRecognitionAliasPoliciesAndReplacement (0.03s)
+=== RUN   TestTextRecognitionLegacyVerifierCompatibility
+--- PASS: TestTextRecognitionLegacyVerifierCompatibility (0.00s)
+=== RUN   TestR037TextureAnswerContract
+--- PASS: TestR037TextureAnswerContract (0.00s)
+=== RUN   TestR037TexturePublicAndConsumption
+--- PASS: TestR037TexturePublicAndConsumption (0.04s)
+=== RUN   TestR041TextureLegacyEight
+--- PASS: TestR041TextureLegacyEight (0.00s)
+=== RUN   TestR041TextureGates
+    texture_diagnostics_test.go:321: L1: {Status:PASS Values:map[max_blurred_mean_delta:1.4589710906198547] Limits:map[max_blurred_mean_delta:1.5]}
+    texture_diagnostics_test.go:321: L2: {Status:PASS Values:map[max_local_std_delta:0.15127412568168808] Limits:map[max_local_std_delta:1.5]}
+    texture_diagnostics_test.go:321: L3: {Status:FAIL Values:map[max_checker_demodulation_correlation:0.1456523240131107 max_checker_mask_correlation:0.21183190619680428 max_fft_peak_pair_fraction:0.0036623490448773784 max_gabor_mask_correlation:0.07870019968837078 max_gabor_rim_correlation:0.04259593860755706] Limits:map[max_checker_demodulation_correlation:0.15 max_checker_mask_correlation:0.15 max_fft_peak_pair_fraction:0.01 max_gabor_mask_correlation:0.15 max_gabor_rim_correlation:0.15]}
+    texture_diagnostics_test.go:321: L4: {Status:FAIL Values:map[max_binary_probability_delta:0.03532010944671127 max_diff_rate_delta:0.035228930092269906 max_entropy_deficit_bits:0.0021605823750707742 max_grain_lag_correlation:0.045165394402035625 max_ten_frame_mean_delta:0.6089899346450522] Limits:map[max_binary_probability_delta:0.03 max_diff_rate_delta:0.02 max_entropy_deficit_bits:0.02 max_grain_lag_correlation:0.06 max_ten_frame_mean_delta:1.5]}
+    texture_diagnostics_test.go:332: Texture statistical gate FAIL; see metrics.json; no security/readability approval
+--- FAIL: TestR041TextureGates (10.30s)
+=== RUN   TestR043EnhancedCatalogAndScope
+--- PASS: TestR043EnhancedCatalogAndScope (0.00s)
+=== RUN   TestR043BaselinePixelReceipt
+--- PASS: TestR043BaselinePixelReceipt (0.04s)
+=== RUN   TestR043CopyConsumptionAndAuthorization
+--- PASS: TestR043CopyConsumptionAndAuthorization (0.02s)
+=== RUN   TestR043PolicyBeforeGenerationAndConsumption
+--- PASS: TestR043PolicyBeforeGenerationAndConsumption (0.02s)
+=== RUN   TestR041TextureAlphabetGeometry
+--- PASS: TestR041TextureAlphabetGeometry (0.74s)
+=== RUN   TestR041TextureNoiseLifetime
+--- PASS: TestR041TextureNoiseLifetime (0.00s)
+=== RUN   TestR041TextureLive
+--- PASS: TestR041TextureLive (0.02s)
+=== RUN   TestR041TextureDeterminismAndIndependentStatic
+--- PASS: TestR041TextureDeterminismAndIndependentStatic (0.04s)
+=== RUN   TestR029BrowserIntegration
+    visual_browser_test.go:80: PASS Linux browser: three original questions, archive, 16 catalog render/level combinations, adaptive-negative static display conditions, single-mode dropdown, same mode on refresh and wrong answer, real redeem/business verification, classic r027 motion
+        
+--- PASS: TestR029BrowserIntegration (56.98s)
+=== RUN   TestR031RejectCandidatesOutsideHellBeforeSideEffects
+--- PASS: TestR031RejectCandidatesOutsideHellBeforeSideEffects (0.01s)
+=== RUN   TestR033CatalogAndDefaultFollowAuthorizedOrder
+=== RUN   TestR033CatalogAndDefaultFollowAuthorizedOrder/priority
+=== RUN   TestR033CatalogAndDefaultFollowAuthorizedOrder/relief
+=== RUN   TestR033CatalogAndDefaultFollowAuthorizedOrder/historical
+=== RUN   TestR033CatalogAndDefaultFollowAuthorizedOrder/intersection
+=== RUN   TestR033CatalogAndDefaultFollowAuthorizedOrder/site-disabled
+=== RUN   TestR033CatalogAndDefaultFollowAuthorizedOrder/global-disabled
+=== RUN   TestR033CatalogAndDefaultFollowAuthorizedOrder/no-overlap
+--- PASS: TestR033CatalogAndDefaultFollowAuthorizedOrder (0.03s)
+    --- PASS: TestR033CatalogAndDefaultFollowAuthorizedOrder/priority (0.01s)
+    --- PASS: TestR033CatalogAndDefaultFollowAuthorizedOrder/relief (0.00s)
+    --- PASS: TestR033CatalogAndDefaultFollowAuthorizedOrder/historical (0.00s)
+    --- PASS: TestR033CatalogAndDefaultFollowAuthorizedOrder/intersection (0.02s)
+    --- PASS: TestR033CatalogAndDefaultFollowAuthorizedOrder/site-disabled (0.00s)
+    --- PASS: TestR033CatalogAndDefaultFollowAuthorizedOrder/global-disabled (0.00s)
+    --- PASS: TestR033CatalogAndDefaultFollowAuthorizedOrder/no-overlap (0.00s)
+=== RUN   TestR031OriginalDefaultsAndDirectGeneration
+--- PASS: TestR031OriginalDefaultsAndDirectGeneration (0.13s)
+=== RUN   TestR033RejectOriginalAndUnresolvedHell
+--- PASS: TestR033RejectOriginalAndUnresolvedHell (0.00s)
+=== RUN   TestR029LiveMatrixAndPrivateBoundary
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/r027/classic
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/r027/easy
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/r027/standard
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/r027/enhanced
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/negative/hell
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/deconstructed/hell
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/contour/hell
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/fragmented/hell
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/gestalt/hell
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/texture/hell
+--- PASS: TestR029LiveMatrixAndPrivateBoundary (0.12s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/r027/classic (0.01s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/r027/easy (0.02s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/r027/standard (0.02s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/r027/enhanced (0.02s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/negative/hell (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/deconstructed/hell (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/contour/hell (0.01s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/fragmented/hell (0.01s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/gestalt/hell (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/texture/hell (0.02s)
+=== RUN   TestR029PolicyFailClosedAndReplacement
+--- PASS: TestR029PolicyFailClosedAndReplacement (0.01s)
+=== RUN   TestR029HTTPFailureAndStrictGrading
+--- PASS: TestR029HTTPFailureAndStrictGrading (0.02s)
+=== RUN   TestR029CandidateConcurrencyAndPolicyRevocation
+--- PASS: TestR029CandidateConcurrencyAndPolicyRevocation (0.02s)
+=== RUN   TestR029RuntimeBatch
+    visual_integration_test.go:324: r027 n=20 maximum_png_bytes=45849 p50_us=14538 p95_us=16931 (this host/process only)
+    visual_integration_test.go:324: negative n=5 maximum_png_bytes=5698 p50_us=1624 p95_us=2072 (this host/process only)
+    visual_integration_test.go:324: deconstructed n=5 maximum_png_bytes=4694 p50_us=1937 p95_us=2024 (this host/process only)
+    visual_integration_test.go:324: contour n=5 maximum_png_bytes=18571 p50_us=4171 p95_us=4431 (this host/process only)
+    visual_integration_test.go:324: fragmented n=5 maximum_png_bytes=4095 p50_us=3596 p95_us=4119 (this host/process only)
+    visual_integration_test.go:324: gestalt n=5 maximum_png_bytes=3331 p50_us=1467 p95_us=1743 (this host/process only)
+    visual_integration_test.go:324: texture n=5 maximum_png_bytes=35260 p50_us=16091 p95_us=16509 (this host/process only)
+--- PASS: TestR029RuntimeBatch (0.42s)
+=== RUN   TestR029CrossOriginSDK
+    visual_sdk_test.go:65: PASS Linux cross-origin SDK: entry real siteverify + wrong secret/replay; hold, single/multiple text modes, refresh rotation and level changes; invalid options, forged messages, reset/destroy, exact application Origin
+        
+--- PASS: TestR029CrossOriginSDK (12.87s)
+FAIL
+FAIL	epocha.foundation	111.205s
+=== RUN   TestCleanReadingAndCase
+--- PASS: TestCleanReadingAndCase (0.03s)
+=== RUN   TestEmptyMaskCannotMatch
+--- PASS: TestEmptyMaskCannotMatch (0.00s)
+PASS
+ok  	epocha.foundation/experiments/visual-language/recognize	0.028s
+?   	epocha.foundation/experiments/visual-language/serve	[no test files]
+FAIL

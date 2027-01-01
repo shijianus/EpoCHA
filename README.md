@@ -1,6 +1,8 @@
 # EpoCHA · Foundation 01
 
-当前实验入口：[Texture R041 · Instabox Linux](https://8544-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/play/text-recognition?level=hell&render_mode=texture)。2027-01-01 Linux 公开浏览器验证通过，L3/L4 统计门禁仍 FAIL；[源码、产物哈希与完整部署收据](docs/DEPLOYMENT-R041-2027-01-01.md)。
+R043 已将下述线上 R041 旧版原样复制到“高难度”，保留该档原版，提供两个下拉选项。[高难度 · 旧版 Texture](https://8546-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/play/text-recognition?level=enhanced&render_mode=texture-r041) · [保存范围与 Linux 交付记录](docs/DEPLOYMENT-R043-2027-01-01.md)。服务端与播放代码独立冻结；原 8544 实例及并行 R042 研发保持各自状态。
+
+原 R041 实验入口（保留）：[Texture R041 · Instabox Linux](https://8544-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/play/text-recognition?level=hell&render_mode=texture)。2027-01-01 Linux 公开浏览器验证通过，L3/L4 统计门禁仍 FAIL；[源码、产物哈希与完整部署收据](docs/DEPLOYMENT-R041-2027-01-01.md)。
 
 R034.2 · 本地 `hell / adaptive` 把 12 片按六位等分，每位先完整显影再收窄。配套的 Canvas 渲染器也用于采集 OCR 过渡帧。指定 Linux 对这次修改的验收为 **BLOCKED**，待授权推送 WIP 后从 GitHub 检出。下方 `r034.1` 的数字仅用于对照。见[版本与复测记录](docs/DESIGN.md#cold-blue-r034)。
 

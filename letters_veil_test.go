@@ -137,7 +137,7 @@ func TestVeiledLettersUsesOneAttempt(t *testing.T) {
 		if err := json.Unmarshal(raw, &public); err != nil {
 			t.Fatal(err)
 		}
-		if string(public["case_sensitive"]) != "true" {
+		if string(public["case_sensitive"]) == "true" {
 			t.Fatal("mixed-case input contract missing from the public challenge")
 		}
 		for _, private := range []string{"answer", "verifier", "seed", "glyphs"} {
@@ -153,7 +153,7 @@ func TestVeiledLettersUsesOneAttempt(t *testing.T) {
 		if err := e.db.QueryRow("SELECT verifier FROM challenges WHERE id=?", c.ID).Scan(&issuedVerifier); err != nil {
 			t.Fatal(err)
 		}
-		if len(issuedVerifier) != 33 || issuedVerifier[0] != 2 {
+		if len(issuedVerifier) != 33 || issuedVerifier[0] != cleanTextVerifierVersion {
 			t.Fatal("fog verifier is missing its version")
 		}
 		fixture := append([]byte{2}, e.digest("answer/text-recognition-v1", c.ID+":Ab7Rty")...)

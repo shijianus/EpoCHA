@@ -515,7 +515,9 @@ func (e *engine) matchesAnswer(kind, id string, verifier []byte, answer string) 
 		case cleanTextVerifierVersion:
 			var ok bool
 			answer, ok = normalizeCleanText(answer)
-			if !ok { return false }
+			if !ok {
+				return false
+			}
 		case textureTextVerifierVersion:
 			answer = strings.ToUpper(answer)
 			if !validTextureResponse(answer) {

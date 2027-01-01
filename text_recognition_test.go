@@ -38,7 +38,7 @@ func TestTextRecognitionSingleCatalogAndAliases(t *testing.T) {
 	e := testEngine(t)
 	for _, kind := range []string{"letters", "letters-veil", "text-recognition"} {
 		q, err := e.issue(context.Background(), "test", "https://test.example", "classic", kind, "visual")
-		if err != nil || q.Type != "text-recognition" || !q.CaseSensitive || q.Choices != 0 {
+		if err != nil || q.Type != "text-recognition" || q.CaseSensitive || q.Choices != 0 {
 			t.Fatalf("alias %s did not issue the canonical question: %v", kind, err)
 		}
 	}
@@ -108,7 +108,7 @@ func TestTextRecognitionEveryCharacterRendersAtEveryLevel(t *testing.T) {
 					covered[char] = true
 				}
 			}
-			if len(covered) != 62 {
+			if len(covered) != 25 {
 				t.Fatal("incomplete character rendering coverage")
 			}
 		})
@@ -144,7 +144,7 @@ func TestTextRecognitionRandomGeneration(t *testing.T) {
 			}
 		}
 	}
-	if len(answers) < 198 || len(covered) != 62 {
+	if len(answers) < 198 || len(covered) != 25 {
 		t.Fatalf("insufficient batch diversity: %d answers, %d characters", len(answers), len(covered))
 	}
 	for _, level := range []string{"classic", "easy", "standard", "enhanced", "hell"} {

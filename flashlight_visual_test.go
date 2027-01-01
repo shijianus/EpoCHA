@@ -61,7 +61,7 @@ func TestR040FlashlightPolicyAndRedemption(t *testing.T) {
 	}
 	q, err := issue()
 	if err != nil || !validTextAnswer(answer) || q.RenderMode != "flashlight" || q.RendererVersion != "r040.1" ||
-		q.Presentation != "interactive" || !q.CaseSensitive || q.Mime != "image/png" || q.Assurance != "experimental-visual" ||
+		q.Presentation != "interactive" || q.CaseSensitive || q.Mime != "image/png" || q.Assurance != "experimental-visual" ||
 		!strings.Contains(q.Instruction, "从左到右") || !strings.Contains(q.Instruction, "大小写") {
 		t.Fatal("bad flashlight contract", err)
 	}
@@ -75,7 +75,7 @@ func TestR040FlashlightPolicyAndRedemption(t *testing.T) {
 	if err := json.Unmarshal(body, &fields); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"renderer_version", "render_mode", "presentation", "challenge", "expires", "type", "mode", "level", "instruction", "case_sensitive", "image", "mime", "rows", "choices", "pow", "assurance"}
+	want := []string{"renderer_version", "render_mode", "presentation", "challenge", "expires", "type", "mode", "level", "instruction", "image", "mime", "rows", "choices", "pow", "assurance"}
 	if len(fields) != len(want) || string(fields["rows"]) != "0" || string(fields["choices"]) != "0" {
 		t.Fatal("unexpected flashlight payload or nonempty layout fields")
 	}

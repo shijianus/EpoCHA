@@ -53,7 +53,7 @@ func TestR037TexturePublicAndConsumption(t *testing.T) {
 	const origin = "https://test.example"
 	for _, correct := range []bool{false, true} {
 		q, err := e.issueVisualReplacing(t.Context(), "test", origin, "hell", textRecognitionType.ID, "visual", "", "texture")
-		if err != nil || q.CaseSensitive || q.RendererVersion != "r041.1" || q.Presentation != "animated" || q.Assurance != "experimental-visual" {
+		if err != nil || q.CaseSensitive || q.RendererVersion != "r042.1" || q.Presentation != "animated" || q.Assurance != "experimental-visual" {
 			t.Fatal("Texture public contract", err)
 		}
 		public, _ := json.Marshal(q)

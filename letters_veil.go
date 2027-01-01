@@ -38,11 +38,17 @@ func validTextAnswer(answer string) bool {
 
 // Fold ASCII only. Unicode lookalikes and whitespace remain invalid.
 func normalizeCleanText(answer string) (string, bool) {
- if len(answer) != letterCount { return "", false }
- b := []byte(answer)
- for i, c := range b { if c >= 'a' && c <= 'z' { b[i] = c - 'a' + 'A' } }
- result := string(b)
- return result, validTextureAnswer(result)
+	if len(answer) != letterCount {
+		return "", false
+	}
+	b := []byte(answer)
+	for i, c := range b {
+		if c >= 'a' && c <= 'z' {
+			b[i] = c - 'a' + 'A'
+		}
+	}
+	result := string(b)
+	return result, validTextureAnswer(result)
 }
 func validTextureAnswer(answer string) bool {
 	return len(answer) == letterCount && !strings.ContainsFunc(answer, func(r rune) bool {

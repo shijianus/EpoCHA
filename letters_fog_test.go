@@ -35,7 +35,7 @@ func TestNewFogLevelsAreScopedAndRetainExactCase(t *testing.T) {
 	for _, level := range []string{"classic", "hell"} {
 		q, err := e.issue(ctx, "test", origin, level, "letters-veil", "visual")
 		wantMode := map[string]string{"classic": "r027", "hell": "negative"}[level]
-		if err != nil || q.Level != level || q.RenderMode != wantMode || !q.CaseSensitive || q.Choices != 0 {
+		if err != nil || q.Level != level || q.RenderMode != wantMode || q.CaseSensitive || q.Choices != 0 {
 			t.Fatalf("fog contract %s: %v", level, err)
 		}
 		for _, kind := range []string{"entry", "hold", "missing", "count"} {

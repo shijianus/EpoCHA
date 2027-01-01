@@ -38,13 +38,11 @@ func TestR041TextureLive(t *testing.T) {
 		t.Fatal(err)
 	}
 	decodeTexture(t, g)
-	if g.instruction != textureInstruction || visualVersion("texture") != "r041.1" || visualPresentation("texture") != "animated" {
+	if g.instruction != textureInstruction || visualVersion("texture") != "r042.1" || visualPresentation("texture") != "animated" {
 		t.Fatal("Texture metadata")
 	}
 	for _, level := range []string{"classic", "easy", "standard", "enhanced"} {
-		if _, err := generateVisualQuestion("text-recognition", level, "texture"); !errors.Is(err, errRejected) {
-			t.Fatal("invalid level accepted")
-		}
+		if g, err := generateVisualQuestion("text-recognition", level, "texture"); err != nil { t.Fatal(err) } else { decodeTexture(t, g) }
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()

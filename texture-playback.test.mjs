@@ -1,23 +1,24 @@
 import './linux-only.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
-test('Texture uses elapsed time, never interpolates noise, and hides the image when paused', () => {
-  const context = vm.createContext({});
-  vm.runInContext(readFileSync(new URL('./web/texture-playback.js', import.meta.url), 'utf8'), context);
-  const player = context.texturePlayback;
-  assert.equal(player.version, 'r041.1');
-  assert.equal(player.frameAt(0), 0);
-  assert.equal(player.frameAt(34), 1);
-  assert.equal(player.frameAt(500), 15);
-  assert.equal(player.frameAt(1000), 0);
-  let args;
-  const ctx = { canvas:{width:264,height:96}, drawImage(...a) { args = a; }, clearRect(...a) { args = a; } };
-  player.paint(ctx, {}, 500, false);
-  assert.deepEqual(args.slice(1,5), [792,288,264,96]);
-  assert.equal(ctx.imageSmoothingEnabled, false);
-  player.paint(ctx, {}, 500, true);
-  assert.deepEqual(args, [0,0,264,96]);
+test('Texture WebGL: real shader contract, no interpolation, hidden pause, cleanup',()=>{
+ const calls=[];
+ const gl=new Proxy({getShaderParameter:()=>true,getProgramParameter:()=>true,getAttribLocation:()=>0,getUniformLocation:()=>({})},{get(o,k){if(k in o)return o[k];if(k.toUpperCase()===k)return k;return (...args)=>{calls.push([k,...args]);return {}}}});
+ const canvas={width:264,height:96,getContext(type,options){assert.equal(type,'webgl');assert.equal(options.preserveDrawingBuffer,false);assert.equal(options.antialias,false);return gl}};
+ const context=vm.createContext({Float32Array});
+ vm.runInContext(readFileSync(new URL('./web/texture-playback.js',import.meta.url),'utf8'),context);
+ const playback=context.texturePlayback;
+ assert.equal(playback.version,'r042.1');
+ assert.equal(playback.frameAt(1000),30);assert.equal(playback.frameAt(2000),0);
+ const player=playback.mount(canvas,{});
+ player.paint(34,false);assert.equal(calls.filter(c=>c[0]==='drawArrays').length,1);
+ player.paint(35,true);assert.equal(calls.filter(c=>c[0]==='drawArrays').length,1);
+ assert.ok(calls.some(c=>c[0]==='clear'));
+ player.dispose();player.dispose();player.paint(67,false);
+ assert.equal(calls.filter(c=>c[0]==='deleteTexture').length,1);
+ assert.equal(calls.filter(c=>c[0]==='drawArrays').length,1);
+ assert.throws(()=>playback.mount({getContext:()=>null},{}));
 });

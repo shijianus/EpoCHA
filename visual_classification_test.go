@@ -24,6 +24,7 @@ func TestR031RejectCandidatesOutsideHellBeforeSideEffects(t *testing.T) {
 	h := newAPIHandler(e, "https://test.example", "test", "test-secret")
 	for _, level := range []string{"classic", "easy", "standard", "enhanced"} {
 		for _, mode := range allVisualModes() {
+			if mode == "texture" { continue }
 			body, _ := json.Marshal(map[string]string{"site_key": "test", "origin": "https://test.example", "type": "letters-veil", "mode": "visual", "level": level, "render_mode": mode, "replace_challenge": old.Token})
 			w := httptest.NewRecorder()
 			r := httptest.NewRequest("POST", "/api/challenge", strings.NewReader(string(body)))
@@ -118,6 +119,7 @@ func TestR031OriginalDefaultsAndDirectGeneration(t *testing.T) {
 			}
 		}
 		for _, mode := range allVisualModes() {
+			if mode == "texture" { continue }
 			if _, err := generateVisualQuestion("text-recognition", level, mode); err == nil {
 				t.Fatal("direct generation accepted candidate outside hell", level, mode)
 			}

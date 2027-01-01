@@ -43,7 +43,7 @@ func TestR032CatalogReliefIdentityAndPolicy(t *testing.T) {
 			t.Fatalf("profile identity changed: %+v", profile)
 		}
 		if profile.ID != "hell" {
-			if profile.DefaultRenderMode != "r027" || len(profile.RenderModes) != 1 || profile.RenderModes[0].ID != "r027" || profile.RenderModes[0].Group != "baseline" || !slices.Equal(profile.RenderModes[0].Levels, candidateLevels[:4]) {
+			if profile.DefaultRenderMode != "r027" || len(profile.RenderModes) != 2 || profile.RenderModes[0].ID != "r027" || profile.RenderModes[0].Group != "baseline" || !slices.Equal(profile.RenderModes[0].Levels, candidateLevels[:4]) {
 				t.Fatalf("original scope/default changed: %+v", profile)
 			}
 			continue
@@ -56,7 +56,7 @@ func TestR032CatalogReliefIdentityAndPolicy(t *testing.T) {
 			if j < 2 || wantModes[j] == "slide" || wantModes[j] == "flashlight" {
 				group = "candidate"
 			}
-			if mode.ID != wantModes[j] || mode.Group != group || !slices.Equal(mode.Levels, []string{"hell"}) || mode.Assurance != "experimental-visual" || mode.Presentation != visualPresentation(mode.ID) {
+			if mode.ID != wantModes[j] || mode.Group != group || !slices.Equal(mode.Levels, func() []string { if mode.ID == "texture" { return candidateLevels }; return []string{"hell"} }()) || mode.Assurance != "experimental-visual" || mode.Presentation != visualPresentation(mode.ID) {
 				t.Errorf("hell mode %d: %+v", j, mode)
 			}
 			if mode.ID == "relief" && !strings.Contains(mode.Name, "曲面留白") || mode.ID == "adaptive-negative" && !strings.Contains(mode.Name, "曲面正负空间") {
@@ -94,7 +94,7 @@ func TestR032ModeVersionsPreserveLegacy(t *testing.T) {
 		{"contour", "r036.3", "static"},
 		{"fragmented", "r028-r029", "static"},
 		{"gestalt", "r028-r029", "static"},
-		{"texture", "r041.1", "animated"},
+		{"texture", "r042.1", "animated"},
 		{"adaptive", "r034.2", "animated"},
 		{"adaptive-negative", "r033.1", "static"},
 		{"relief", "r032.1", "static"},

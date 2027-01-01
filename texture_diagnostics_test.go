@@ -215,12 +215,14 @@ func TestR041TextureGates(t *testing.T) {
 			t.Fatal(err)
 		}
 		scene, sceneErr := newTextureScene(answer, "hell", rand.New(rand.NewPCG(uint64(4100+sample), uint64(4100+sample)^0x4201face)))
-		if sceneErr != nil { t.Fatal(sceneErr) }
+		if sceneErr != nil {
+			t.Fatal(sceneErr)
+		}
 		mask := textureCoverage(f)
 		var previous []float64
 		average := make([]float64, candidatePixels)
 		for frame := range 30 {
-			mask = textureCoverage(scene.masks(float64(frame)/textureFPS))
+			mask = textureCoverage(scene.masks(float64(frame) / textureFPS))
 			im := textureTile(atlas, frame)
 			a := textureSignal(im)
 			l1, l2 := textureMoments(a, mask)
@@ -324,7 +326,7 @@ func TestR041TextureGates(t *testing.T) {
 		}
 		t.Logf("%s: %+v", name, *gate)
 	}
-	report := map[string]any{"renderer": textureVersion, "samples": 6, "frames_per_sample": 30, "gates": gates, "human_readability": "NOT_RUN", "ocr_vlm_optical_flow": "NOT_RUN", "visual_absence_of_outlines": "NOT_RUN", "scope": "aggregate statistical diagnostics only; 2px grains are spatially correlated; 30 frames loop; independent static engine is offline only"}
+	report := map[string]any{"renderer": textureVersion, "samples": 6, "frames_per_sample": 30, "gates": gates, "human_readability": "NOT_RUN", "ocr_vlm_optical_flow": "NOT_RUN", "visual_absence_of_outlines": "NOT_RUN", "scope": "aggregate statistical diagnostics only; 2px grains are spatially correlated; 60 frames loop; independent static engine is offline only"}
 	raw, err := json.MarshalIndent(report, "", "  ")
 	if err != nil {
 		t.Fatal(err)

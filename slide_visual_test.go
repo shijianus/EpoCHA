@@ -60,7 +60,7 @@ func TestR039SlideOptInAndRedemption(t *testing.T) {
 	}
 	q, err := issue("slide")
 	if err != nil || !validTextAnswer(answer) || q.RenderMode != "slide" || q.RendererVersion != "r039.1" ||
-		q.Presentation != "interactive" || !q.CaseSensitive || q.Assurance != "experimental-visual" ||
+		q.Presentation != "interactive" || q.CaseSensitive || q.Assurance != "experimental-visual" ||
 		q.Mime != "image/png" || !strings.Contains(q.Instruction, "滑动") {
 		t.Fatal("invalid interactive challenge", err)
 	}

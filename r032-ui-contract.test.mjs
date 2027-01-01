@@ -234,7 +234,7 @@ test('R033 frame rejects inconsistent challenge metadata, advances on retries an
     fetch:async (path, options) => {
       const request = JSON.parse(options.body); requests.push(request);
       const presentation = request.render_mode === 'adaptive' ? 'animated' : 'static';
-      const reply = {type:'text-recognition', mode:'visual', level:'hell', case_sensitive:true, mime:'image/png', expires:Math.floor(Date.now()/1000)+60,
+      const reply = {type:'text-recognition', mode:'visual', level:'hell', case_sensitive:false, mime:'image/png', expires:Math.floor(Date.now()/1000)+60,
         challenge:'fixture-' + requests.length, render_mode:request.render_mode, presentation, ...replies.shift()};
       reply.image = reply.presentation;
       return {ok:true, json:async () => reply};

@@ -30,7 +30,7 @@
       delete slot.dataset.verification;
       status.textContent = "";
       const level = preview?.value || "easy";
-      const renderMode = visual?.value || "";
+      const renderMode = visual && !visual.disabled ? visual.value : "";
       if (settings) {
         const url = new URL(location.href);
         url.searchParams.set("level", level);
@@ -63,20 +63,26 @@
     function changeLevel(requested) {
       if (preview.value === "hell" && !defaultMode) preview.value = "standard";
       const profile = profiles.find(p => p.id === preview.value);
-      const available = profile.render_modes || [];
-      visual.replaceChildren(...available.map(mode => {
-        const option = document.createElement("option");
-        option.value = mode.id; option.textContent = mode.name; return option;
-      }));
-      visual.value = available.some(m => m.id === requested) ? requested : profile.default_render_mode;
-      settings.hidden = visual.disabled = available.length < 2 && preview.value !== "hell";
-      document.getElementById("profile-note").textContent = "实验题面。各模式的可读性和识别效果需独立评估。";
+      const available = (profile.render_modes || []).filter(m => preview.value !== "hell" || m.id !== "r027");
+      const active = preview.value === "hell" || available.some(m => m.id === "texture");
+      visual.replaceChildren();
+      if (active) {
+        for (const [group, label] of [["candidate","当前实验候选"],["baseline","原版"],["historical","历史对照"]]) {
+          const container = document.createElement("optgroup"); container.label = label;
+          for (const mode of available.filter(m => m.group === group)) {
+            const option = document.createElement("option"); option.value = mode.id; option.textContent = mode.name; container.append(option);
+          }
+          if (container.children.length) visual.append(container);
+        }
+      }
+      visual.value = active ? (available.some(m => m.id === requested) ? requested : profile.default_render_mode) : "";
+      settings.hidden = visual.disabled = !active;
+      document.getElementById("profile-note").textContent = active ? "实验题面。各模式的可读性和识别效果需独立评估。" : "当前使用原版题面。";
       show();
-    }
-    const query = new URLSearchParams(location.search);
+    }    const query = new URLSearchParams(location.search);
     const level = query.get("level");
     preview.value = profiles.some(profile => profile.id === level) ? level : "standard";
-    changeLevel(query.get("render_mode"));
+    changeLevel(query.getAll("render_mode").find(id => profiles.find(p => p.id === preview.value).render_modes.some(m => m.id === id && (preview.value !== "hell" || id !== "r027"))));
     visual.addEventListener("change", show);
     preview.addEventListener("change", () => changeLevel());
     preview.disabled = false;

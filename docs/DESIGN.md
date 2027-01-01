@@ -1566,6 +1566,7 @@ CF Worker/DO 仅在 §12 的重新评估结论为"做"时才实施，届时先�
 ## 19. 变更日志
 
 - 2027-01-01：按用户要求把线上 R041 原样复制到高难度，与默认原题组成两个下拉选项。独立保存于 `codex/texture-r041-enhanced-copy` / `restart/r041-enhanced`，冻结服务端和播放实现，不修改并行研发中的 R042。见 ADR-044 与该工作树的 `docs/DEPLOYMENT-R043-2027-01-01.md`。
+- 2027-01-01：按用户要求同步最新 R042 到 GitHub 并在指定 Instabox Linux 独立部署。[最新 Texture 试玩](https://8547-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/play/text-recognition?level=hell&render_mode=texture)，运行源码 `69b0b99`、产物 SHA-256 `05c9547a91471adbda792a6d999efc0c6723c45e75cec83cd7644f765190b51c`。公开 Linux Chromium 的 19 组模式/难度、7 种显示条件通过；L1/L3/L4 仍 FAIL，真人及广义抗 AI/OCR NOT_RUN。旧 8544 / R043 8546 保留。完整身份、退出码和证据见 [R042 分支部署收据](https://github.com/shijianus/EpoCHA/blob/codex/texture-flow-r042/docs/DEPLOYMENT-R042-2027-01-01.md)。
 - 2027-01-01：第三题当前 Texture 的 R042 加固保存在 `restart/r040` / `codex/texture-flow-r042`，独立于 R043 冻结副本。非均匀流场、游动遮罩、五档显式选择、WebGL、短 TTL 与 L5/L6 的范围见 ADR-045、该工程 `docs/TEXTURE-R042.md`；实测及失败保留见 `docs/TEXTURE-R042-VALIDATION.md`。不修改 R027/R029/R032 历史素材，不据工程回归宣称单帧零泄漏、真人可读或生产准入。
 
 - 2027-01-01：r040 Texture R041 在指定 Instabox Linux 独立部署，源码 `6c8d8eb`，公开接口和 Linux 浏览器通过；L1/L2 PASS、L3/L4 FAIL，普通及竞态全量命令均退出 1。见 `restart/r040/docs/DEPLOYMENT-R041-2027-01-01.md`，不认定视觉或生产验收通过。

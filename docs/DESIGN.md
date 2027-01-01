@@ -1565,6 +1565,8 @@ CF Worker/DO 仅在 §12 的重新评估结论为"做"时才实施，届时先�
 
 ## 19. 变更日志
 
+- 2027-01-01：按用户要求把线上 R041 原样复制到高难度，与默认原题组成两个下拉选项。独立保存于 `codex/texture-r041-enhanced-copy` / `restart/r041-enhanced`，冻结服务端和播放实现，不修改并行研发中的 R042。见 ADR-044 与该工作树的 `docs/DEPLOYMENT-R043-2027-01-01.md`。
+
 - 2027-01-01：r040 Texture R041 在指定 Instabox Linux 独立部署，源码 `6c8d8eb`，公开接口和 Linux 浏览器通过；L1/L2 PASS、L3/L4 FAIL，普通及竞态全量命令均退出 1。见 `restart/r040/docs/DEPLOYMENT-R041-2027-01-01.md`，不认定视觉或生产验收通过。
 
 - 2026-12-31：r040 `hell / texture` 动静双轨实验，见 ADR-043 与 `restart/r040/docs/TEXTURE-R041.md`；Linux 执行验收 BLOCKED，效果未认定。

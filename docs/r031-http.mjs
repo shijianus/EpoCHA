@@ -36,7 +36,7 @@ for(const profile of catalog.text_profiles){
   const r=await post({...common,level:profile.id,render_mode:mode.id,...(previous?{replace_challenge:previous}:{})});
   assert.equal(r.status,200,mode.id+'/'+profile.id);const q=r.q,b=Buffer.from(q.image,'base64');
   assert.equal(q.render_mode,mode.id);assert.equal(q.level,profile.id);assert.equal(q.case_sensitive===true,mode.id!=='texture');
-  if(mode.id==='texture')assert.equal(q.renderer_version,'r037.6');
+  if(mode.id==='texture')assert.equal(q.renderer_version,'r041.1');
   assert.equal(q.presentation,mode.presentation);
   if(mode.id==='adaptive-negative')assert.equal(q.renderer_version,'r033.1');
   if(mode.id==='relief')assert.equal(q.renderer_version,'r032.1');

@@ -164,4 +164,3 @@ func textureRepetition(im *image.Paletted) (float64, float64, float64) {
 	x, y := -correlation(2, 0), -correlation(0, 2)
 	return min(x, y), max(x, y), max(math.Abs(correlation(4, 0)), math.Abs(correlation(0, 4)))
 }
-

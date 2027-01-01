@@ -3,7 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
-	
+
 	"strings"
 	"testing"
 )
@@ -92,8 +92,12 @@ func TestR037TexturePublicAndConsumption(t *testing.T) {
 }
 
 func TestR041TextureLegacyEight(t *testing.T) {
- e := testEngine(t)
- fixture := append([]byte{textureTextVerifierVersion}, e.digest(textAnswerPurpose, "fixture:AC7D8G")...)
- if !e.matchesAnswer(textRecognitionType.ID, "fixture", fixture, "ac7d8g") { t.Fatal("legacy in-flight Texture answer rejected") }
- if e.matchesAnswer(textRecognitionType.ID, "fixture", fixture, "ac7dqg") { t.Fatal("wrong answer accepted") }
+	e := testEngine(t)
+	fixture := append([]byte{textureTextVerifierVersion}, e.digest(textAnswerPurpose, "fixture:AC7D8G")...)
+	if !e.matchesAnswer(textRecognitionType.ID, "fixture", fixture, "ac7d8g") {
+		t.Fatal("legacy in-flight Texture answer rejected")
+	}
+	if e.matchesAnswer(textRecognitionType.ID, "fixture", fixture, "ac7dqg") {
+		t.Fatal("wrong answer accepted")
+	}
 }

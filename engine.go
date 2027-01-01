@@ -406,7 +406,7 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 			q.Instruction = "滑动找齐六位，不区分大小写。"
 		}
 		if renderMode == "flashlight" {
-			q.Instruction = "按序输入六位，不区分大小写。"
+			q.Instruction = "从左到右六位，不区分大小写。"
 		}
 	}
 	if kind == textRecognitionType.ID {

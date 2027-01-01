@@ -7,19 +7,19 @@ import (
 	"math/rand/v2"
 )
 
-// Configuration, not a measured human difficulty calibration. Speed is px/s,
-// amplitude px, period seconds, refresh probability per 1/30 s, TTL seconds.
+// Configuration, not a measured human difficulty calibration. Amplitude in
+// pixels, flow period in seconds, refresh probability per 1/30 s, TTL seconds.
 type textureProfile struct {
-	Speed, Amplitude, Frequency, Refresh float64
+	Amplitude, Frequency, Refresh float64
 	TTL                                  int64
 }
 
 var textureProfiles = map[string]textureProfile{
-	"classic":  {48, 5.5, 1.0, .20, 30},
-	"easy":     {48, 6, .95, .22, 30},
-	"standard": {48, 6.5, .85, .24, 28},
-	"enhanced": {48, 7, .75, .27, 26},
-	"hell":     {48, 8, .65, .30, 25},
+	"classic":  {5.5, 1.0, .20, 30},
+	"easy":     {6, .95, .22, 30},
+	"standard": {6.5, .85, .24, 28},
+	"enhanced": {7, .75, .27, 26},
+	"hell":     {8, .65, .30, 25},
 }
 
 type textureScene struct {
@@ -82,11 +82,14 @@ func textureAdvect(field []uint8, layer int, seconds float64, profile texturePro
 	w, h := textureNoiseWidth, textureNoiseHeight
 	tmp := make([]uint8, len(field))
 	// Smooth phase modulation, no shared translation component.
- turn := .65 * math.Sin(2*math.Pi*seconds/profile.Frequency+phase)
- sign, orthogonal := 1., 0.
- if layer > 0 { sign = -1; orthogonal = float64(layer%3)*math.Pi/2 }
+	turn := .65 * math.Sin(2*math.Pi*seconds/profile.Frequency+phase)
+	sign, orthogonal := 1., 0.
+	if layer > 0 {
+		sign = -1
+		orthogonal = float64(layer%3) * math.Pi / 2
+	}
 	for y := range h {
-		residualX[y] += sign * 4 * (2/math.Pi) * math.Asin(math.Sin(float64(y)*.55+turn+phase+orthogonal))
+		residualX[y] += sign * 4 * (2 / math.Pi) * math.Asin(math.Sin(float64(y)*.55+turn+phase+orthogonal))
 		shift := int(math.Round(residualX[y]))
 		residualX[y] -= float64(shift)
 		for x := range w {
@@ -94,7 +97,7 @@ func textureAdvect(field []uint8, layer int, seconds float64, profile texturePro
 		}
 	}
 	for x := range w {
-		residualY[x] += sign * 4 * (2/math.Pi) * math.Asin(math.Cos(float64(x)*.35-turn+phase-orthogonal))
+		residualY[x] += sign * 4 * (2 / math.Pi) * math.Asin(math.Cos(float64(x)*.35-turn+phase-orthogonal))
 		shift := int(math.Round(residualY[x]))
 		residualY[x] -= float64(shift)
 		for y := range h {

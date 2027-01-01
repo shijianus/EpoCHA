@@ -15,7 +15,6 @@ const (
 	textureDark        = 136
 	textureLight       = 200
 	textureGrain       = 2
-	textureSpeed       = 2
 	textureFPS         = 30
 	textureFrames      = 60
 	textureColumns     = 4

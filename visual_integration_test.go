@@ -222,8 +222,8 @@ func TestR029HTTPFailureAndStrictGrading(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		if _, err := e.redeem(context.Background(), q.Token, "https://test.example", proof(q.Pow), input); err == nil {
-			t.Fatal("accepted", wrong)
+		if _, err := e.redeem(context.Background(), q.Token, "https://test.example", proof(q.Pow), input); (err == nil) != (wrong == "case") {
+			t.Fatal("wrong acceptance or case-fold rejection", wrong, err)
 		}
 	}
 	q := issue()

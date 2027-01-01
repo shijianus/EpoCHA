@@ -89,8 +89,8 @@ func TestR040FlashlightPolicyAndRedemption(t *testing.T) {
 			t.Fatal("unexpected private challenge data")
 		}
 	}
-	if _, err := e.redeem(ctx, q.Token, origin, proof(q.Pow), strings.ToUpper(answer)); err == nil {
-		t.Fatal("accepted wrong case")
+	if _, err := e.redeem(ctx, q.Token, origin, proof(q.Pow), strings.ToLower(answer)); err != nil {
+		t.Fatal("rejected case-insensitive answer",err)
 	}
 	q, err = issue()
 	if err != nil {
@@ -188,7 +188,7 @@ func TestR040FlashlightProjections(t *testing.T) {
 
 func TestR040FlashlightRandomBatch(t *testing.T) {
 	const total = 500
-	var seen [len(fogAlphabet)]bool
+	var seen [len(textureAlphabet)]bool
 	minBytes, maxBytes := 65536, 0
 	for i := range total {
 		g, err := generateVisualQuestion("text-recognition", "hell", "flashlight")
@@ -196,7 +196,7 @@ func TestR040FlashlightRandomBatch(t *testing.T) {
 			t.Fatalf("sample %d rejected: %v", i, err)
 		}
 		for _, ch := range g.answer {
-			seen[strings.IndexRune(fogAlphabet, ch)] = true
+			seen[strings.IndexRune(textureAlphabet, ch)] = true
 		}
 		n := pngPayloadBytes(g.image)
 		if n <= 0 || n > 65536 {

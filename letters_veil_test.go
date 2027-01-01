@@ -57,21 +57,8 @@ func TestVeiledLettersAsset(t *testing.T) {
 			if q.mime != "image/png" || len(q.answer) != letterCount || q.rows != 0 || len(q.text) != 0 || len(q.hints) != 0 {
 				t.Fatal("invalid visual question")
 			}
-			var upper, lower, digit bool
-			for _, c := range q.answer {
-				switch {
-				case c >= 'A' && c <= 'Z':
-					upper = true
-				case c >= 'a' && c <= 'z':
-					lower = true
-				case c >= '0' && c <= '9':
-					digit = true
-				default:
-					t.Fatal("unexpected character")
-				}
-			}
-			if !upper || !lower || !digit {
-				t.Fatal("fog challenge lacks mixed-case letters or a digit")
+			if !validTextureAnswer(q.answer) {
+				t.Fatal("current text challenge left the clean character pool")
 			}
 			raw, err := base64.StdEncoding.DecodeString(q.image)
 			if err != nil || len(raw) > 65536 {

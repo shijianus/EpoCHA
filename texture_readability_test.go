@@ -50,7 +50,7 @@ func TestR041TextureNoiseLifetime(t *testing.T) {
 	if selection < .15 || selection > .25 || mutation < .07 || mutation > .13 {
 		t.Fatalf("redrawn=%f changed=%f", selection, mutation)
 	}
-	if textureFPS < 30 || textureFPS > 60 || textureGrain != 2 || textureSpeed != 2 {
+	if textureFPS < 30 || textureFPS > 60 || textureGrain != 2 {
 		t.Fatal("playback settings outside contract")
 	}
 }

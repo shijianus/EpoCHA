@@ -245,7 +245,13 @@ try {
    assert.ok(await evaluate(`(()=>{const d=document.querySelector('iframe').contentDocument;return d.documentElement.scrollWidth<=d.documentElement.clientWidth&&['#sample','#answer','#submit','#refresh'].every(s=>{const r=d.querySelector(s).getBoundingClientRect();return r.x>=0&&r.y>=0&&r.right<=d.documentElement.clientWidth+1&&r.bottom<=d.documentElement.clientHeight+1})})()`));
    if(level==='hell')await shot(mode.id+'-375.png');
    if(mode.id==='texture'){
-    const moving=await pixels();
+    for(const event of ['input','compositionend','paste']){
+      await evaluate(`(()=>{const i=${lookup('#answer')};i.value='';i.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+      assert.equal(await exists('#submit:disabled'),true);
+      await evaluate(`(()=>{const i=${lookup('#answer')};i.value='ac7dfq';i.dispatchEvent(new Event(${JSON.stringify(event)},{bubbles:true}))})()`);
+      await until('valid input unlocks via '+event,()=>exists('#submit:enabled'));
+    }
+    await evaluate(`(()=>{const i=${lookup('#answer')};i.value='';i.dispatchEvent(new Event('input',{bubbles:true}))})()`);    const moving=await pixels();
     await until('Texture advances at 30FPS',async()=>await pixels()!==moving);
     await evaluate(lookup('#motion')+'.click()');
     assert.match(await evaluate(lookup('#motion')+'.textContent'),/播放动态噪点/);

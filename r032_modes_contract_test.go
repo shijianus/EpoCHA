@@ -56,7 +56,12 @@ func TestR032CatalogReliefIdentityAndPolicy(t *testing.T) {
 			if j < 2 || wantModes[j] == "slide" || wantModes[j] == "flashlight" {
 				group = "candidate"
 			}
-			if mode.ID != wantModes[j] || mode.Group != group || !slices.Equal(mode.Levels, func() []string { if mode.ID == "texture" { return candidateLevels }; return []string{"hell"} }()) || mode.Assurance != "experimental-visual" || mode.Presentation != visualPresentation(mode.ID) {
+			if mode.ID != wantModes[j] || mode.Group != group || !slices.Equal(mode.Levels, func() []string {
+				if mode.ID == "texture" {
+					return candidateLevels
+				}
+				return []string{"hell"}
+			}()) || mode.Assurance != "experimental-visual" || mode.Presentation != visualPresentation(mode.ID) {
 				t.Errorf("hell mode %d: %+v", j, mode)
 			}
 			if mode.ID == "relief" && !strings.Contains(mode.Name, "曲面留白") || mode.ID == "adaptive-negative" && !strings.Contains(mode.Name, "曲面正负空间") {

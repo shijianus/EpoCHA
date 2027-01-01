@@ -91,15 +91,23 @@ func generateVeiledLetters(level string) (generated, error) {
 }
 
 func generateTextRecognition(level string) (generated, error) {
+	return generateCurrentTextRecognition(level, textRecognitionAtlas)
+}
+
+// Current clean-pool sampling may choose several wide capitals together.
+// Retain every historical layout guard and resample the whole answer on a
+// rejected layout, as the other live visual modes already do. Bounded only;
+// historical atlas rendering and archived fixtures remain unchanged.
+func generateCurrentTextRecognition(level string, render func(string,string,func(int)int)*image.Paletted) (generated, error) {
 	if _, ok := challengeWork[level]; !ok {
 		return generated{}, errors.New("invalid text level")
 	}
-	answer, err := sampleTextureAnswer()
-	if err != nil {
-		return generated{}, err
-	}
-	if atlas := textRecognitionAtlas(answer, level, pick); atlas != nil {
-		return encodeFogLetters(atlas, answer)
+	for range 4 {
+		answer, err := sampleTextureAnswer()
+		if err != nil { return generated{}, err }
+		if atlas := render(answer, level, pick); atlas != nil {
+			return encodeFogLetters(atlas, answer)
+		}
 	}
 	return generated{}, errors.New("text asset outside its bounds")
 }

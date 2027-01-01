@@ -3,6 +3,7 @@ package main
 import (
 	"math"
 	"math/rand/v2"
+	"image"
 	"strings"
 	"testing"
 	"time"
@@ -128,5 +129,21 @@ func TestR042SwimmingEnvelope(t *testing.T) {
 			t.Fatal("swimming speed outside envelope", level, maxSpeed)
 		}
 		t.Logf("%s maximum glyph-center speed %.3f px/s (fixed fixture)", level, maxSpeed)
+	}
+}
+
+func TestR042CleanBaselineResamplesRejectedLayouts(t *testing.T) {
+	for _,level:=range candidateLevels {
+		calls:=0
+		g,err:=generateCurrentTextRecognition(level,func(answer,profile string,_ func(int)int)*image.Paletted{
+			calls++
+			if profile!=level||!validTextureAnswer(answer){t.Fatal("invalid live sampling")}
+			if calls<3{return nil}
+			return image.NewPaletted(image.Rect(0,0,frameWidth*frameColumns,frameHeight*frameRows),veilPalette)
+		})
+		if err!=nil||calls!=3||g.image==""{t.Fatal("layout rejection was not retried",level,calls,err)}
+		calls=0
+		g,err=generateCurrentTextRecognition(level,func(string,string,func(int)int)*image.Paletted{calls++;return nil})
+		if err==nil||calls!=4||g.image!=""{t.Fatal("rejected layout retry not bounded",level,calls,err)}
 	}
 }

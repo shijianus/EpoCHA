@@ -34,6 +34,7 @@
   }
   const scanning = () => question?.render_mode === "adaptive";
   const texturing = () => question?.render_mode === "texture" || question?.render_mode === "texture-r041";
+  const texturePlayer = mode => mode === "texture-r041" ? frozenTexturePlayback : texturePlayback;
   function post(action, data = {}) { parent.postMessage({channel, action, ...data}, origin); }
   function present() {
     if (presented) return;
@@ -42,7 +43,7 @@
   }
   function paint() {
     if (texturing()) {
-      texturePlayback.paint(ctx, atlas, elapsed, texturePaused);
+      texturePlayer(question.render_mode).paint(ctx, atlas, elapsed, texturePaused);
       return;
     }
     const current = question?.presentation === "static" ? 0 : frame;
@@ -166,13 +167,13 @@
       if (q.presentation !== (searching || sliding ? "interactive" : still ? "static" : "animated")) throw Error();
       if (searching && q.renderer_version !== "r040.1") throw Error();
       if (sliding && q.renderer_version !== "r039.1") throw Error();
-      if (texture && q.renderer_version !== texturePlayback.version) throw Error();
+      if (texture && q.renderer_version !== texturePlayer(q.render_mode).version) throw Error();
       const image = new Image();
       image.src = "data:image/png;base64," + q.image;
       await image.decode();
       if (signal.aborted) return;
       const width = searching ? 672 : (sliding ? 2 : still ? 1 : 4) * canvas.width;
-      const height = searching ? 336 : (texture ? texturePlayback.rows : still ? 1 : 3) * canvas.height;
+      const height = searching ? 336 : (texture ? texturePlayer(q.render_mode).rows : still ? 1 : 3) * canvas.height;
       if (image.naturalWidth !== width || image.naturalHeight !== height) throw Error();
       const flashlight = searching ? await import("/flashlight.js") : null;
       const slide = sliding ? await import("/slide-reveal.js") : null;

@@ -214,7 +214,11 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	if renderMode == "" && kind == textRecognitionType.ID && level == "hell" {
 		available := e.textRenderModes(ctx, site)
 		filtered := available[:0]
-		for _, candidate := range available { if validRenderSelection(kind,level,candidate.ID) {filtered=append(filtered,candidate)} }
+		for _, candidate := range available {
+			if validRenderSelection(kind, level, candidate.ID) {
+				filtered = append(filtered, candidate)
+			}
+		}
 		available = filtered
 		if len(available) == 0 {
 			return q, errRejected

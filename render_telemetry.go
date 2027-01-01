@@ -43,7 +43,9 @@ func allVisualModes() []string {
 	return append(append(append([]string{}, candidateModes...), adaptiveModes...), "relief", "slide", "flashlight", frozenTextureMode)
 }
 func visualVersion(mode string) string {
-	if mode == frozenTextureMode { return frozenTextureVersion }
+	if mode == frozenTextureMode {
+		return frozenTextureVersion
+	}
 	if mode == "flashlight" {
 		return flashlightVersion
 	}

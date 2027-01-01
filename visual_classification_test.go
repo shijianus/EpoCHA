@@ -118,7 +118,12 @@ func TestR031OriginalDefaultsAndDirectGeneration(t *testing.T) {
 			}
 		}
 		for _, mode := range allVisualModes() {
-			if level=="enhanced" && mode==frozenTextureMode { if _,err:=generateVisualQuestion("text-recognition",level,mode);err!=nil{t.Fatal("copied mode rejected",err)};continue }
+			if level == "enhanced" && mode == frozenTextureMode {
+				if _, err := generateVisualQuestion("text-recognition", level, mode); err != nil {
+					t.Fatal("copied mode rejected", err)
+				}
+				continue
+			}
 			if _, err := generateVisualQuestion("text-recognition", level, mode); err == nil {
 				t.Fatal("direct generation accepted candidate outside hell", level, mode)
 			}

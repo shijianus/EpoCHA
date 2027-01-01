@@ -38,13 +38,16 @@ func TestR032CatalogReliefIdentityAndPolicy(t *testing.T) {
 		t.Fatal("classified catalog missing")
 	}
 	wantModes := []string{"adaptive-negative", "relief", "negative", "deconstructed", "contour", "fragmented", "gestalt", "texture", "adaptive", "slide", "flashlight"}
-	hellCatalog := slices.DeleteFunc(slices.Clone(catalog.Modes),func(m textRenderMode)bool{return !slices.Contains(m.Levels,"hell")})
+	hellCatalog := slices.DeleteFunc(slices.Clone(catalog.Modes), func(m textRenderMode) bool { return !slices.Contains(m.Levels, "hell") })
 	for i, profile := range catalog.Profiles {
 		if profile.ID != candidateLevels[i] || profile.Name == "" {
 			t.Fatalf("profile identity changed: %+v", profile)
 		}
 		if profile.ID != "hell" {
-			count:=1;if profile.ID=="enhanced"{count=2}
+			count := 1
+			if profile.ID == "enhanced" {
+				count = 2
+			}
 			if profile.DefaultRenderMode != "r027" || len(profile.RenderModes) != count || profile.RenderModes[0].ID != "r027" || profile.RenderModes[0].Group != "baseline" || !slices.Equal(profile.RenderModes[0].Levels, candidateLevels[:4]) {
 				t.Fatalf("original scope/default changed: %+v", profile)
 			}

@@ -1565,6 +1565,8 @@ CF Worker/DO 仅在 §12 的重新评估结论为"做"时才实施，届时先�
 
 ## 19. 变更日志
 
+- 2027-01-01：r040 Texture R041 在指定 Instabox Linux 独立部署，源码 `6c8d8eb`，公开接口和 Linux 浏览器通过；L1/L2 PASS、L3/L4 FAIL，普通及竞态全量命令均退出 1。见 `restart/r040/docs/DEPLOYMENT-R041-2027-01-01.md`，不认定视觉或生产验收通过。
+
 - 2026-12-31：r040 `hell / texture` 动静双轨实验，见 ADR-043 与 `restart/r040/docs/TEXTURE-R041.md`；Linux 执行验收 BLOCKED，效果未认定。
 
 - 2026-12-07 **公测工程统一文本识别（R026）**：`restart/20261129` 将两版文字题合并为单一中性题型，覆盖 A–Z/a–z/0–9、五档难度与独立 verifier；Linux 全量检查、2,500 题随机批次及公网交互记录见 `docs/reviews/TEXT-RECOGNITION-2026-12-07.md`。不改变外层服务的题型准入或正式支持范围。

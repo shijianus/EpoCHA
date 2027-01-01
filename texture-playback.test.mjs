@@ -22,3 +22,35 @@ test('Texture WebGL: real shader contract, no interpolation, hidden pause, clean
  assert.equal(calls.filter(c=>c[0]==='drawArrays').length,1);
  assert.throws(()=>playback.mount({getContext:()=>null},{}));
 });
+
+for (const failure of ['unavailable','context-throws','shader','upload']) {
+ test('Texture Canvas 2D compatibility after WebGL '+failure,()=>{
+  const calls=[],atlas={naturalWidth:1056,naturalHeight:1440};
+  const ctx={clearRect(...args){calls.push(['clear',...args])},drawImage(...args){calls.push(['draw',...args])}};
+  const replacement={width:264,height:96,getContext(type){assert.equal(type,'2d');return ctx}};
+  const gl=new Proxy({getShaderParameter:()=>failure!=='shader',getProgramParameter:()=>true,getAttribLocation:()=>0,getUniformLocation:()=>({}),getError:()=>failure==='upload'?1285:0,NO_ERROR:0},{get(o,k){if(k in o)return o[k];if(k.toUpperCase()===k)return k;return ()=>({})}});
+  let replaced=0;
+  const canvas={width:264,height:96,getContext(type){assert.equal(type,'webgl');if(failure==='context-throws')throw Error('disabled');return failure==='unavailable'?null:gl},cloneNode(){return replacement},replaceWith(node){assert.equal(node,replacement);replaced++}};
+  const context=vm.createContext({Float32Array});
+  vm.runInContext(readFileSync(new URL('./web/texture-playback.js',import.meta.url),'utf8'),context);
+  const player=context.texturePlayback.mount(canvas,atlas);
+  assert.equal(player.canvas,replacement);assert.equal(replaced,1);assert.equal(player.backend,'2d');
+  assert.equal(ctx.imageSmoothingEnabled,false);
+  for (const [ms,index] of [[0,0],[34,1],[1999,59],[2000,0]]) {
+   player.paint(ms,false);
+   assert.deepEqual(calls.at(-1),['draw',atlas,index%4*264,Math.floor(index/4)*96,264,96,0,0,264,96]);
+  }
+  const count=calls.filter(c=>c[0]==='draw').length;
+  player.paint(35,true);assert.equal(calls.at(-1)[0],'clear');
+  player.dispose();player.dispose();player.paint(67,false);
+  assert.equal(calls.filter(c=>c[0]==='draw').length,count);
+  assert.equal(calls.at(-1)[0],'clear');
+ });
+}
+
+test('Texture explains failure when neither drawing backend is available',()=>{
+ const canvas={getContext:()=>null,cloneNode(){return this},replaceWith(){}};
+ const context=vm.createContext({Float32Array});
+ vm.runInContext(readFileSync(new URL('./web/texture-playback.js',import.meta.url),'utf8'),context);
+ assert.throws(()=>context.texturePlayback.mount(canvas,{}),/Texture drawing unavailable/);
+});

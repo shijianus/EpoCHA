@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"image"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -144,7 +146,7 @@ func TestR044TextureLoadingConcurrencyRestartAndPolicy(t *testing.T) {
 	if status, _ := loadingAPI(t, restarted, "/api/challenge/activate", map[string]any{"challenge": q["challenge"], "origin": "https://test.example"}); status != 400 {
 		t.Fatal("reopened handle accepted replay")
 	}
-	for _, mutation := range []string{"UPDATE sites SET enabled=0 WHERE id='test'", "UPDATE visual_policies SET modes='[]' WHERE site='test'", "UPDATE policies SET levels='[\"easy\"]' WHERE site='test'", "UPDATE challenges SET expires=0 WHERE state=2"} {
+	for _, mutation := range []string{"UPDATE sites SET enabled=0 WHERE id='test'", "UPDATE visual_policies SET modes='[]' WHERE site='test'", "INSERT OR REPLACE INTO policies(site,types,levels) VALUES('test','[]','[\"easy\"]')", "UPDATE challenges SET expires=0 WHERE state=2"} {
 		t.Run(mutation, func(t *testing.T) {
 			engine := loadingFixture(t)
 			pending := prepareFixture(t, engine)
@@ -155,6 +157,45 @@ func TestR044TextureLoadingConcurrencyRestartAndPolicy(t *testing.T) {
 				t.Fatal("revoked or expired preparation activated", status)
 			}
 		})
+	}
+}
+
+func TestR044TextureCompositorPreservesEveryPixel(t *testing.T) {
+	fast, err := newTextureFlow("AC7DFQ", "hell", 4201)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reference, err := newTextureFlow("AC7DFQ", "hell", 4201)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for frame := range 750 {
+		got, _, err := fast.next(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if frame > 0 {
+			reference.motion.step(1. / textureFPS)
+		}
+		mask := reference.scene.masks(float64(frame) / textureFPS)
+		want := image.NewPaletted(got.Rect, got.Palette)
+		var sn, cs [letterCount + 1]float64
+		for i, a := range reference.motion.angle {
+			sn[i], cs[i] = math.Sincos(a)
+		}
+		for y := range frameHeight {
+			for x := range frameWidth {
+				owner := textureOwner(mask, x, y)
+				cx, cy := textureCenter(owner)
+				u, v := float64(x)+.5-cx, float64(y)+.5-cy
+				sx, sy := cx+cs[owner]*u+sn[owner]*v, cy-sn[owner]*u+cs[owner]*v
+				want.Pix[y*frameWidth+x] = reference.bit(owner, int(math.Floor(sx/2)), int(math.Floor(sy/2)))
+			}
+		}
+		if !bytes.Equal(got.Pix, want.Pix) {
+			t.Fatal("compositor changed displayed pixels", frame)
+		}
+		reference.frame++
 	}
 }
 

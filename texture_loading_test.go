@@ -314,6 +314,15 @@ func TestR044TextureSlowDeliveryIsBounded(t *testing.T) {
 	if w.Code != 429 || w.Header().Get("Retry-After") != "1" {
 		t.Fatal("slow deliveries did not bound subsequent allocation", w.Code)
 	}
+	for _, kind := range []string{"entry", "hold"} {
+		r := httptest.NewRequest("POST", "/api/challenge", strings.NewReader(`{"site_key":"test","origin":"https://test.example","type":"`+kind+`","mode":"visual","level":"easy"}`))
+		r.Header.Set("Origin", "https://test.example")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 200 {
+			t.Fatal("slow text delivery blocked another question", kind, w.Code)
+		}
+	}
 }
 
 func TestR044TextureActivationAcrossActualProcessExit(t *testing.T) {

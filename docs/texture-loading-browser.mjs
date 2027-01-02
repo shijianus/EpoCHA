@@ -8,6 +8,7 @@ import {join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 
 const [base,out,mode='normal']=process.argv.slice(2);
+const baseline=process.argv.includes('--baseline');
 assert.equal(new URL(base).protocol,'https:');
 assert.ok(['normal','slow','delayed','failure','cancel'].includes(mode));
 await mkdir(out,{recursive:true});
@@ -49,6 +50,11 @@ try {
  if(mode==='slow')await call('Network.emulateNetworkConditions',{offline:false,latency:120,downloadThroughput:100*1024,uploadThroughput:100*1024});
  const started=Date.now();
  await evaluate('document.querySelector(".epocha-entry").click()');
+ if(baseline){
+  await delay(22000);
+  report.after22Seconds=await evaluate('({dialog:!!document.querySelector("dialog[open]"),frame:!!document.querySelector("iframe"),status:document.querySelector(".epocha-status")?.textContent})');
+  assert.equal(report.after22Seconds.frame,true,JSON.stringify(report.after22Seconds));
+ }
  await until('visible loading dialog',()=>evaluate('!!document.querySelector("dialog[open]")'),4000);
  report.loadingDialogMs=Date.now()-started;
  if(mode==='cancel'){

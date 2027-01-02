@@ -93,7 +93,7 @@ func newAPIHandler(e *engine, base, demoSite, demoSecret string) http.Handler {
 		switch r.URL.Path {
 		case "/api/challenge":
 			var req struct {
-				Prepare bool `json:"prepare,omitempty"`
+				Prepare    bool   `json:"prepare,omitempty"`
 				RenderMode string `json:"render_mode,omitempty"`
 				Site       string `json:"site_key"`
 				Origin     string `json:"origin"`
@@ -113,7 +113,7 @@ func newAPIHandler(e *engine, base, demoSite, demoSecret string) http.Handler {
 			sendJSON(w, 200, q)
 		case "/api/challenge/activate":
 			var req struct {
-				Token string `json:"challenge"`
+				Token  string `json:"challenge"`
 				Origin string `json:"origin"`
 			}
 			if !decode(w, r, &req) {

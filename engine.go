@@ -46,28 +46,28 @@ type powSpec struct {
 	Bits  int    `json:"bits"`
 }
 type challengeDTO struct {
-	RequiresActivation bool `json:"requires_activation,omitempty"`
-	TextureImages   []string   `json:"texture_images,omitempty"`
-	TextureFrames   int        `json:"texture_frames,omitempty"`
-	RendererVersion string     `json:"renderer_version,omitempty"`
-	RenderMode      string     `json:"render_mode,omitempty"`
-	Presentation    string     `json:"presentation,omitempty"`
-	HoldMS          int        `json:"hold_ms,omitempty"`
-	Token           string     `json:"challenge"`
-	Expires         int64      `json:"expires"`
-	Type            string     `json:"type"`
-	Mode            string     `json:"mode"`
-	Level           string     `json:"level"`
-	Instruction     string     `json:"instruction"`
-	CaseSensitive   bool       `json:"case_sensitive,omitempty"`
-	Image           string     `json:"image,omitempty"`
-	Mime            string     `json:"mime,omitempty"`
-	Rows            int        `json:"rows"`
-	Choices         int        `json:"choices"`
-	Text            [][]string `json:"text,omitempty"`
-	Pow             powSpec    `json:"pow"`
-	Assurance       string     `json:"assurance"`
-	Hints           []string   `json:"hints,omitempty"`
+	RequiresActivation bool       `json:"requires_activation,omitempty"`
+	TextureImages      []string   `json:"texture_images,omitempty"`
+	TextureFrames      int        `json:"texture_frames,omitempty"`
+	RendererVersion    string     `json:"renderer_version,omitempty"`
+	RenderMode         string     `json:"render_mode,omitempty"`
+	Presentation       string     `json:"presentation,omitempty"`
+	HoldMS             int        `json:"hold_ms,omitempty"`
+	Token              string     `json:"challenge"`
+	Expires            int64      `json:"expires"`
+	Type               string     `json:"type"`
+	Mode               string     `json:"mode"`
+	Level              string     `json:"level"`
+	Instruction        string     `json:"instruction"`
+	CaseSensitive      bool       `json:"case_sensitive,omitempty"`
+	Image              string     `json:"image,omitempty"`
+	Mime               string     `json:"mime,omitempty"`
+	Rows               int        `json:"rows"`
+	Choices            int        `json:"choices"`
+	Text               [][]string `json:"text,omitempty"`
+	Pow                powSpec    `json:"pow"`
+	Assurance          string     `json:"assurance"`
+	Hints              []string   `json:"hints,omitempty"`
 }
 type redemption struct {
 	Token     string `json:"response"`

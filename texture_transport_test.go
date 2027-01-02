@@ -3,6 +3,7 @@ package main
 import (
 	"image"
 	"math"
+	"math/rand/v2"
 	"testing"
 )
 
@@ -164,8 +165,13 @@ func TestR046TransportSpatialAndTemporalGates(t *testing.T) {
 	failed := false
 	for sample, answer := range []string{"AC7DFQ", "H4P7RG", "MW9WMQ", "G9RYPJ", "H6J3K6", "A3MAF9"} {
 		frames, masks, owners := textureTransportTrial(t, answer, uint64(4201+sample))
+		signals, union := make([][]float64, textureFrames), make([]bool, candidatePixels)
 		lo, hi, mu, sigma := 1., 0., 0., 0.
 		for frame, tile := range frames {
+			signals[frame] = textureSignal(tile)
+			for p, inside := range textureCoverage(masks[frame]) {
+				union[p] = union[p] || inside
+			}
 			a, b := textureMoments(textureSignal(tile), textureCoverage(masks[frame]))
 			mu, sigma = max(mu, a), max(sigma, b)
 			previous := (frame + textureFrames - 1) % textureFrames
@@ -183,8 +189,53 @@ func TestR046TransportSpatialAndTemporalGates(t *testing.T) {
 		if lo < .94 || hi > .98 || mu >= 1.5 || sigma >= 1.5 || math.IsNaN(mu) || math.IsNaN(sigma) {
 			failed = true
 		}
+		dx, dy := textureBestSequenceShift(signals)
+		mean := make([]float64, candidatePixels)
+		for frame := 1; frame < textureFrames; frame++ {
+			for y := 8; y < frameHeight-8; y++ {
+				for x := 8; x < frameWidth-8; x++ {
+					p := y*frameWidth + x
+					mean[p] += math.Abs(signals[frame][p]-signals[frame-1][(y-dy)*frameWidth+x-dx]) / (textureFrames - 1)
+				}
+			}
+		}
+		delta, snr, corr := textureCropMetrics(mean, union)
+		t.Logf("sample=%d constant global L5 dx=%d dy=%d delta=%.6f SNR=%.6f correlation=%.6f", sample, dx, dy, delta, snr, corr)
+		if delta >= 1.5 || snr >= .3 || corr >= .15 {
+			failed = true
+		}
 	}
 	if failed {
 		t.Fatal("experimental transport rejected; do not adopt or publish")
+	}
+}
+
+func TestR046TransportHoldout(t *testing.T) {
+	rng := rand.New(rand.NewPCG(4206001, 4206002))
+	for sample := 0; sample < 24; sample++ {
+		answer := make([]byte, letterCount)
+		for i := range answer {
+			answer[i] = textureAlphabet[rng.IntN(len(textureAlphabet))]
+		}
+		frames, masks, owners := textureTransportTrial(t, string(answer), rng.Uint64())
+		lo, hi, mu, sigma := 1., 0., 0., 0.
+		for frame, tile := range frames {
+			a, b := textureMoments(textureSignal(tile), textureCoverage(masks[frame]))
+			mu, sigma = max(mu, a), max(sigma, b)
+			previous := (frame + textureFrames - 1) % textureFrames
+			var before, after textureMotion
+			for layer := range after.offsets {
+				x, y := textureVelocity(previous, layer)
+				after.offsets[layer] = [2]int{x, y}
+			}
+			all, _ := textureIntegerAgreement(frames[previous], tile, owners[previous], owners[frame], before, after)
+			for _, v := range all {
+				lo, hi = min(lo, v), max(hi, v)
+			}
+		}
+		t.Logf("holdout=%d L7=%.6f..%.6f L1=%.6f L2=%.6f", sample, lo, hi, mu, sigma)
+		if lo < .94 || hi > .98 || mu >= 1.5 || sigma >= 1.5 || math.IsNaN(mu) || math.IsNaN(sigma) {
+			t.Errorf("holdout %d rejected; do not adopt or publish", sample)
+		}
 	}
 }

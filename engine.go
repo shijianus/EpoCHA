@@ -46,6 +46,7 @@ type powSpec struct {
 	Bits  int    `json:"bits"`
 }
 type challengeDTO struct {
+	RequiresActivation bool `json:"requires_activation,omitempty"`
 	TextureImages   []string   `json:"texture_images,omitempty"`
 	TextureFrames   int        `json:"texture_frames,omitempty"`
 	RendererVersion string     `json:"renderer_version,omitempty"`
@@ -205,8 +206,9 @@ func (e *engine) issueReplacing(ctx context.Context, site, origin, level, kind, 
 	return e.issueVisualReplacing(ctx, site, origin, level, kind, mode, replace, "")
 }
 
-func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, kind, mode, replace, renderMode string) (challengeDTO, error) {
+func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, kind, mode, replace, renderMode string, preparation ...bool) (challengeDTO, error) {
 	var q challengeDTO
+	prepare := len(preparation) > 0 && preparation[0]
 	kind = canonicalQuestionType(kind)
 	if kind != "entry" && kind != "hold" && kind != textRecognitionType.ID {
 		return q, errRejected
@@ -224,6 +226,9 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 		renderMode = "r027"
 	}
 	if !validRenderSelection(kind, level, renderMode) {
+		return q, errRejected
+	}
+	if prepare && (kind != textRecognitionType.ID || renderMode != "texture") {
 		return q, errRejected
 	}
 	bits, validLevel := challengeWork[level]
@@ -279,7 +284,7 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 		}
 		defer release()
 		var active int
-		if err = e.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM challenges WHERE site=? AND state=0 AND expires>?", site, time.Now().Unix()).Scan(&active); err != nil || active >= 128 {
+		if err = e.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM challenges WHERE site=? AND state IN (0,2) AND expires>?", site, time.Now().Unix()).Scan(&active); err != nil || active >= 128 {
 			return q, errRejected
 		}
 	}
@@ -317,6 +322,10 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	expires := now + 300
 	if kind == textRecognitionType.ID && renderMode == "texture" {
 		expires = now + textureProfiles[level].TTL
+	}
+	purpose, state := "challenge", 0
+	if prepare {
+		purpose, state, expires = "texture-load", 2, now+90
 	}
 	tx, err := e.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -359,7 +368,7 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 		verifier = append([]byte{version}, e.digest(textAnswerPurpose, id+":"+answer)...)
 	}
 
-	r, err := tx.ExecContext(ctx, `INSERT INTO challenges(id,site,origin,kind,mode,level,expires,issued,verifier,nonce,bits) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM challenges)<4096 AND (SELECT COUNT(*) FROM challenges WHERE site=? AND state=0 AND expires>?)<128`, id, site, origin, kind, mode, level, expires, now, verifier, nonce, bits, site, now)
+	r, err := tx.ExecContext(ctx, `INSERT INTO challenges(id,site,origin,kind,mode,level,expires,issued,verifier,nonce,bits,state) SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM challenges)<4096 AND (SELECT COUNT(*) FROM challenges WHERE site=? AND state IN (0,2) AND expires>?)<128`, id, site, origin, kind, mode, level, expires, now, verifier, nonce, bits, state, site, now)
 	if err != nil {
 		return q, err
 	}
@@ -396,7 +405,7 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	if kind == "entry" || kind == "hold" {
 		assurance = "interaction-and-work"
 	}
-	q = challengeDTO{Token: e.sign(claims{"challenge", id, site, origin, expires, bits}), Expires: expires, Type: kind, Mode: mode, Level: level, Instruction: g.instruction, Image: g.image, Mime: g.mime, Rows: g.rows, Choices: 6, Text: g.text, Hints: g.hints, Pow: powSpec{nonce, bits}, Assurance: assurance}
+	q = challengeDTO{RequiresActivation: prepare, Token: e.sign(claims{purpose, id, site, origin, expires, bits}), Expires: expires, Type: kind, Mode: mode, Level: level, Instruction: g.instruction, Image: g.image, Mime: g.mime, Rows: g.rows, Choices: 6, Text: g.text, Hints: g.hints, Pow: powSpec{nonce, bits}, Assurance: assurance}
 	q.HoldMS = holdMS
 	q.CaseSensitive = false
 	if kind == textRecognitionType.ID {

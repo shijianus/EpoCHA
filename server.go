@@ -254,7 +254,15 @@ func main() {
 				sendJSON(w, 429, map[string]string{"error": "rate-limited"})
 				return
 			}
-			ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+			timeout := 5 * time.Second
+			if r.URL.Path == "/api/challenge" {
+				timeout = 9 * time.Second
+				if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(100 * time.Second)); err != nil {
+					sendJSON(w, 503, map[string]string{"error": "unavailable"})
+					return
+				}
+			}
+			ctx, cancel := context.WithTimeout(r.Context(), timeout)
 			defer cancel()
 			api.ServeHTTP(w, r.WithContext(ctx))
 			return

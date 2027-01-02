@@ -21,7 +21,7 @@
   account.textContent = (params.get("account") || "").trim().slice(0, 80);
   account.hidden = !account.textContent;
 
-  let controller, question, atlas, frame = 0, clock, expiry, proof = "";
+  let controller, question, atlas, frame = 0, clock, expiry, loadingTimer, proof = "";
   let paused = preference.matches, busy = false, presented = false;
   let slow = preference.matches, elapsed = 0, lastTick, animation;
   let texturePaused = preference.matches, refreshAvailableAt = 0;
@@ -38,7 +38,7 @@
   function present() {
     if (presented) return;
     presented = true;
-    requestAnimationFrame(() => post("present"));
+    post("present");
   }
   function paint() {
     if (texturing()) {
@@ -104,6 +104,7 @@
     controller?.abort();
     lamp = null;
     clearTimeout(expiry);
+    clearTimeout(loadingTimer);
     stopPlayback();
     texturePlayer?.dispose();
     texturePlayer = undefined;
@@ -141,6 +142,23 @@
     const reply = await fetch(path, {method:"POST", credentials, signal,
       headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
     if (!reply.ok) throw Error(String(reply.status));
+    if (path === "/api/challenge" && reply.body?.getReader) {
+      const reader = reply.body.getReader(), decoder = new TextDecoder();
+      let text = "", bytes = 0, progress = 0;
+      for (;;) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > 6*1024*1024) { await reader.cancel(); throw Error("oversize"); }
+        text += decoder.decode(value, {stream:true});
+        if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+        if (bytes-progress >= 65536) {
+          feedback.textContent = `正在下载题面… ${Math.ceil(bytes/1024)} KB`;
+          progress = bytes;
+        }
+      }
+      return JSON.parse(text + decoder.decode());
+    }
     return reply.json();
   }
   async function load(message = "", replace = "") {
@@ -149,12 +167,15 @@
     const {signal} = controller;
     refresh.disabled = true;
     feedback.textContent = message || "正在准备题面…";
+    present();
+    loadingTimer = setTimeout(() => unavailable("题面加载超时，请点击换题重试。"), 85000);
     try {
       const requested = modes[nextMode];
       if (modes.length) nextMode = (nextMode + 1) % modes.length;
       // Without a selection the site's authorization, not the demo catalog, decides the hell default.
       const q = await api("/api/challenge", {type:kind, mode:"visual", site_key:params.get("site"),
-        origin, level, render_mode:requested, ...(replace ? {replace_challenge:replace} : {})}, signal);
+        origin, level, render_mode:requested, ...(requested === "texture" ? {prepare:true} : {}),
+        ...(replace ? {replace_challenge:replace} : {})}, signal);
       if (signal.aborted) return;
       if (q.type !== kind || q.mode !== "visual" || q.level !== level ||
           q.case_sensitive === true ||
@@ -164,6 +185,7 @@
       const searching = q.render_mode === "flashlight";
       const sliding = q.render_mode === "slide";
       const texture = q.render_mode === "texture";
+	  if (texture && q.requires_activation !== true) throw Error("activation");
 	  let textureImages;
 	  if (texture) {
 	    if (!Array.isArray(q.texture_images) || q.texture_images.length < 1 || q.texture_images.length > 56 ||
@@ -178,6 +200,7 @@
       if (sliding && q.renderer_version !== "r039.1") throw Error();
       if (texture && q.renderer_version !== texturePlayback.version) throw Error();
       const image = new Image();
+      feedback.textContent = "正在解码题面…";
       image.src = "data:image/png;base64," + q.image;
       await image.decode();
 	  if (texture) {
@@ -187,6 +210,7 @@
 	      if (signal.aborted) return;
 	      if (chunk.naturalWidth!==1056 || chunk.naturalHeight!==384) throw Error();
 	      textureImages.push(chunk);
+	      feedback.textContent = `正在准备动画… ${textureImages.length}/${q.texture_images.length+1}`;
 	    }
 	  }
       if (signal.aborted) return;
@@ -196,6 +220,16 @@
       const flashlight = searching ? await import("/flashlight.js") : null;
       const slide = sliding ? await import("/slide-reveal.js") : null;
       if (signal.aborted) return;
+      if (texture) {
+        feedback.textContent = "题面已就绪，正在启动…";
+        const active = await api("/api/challenge/activate", {challenge:q.challenge, origin}, signal);
+        if (signal.aborted) return;
+        if (typeof active.challenge !== "string" || !active.challenge || active.challenge.length > 2048 ||
+            !Number.isSafeInteger(active.expires) || active.expires*1000 <= Date.now()) throw Error("activation");
+        q.challenge = active.challenge;
+        q.expires = active.expires;
+      }
+      clearTimeout(loadingTimer);
       searchLayout(searching);
       const contextType = texture ? "webgl" : "2d";
       if (canvas.dataset.context && (canvas.dataset.context !== contextType || contextType === "webgl")) {
@@ -242,7 +276,9 @@
       if (!signal.aborted) { proof = solution; enabled(); }
     } catch (error) {
       if (!signal.aborted) unavailable(error.message === "Texture drawing unavailable" ?
-        "浏览器无法绘制动态题面，请启用图形功能或更换浏览器。" : "加载失败，请换一题重试。");
+        "浏览器无法绘制动态题面，请启用图形功能或更换浏览器。" :
+        ["400", "403", "429", "500", "502", "503", "504"].includes(error.message) ?
+          "暂时无法生成题目，请点击换题重试。" : "题面加载失败，请点击换题重试。");
     }
   }
   byID("letters-form").addEventListener("submit", async event => {

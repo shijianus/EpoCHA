@@ -134,6 +134,69 @@ type textureFlow struct {
 	motion    textureMotion
 	frame     int
 	particles [letterCount + 1]map[uint64]textureParticle
+	mask      candidateFrame
+	offsets   [letterCount][2]int
+	bounds    [letterCount]image.Rectangle
+	owners    []uint8
+}
+
+// Quantized translations often leave a glyph unchanged between frames. Cache
+// only the current translated masks, and resolve ownership once per mask change.
+func (f *textureFlow) currentMask() (candidateFrame, error) {
+	changed := f.owners == nil
+	for i, source := range f.scene.base.Glyphs {
+		dx, dy, _ := f.scene.pose(i, float64(f.frame)/textureFPS)
+		offset := [2]int{int(math.Floor(.5 - dx)), int(math.Floor(.5 - dy))}
+		if f.mask.Glyphs[i] != nil && f.offsets[i] == offset {
+			continue
+		}
+		changed = true
+		f.offsets[i] = offset
+		g := make([]uint8, candidatePixels)
+		var box image.Rectangle
+		for y := 1; y < frameHeight-1; y++ {
+			sy := y + offset[1]
+			if sy < 0 || sy >= frameHeight {
+				continue
+			}
+			for x := max(1, 8+41*i); x < min(frameWidth-1, 51+41*i); x++ {
+				v := source[sy*frameWidth+x+offset[0]]
+				g[y*frameWidth+x] = v
+				if v >= 128 {
+					box = box.Union(image.Rect(x, y, x+1, y+1))
+				}
+			}
+		}
+		f.mask.Glyphs[i], f.bounds[i] = g, box
+	}
+	last := 0
+	for _, box := range f.bounds {
+		center := (box.Min.X + box.Max.X) / 2
+		if box.Empty() || !box.In(image.Rect(2, 2, frameWidth-2, frameHeight-2)) || center <= last || box.Dx() > 54 {
+			return f.mask, errTextureBounds
+		}
+		last = center
+	}
+	if changed {
+		if f.owners == nil {
+			f.owners = make([]uint8, candidatePixels)
+		} else {
+			clear(f.owners)
+		}
+		for i := letterCount - 1; i >= 0; i-- {
+			box := f.bounds[i]
+			for y := box.Min.Y; y < box.Max.Y; y++ {
+				for x := box.Min.X; x < box.Max.X; x++ {
+					p := y*frameWidth + x
+					if f.mask.Glyphs[i][p] >= 128 {
+						f.owners[p] = uint8(i + 1)
+					}
+				}
+			}
+		}
+	}
+	f.mask.Mode = "texture"
+	return f.mask, nil
 }
 
 func (f *textureFlow) bit(layer, x, y int) uint8 {
@@ -171,9 +234,9 @@ func (f *textureFlow) next(ctx context.Context) (*image.Paletted, candidateFrame
 	if f.frame > 0 {
 		f.motion.step(1. / textureFPS)
 	}
-	mask := f.scene.masks(float64(f.frame) / textureFPS)
-	if validateTexture(mask) != "" {
-		return nil, mask, errTextureBounds
+	mask, err := f.currentMask()
+	if err != nil {
+		return nil, mask, err
 	}
 	tile := image.NewPaletted(image.Rect(0, 0, frameWidth, frameHeight), textureLivePalette)
 	var sn, cs [letterCount + 1]float64
@@ -182,7 +245,7 @@ func (f *textureFlow) next(ctx context.Context) (*image.Paletted, candidateFrame
 	}
 	for y := 0; y < frameHeight; y++ {
 		for x := 0; x < frameWidth; x++ {
-			owner := textureOwner(mask, x, y)
+			owner := int(f.owners[y*frameWidth+x])
 			cx, cy := textureCenter(owner)
 			u, v := float64(x)+.5-cx, float64(y)+.5-cy
 			sx, sy := cx+cs[owner]*u+sn[owner]*v, cy-sn[owner]*u+cs[owner]*v

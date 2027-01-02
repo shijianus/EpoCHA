@@ -29,7 +29,7 @@ func newAPIHandler(e *engine, base, demoSite, demoSecret string) http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		switch r.URL.Path {
-		case "/api/catalog", "/api/material", "/api/challenge", "/api/redeem", "/api/hold", "/api/demo/verify", "/siteverify":
+		case "/api/catalog", "/api/material", "/api/challenge", "/api/challenge/activate", "/api/redeem", "/api/hold", "/api/demo/verify", "/siteverify":
 		default:
 			sendJSON(w, 404, map[string]string{"error": "not-found"})
 			return
@@ -93,6 +93,7 @@ func newAPIHandler(e *engine, base, demoSite, demoSecret string) http.Handler {
 		switch r.URL.Path {
 		case "/api/challenge":
 			var req struct {
+				Prepare bool `json:"prepare,omitempty"`
 				RenderMode string `json:"render_mode,omitempty"`
 				Site       string `json:"site_key"`
 				Origin     string `json:"origin"`
@@ -104,12 +105,26 @@ func newAPIHandler(e *engine, base, demoSite, demoSecret string) http.Handler {
 			if !decode(w, r, &req) {
 				return
 			}
-			q, err := e.issueVisualReplacing(r.Context(), req.Site, req.Origin, req.Level, req.Type, req.Mode, req.Replace, req.RenderMode)
+			q, err := e.issueVisualReplacing(r.Context(), req.Site, req.Origin, req.Level, req.Type, req.Mode, req.Replace, req.RenderMode, req.Prepare)
 			if err != nil {
 				sendJSON(w, 400, map[string]string{"error": "request-rejected"})
 				return
 			}
 			sendJSON(w, 200, q)
+		case "/api/challenge/activate":
+			var req struct {
+				Token string `json:"challenge"`
+				Origin string `json:"origin"`
+			}
+			if !decode(w, r, &req) {
+				return
+			}
+			q, err := e.activateTexture(r.Context(), req.Token, req.Origin)
+			if err != nil {
+				sendJSON(w, 400, map[string]string{"error": "request-rejected"})
+				return
+			}
+			sendJSON(w, 200, map[string]any{"challenge": q.Token, "expires": q.Expires})
 		case "/api/redeem":
 			var req struct {
 				Token  string `json:"challenge"`

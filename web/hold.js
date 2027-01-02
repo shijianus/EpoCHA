@@ -103,7 +103,8 @@
     }
     function fail(code) {
       reset();
-      state("error", "Couldn't confirm verification. Click to try again.");
+      state("error", textDialog && code === "verification-unavailable" ?
+        "题面加载超时，请点击重试。" : "Couldn't confirm verification. Click to try again.");
       options.onError?.(code);
     }
     function open() {
@@ -126,7 +127,7 @@
       frame.src = url.href;
       dialog.append(frame);
       state("loading", "Preparing verification…");
-      timer = setTimeout(() => fail("verification-unavailable"), 20000);
+      timer = setTimeout(() => fail("verification-unavailable"), textDialog ? 90000 : 20000);
     }
     function matches(event) {
       return frame && event.origin === base && event.source === frame.contentWindow && event.data?.channel === channel;

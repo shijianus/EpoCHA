@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+ "encoding/binary"
 	"errors"
 	"net/http/httptest"
 	"strings"
@@ -104,7 +105,13 @@ func TestR033CatalogAndDefaultFollowAuthorizedOrder(t *testing.T) {
 				return
 			}
 			var q challengeDTO
-			if hell.DefaultRenderMode != tc.want[0] || w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &q) != nil || q.Type != "text-recognition" || q.RenderMode != tc.want[0] || q.RendererVersion != visualVersion(tc.want[0]) {
+            payload:=w.Body.Bytes()
+            if w.Header().Get("Content-Type")==textureBitsetMIME {
+                if len(payload)<12||string(payload[:8])!=textureBitsetMagic{t.Fatal("Texture header")}
+                n:=int(binary.LittleEndian.Uint32(payload[8:12]));if n>8192||len(payload)!=12+n+60*textureFrameBytes{t.Fatal("Texture size")}
+                payload=payload[12:12+n]
+            }
+			if hell.DefaultRenderMode != tc.want[0] || w.Code != 200 || json.Unmarshal(payload, &q) != nil || q.Type != "text-recognition" || q.RenderMode != tc.want[0] || q.RendererVersion != visualVersion(tc.want[0]) {
 				t.Fatalf("default %q, issued %q, status %d, want %q", hell.DefaultRenderMode, q.RenderMode, w.Code, tc.want[0])
 			}
 		})

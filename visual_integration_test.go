@@ -308,6 +308,7 @@ func TestR029RuntimeBatch(t *testing.T) {
 				}
 				durations = append(durations, time.Since(start).Microseconds())
 				raw, err := base64.StdEncoding.DecodeString(g.image)
+                if mode == "texture" { raw = g.textureBits }
 				if err != nil || len(raw) > 65536 {
 					t.Fatal("PNG budget")
 				}
@@ -315,6 +316,6 @@ func TestR029RuntimeBatch(t *testing.T) {
 			}
 		}
 		sort.Slice(durations, func(i, j int) bool { return durations[i] < durations[j] })
-		t.Logf("%s n=%d maximum_png_bytes=%d p50_us=%d p95_us=%d (this host/process only)", mode, len(durations), maximum, durations[len(durations)/2], durations[len(durations)*95/100])
+		t.Logf("%s n=%d maximum_asset_bytes=%d p50_us=%d p95_us=%d (this host/process only)", mode, len(durations), maximum, durations[len(durations)/2], durations[len(durations)*95/100])
 	}
 }

@@ -67,4 +67,4 @@ try {
  const report={status:'PASS',ui,platform:process.platform,browser:await call('Browser.getVersion'),...result};
  await writeFile(join(out,'pixels.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify({status:'PASS',frames:60,bytes:result.bytes,backend:result.backend}));
-}finally{ws?.close();if(browser.exitCode===null)browser.kill('SIGTERM');await exited;await rm(profile,{recursive:true,force:true})}
+}finally{ws?.close();if(browser.exitCode===null)browser.kill('SIGTERM');await exited;await rm(profile,{recursive:true,force:true,maxRetries:10,retryDelay:150})}

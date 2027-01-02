@@ -8,6 +8,9 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -310,5 +313,52 @@ func TestR044TextureSlowDeliveryIsBounded(t *testing.T) {
 	h.ServeHTTP(w, request())
 	if w.Code != 429 || w.Header().Get("Retry-After") != "1" {
 		t.Fatal("slow deliveries did not bound subsequent allocation", w.Code)
+	}
+}
+
+func TestR044TextureActivationAcrossActualProcessExit(t *testing.T) {
+	type fixture struct {
+		Path, Token string
+		Key         []byte
+		Accept      bool
+	}
+	if path := os.Getenv("EPOCHA_QA_TEXTURE_ACTIVATION"); path != "" {
+		raw, err := os.ReadFile(path)
+		var f fixture
+		if err != nil || json.Unmarshal(raw, &f) != nil {
+			t.Fatal("invalid private process fixture", err)
+		}
+		e, err := openEngine(f.Path, f.Key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer e.db.Close()
+		if err := e.configureVisualModes([]string{"texture"}); err != nil {
+			t.Fatal(err)
+		}
+		_, err = e.activateTexture(t.Context(), f.Token, "https://test.example")
+		if (err == nil) != f.Accept {
+			t.Fatal("actual process activation result differs", err)
+		}
+		return
+	}
+	e := loadingFixture(t)
+	q := prepareFixture(t, e)
+	f := fixture{Path: e.path, Token: q["challenge"].(string), Key: e.master}
+	if err := e.db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "activation.json")
+	for _, accept := range []bool{true, false} {
+		f.Accept = accept
+		raw, _ := json.Marshal(f)
+		if err := os.WriteFile(path, raw, 0600); err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.Command(os.Args[0], "-test.run=^TestR044TextureActivationAcrossActualProcessExit$")
+		cmd.Env = append(os.Environ(), "EPOCHA_QA_TEXTURE_ACTIVATION="+path)
+		if output, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("activation subprocess: %v: %s", err, output)
+		}
 	}
 }

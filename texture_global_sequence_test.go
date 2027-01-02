@@ -116,11 +116,22 @@ func TestR045GlobalSequenceAlignmentL5(t *testing.T) {
 }
 
 func TestR045GlobalShiftMatchesPairReference(t *testing.T) {
- flow,err:=newTextureFlow("AC7DFQ","hell",4201);if err!=nil{t.Fatal(err)}
- a,_,err:=flow.next(t.Context());if err!=nil{t.Fatal(err)}
- b,_,err:=flow.next(t.Context());if err!=nil{t.Fatal(err)}
- fa,fb:=textureSignal(a),textureSignal(b)
- x,y:=textureBestSequenceShift([][]float64{fa,fb})
- rx,ry,_:=textureBestShiftReference(fb,fa)
- if x!=rx||y!=ry{t.Fatal("global optimum changed reference",x,y,rx,ry)}
+	flow, err := newTextureFlow("AC7DFQ", "hell", 4201)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, _, err := flow.next(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _, err := flow.next(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	fa, fb := textureSignal(a), textureSignal(b)
+	x, y := textureBestSequenceShift([][]float64{fa, fb})
+	rx, ry, _ := textureBestShiftReference(fb, fa)
+	if x != rx || y != ry {
+		t.Fatal("global optimum changed reference", x, y, rx, ry)
+	}
 }

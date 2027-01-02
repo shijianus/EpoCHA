@@ -57,6 +57,8 @@ try {
  }
  await until('visible loading dialog',()=>evaluate('!!document.querySelector("dialog[open]")'),4000);
  report.loadingDialogMs=Date.now()-started;
+ const loadingShot=await call('Page.captureScreenshot',{format:'png'});
+ await writeFile(join(out,mode+'-loading.png'),Buffer.from(loadingShot.data,'base64'));
  if(mode==='cancel'){
   await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
   await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});

@@ -371,3 +371,12 @@ func TestR044TextureActivationAcrossActualProcessExit(t *testing.T) {
 		}
 	}
 }
+
+func TestR044TextureRandomGenerationReliability(t *testing.T) {
+	for i := range 64 {
+		_, err := generateVisualQuestion("text-recognition", "hell", "texture")
+		if err != nil {
+			t.Errorf("generation %d: %v", i, err)
+		}
+	}
+}

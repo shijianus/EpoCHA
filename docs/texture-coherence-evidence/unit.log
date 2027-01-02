@@ -1,0 +1,511 @@
+=== RUN   TestR030AnimationIsTwelveDistinctFrames
+--- PASS: TestR030AnimationIsTwelveDistinctFrames (0.14s)
+=== RUN   TestR030ProfilesAndGlyphCoverage
+--- PASS: TestR030ProfilesAndGlyphCoverage (6.56s)
+=== RUN   TestR030BudgetsCancellationAndPolicyRace
+--- PASS: TestR030BudgetsCancellationAndPolicyRace (0.02s)
+=== RUN   TestR030MetadataRestartAndLegacyRows
+--- PASS: TestR030MetadataRestartAndLegacyRows (0.00s)
+=== RUN   TestR030GuardRejectsDamage
+--- PASS: TestR030GuardRejectsDamage (0.01s)
+=== RUN   TestR030MaximumEnvelope
+--- PASS: TestR030MaximumEnvelope (2.95s)
+=== RUN   TestR030LiveVersionAndLifecycle
+--- PASS: TestR030LiveVersionAndLifecycle (0.04s)
+=== RUN   TestAPIWrongSecretDoesNotConsume
+--- PASS: TestAPIWrongSecretDoesNotConsume (0.00s)
+=== RUN   TestAPIChallengeOneAttemptAndTamper
+--- PASS: TestAPIChallengeOneAttemptAndTamper (0.00s)
+=== RUN   TestSignedDifficultyMatchesAuthoritativeRow
+--- PASS: TestSignedDifficultyMatchesAuthoritativeRow (0.00s)
+=== RUN   TestAPIConcurrentTwoHandlesAndRestart
+--- PASS: TestAPIConcurrentTwoHandlesAndRestart (0.00s)
+=== RUN   TestAPIExpiryAndDisabledSite
+--- PASS: TestAPIExpiryAndDisabledSite (0.00s)
+=== RUN   TestAPIHTTPBoundsAndPrivateData
+--- PASS: TestAPIHTTPBoundsAndPrivateData (0.00s)
+=== RUN   TestCatalogAndFreshAssets
+--- PASS: TestCatalogAndFreshAssets (0.13s)
+=== RUN   TestHoldProgressReleaseAndLatch
+--- PASS: TestHoldProgressReleaseAndLatch (0.00s)
+=== RUN   TestRetiredTextChallengeAndSitePolicy
+--- PASS: TestRetiredTextChallengeAndSitePolicy (0.00s)
+=== RUN   TestAPICrossSiteAndNoAnswerPersistence
+--- PASS: TestAPICrossSiteAndNoAnswerPersistence (0.00s)
+=== RUN   TestBrandAssetsStandalone
+--- PASS: TestBrandAssetsStandalone (0.00s)
+=== RUN   TestEntryBrandsUseCurrentArtwork
+--- PASS: TestEntryBrandsUseCurrentArtwork (0.00s)
+=== RUN   TestR034PublicScan
+--- PASS: TestR034PublicScan (0.52s)
+=== RUN   TestR034HiddenInkDoesNotAffectPublicPixels
+--- PASS: TestR034HiddenInkDoesNotAffectPublicPixels (0.03s)
+=== RUN   TestR034VisibleMotion
+--- PASS: TestR034VisibleMotion (0.16s)
+=== RUN   TestR034RejectsDamagedScan
+--- PASS: TestR034RejectsDamagedScan (0.00s)
+=== RUN   TestR034GlyphMotionLoops
+--- PASS: TestR034GlyphMotionLoops (0.01s)
+=== RUN   TestConfigStoresDigestOnly
+--- PASS: TestConfigStoresDigestOnly (0.00s)
+=== RUN   TestConfigRemovalAndPolicyChangeInvalidateOutstanding
+--- PASS: TestConfigRemovalAndPolicyChangeInvalidateOutstanding (0.00s)
+=== RUN   TestProvisionRetainsCredentialAndStoresOnlyDigest
+--- PASS: TestProvisionRetainsCredentialAndStoresOnlyDigest (0.00s)
+=== RUN   TestR036ContourPublic
+--- PASS: TestR036ContourPublic (0.01s)
+=== RUN   TestR036ContourAllCharactersSurvive
+--- PASS: TestR036ContourAllCharactersSurvive (0.22s)
+=== RUN   TestR036ContourBoundsAndReplay
+--- PASS: TestR036ContourBoundsAndReplay (0.13s)
+=== RUN   TestR036ContourProjectedOverlap
+--- PASS: TestR036ContourProjectedOverlap (0.72s)
+=== RUN   TestR036ContourCurveSpread
+--- PASS: TestR036ContourCurveSpread (0.01s)
+=== RUN   TestR036ContourQualityAndRejection
+--- PASS: TestR036ContourQualityAndRejection (0.06s)
+=== RUN   TestR040FlashlightPolicyAndRedemption
+--- PASS: TestR040FlashlightPolicyAndRedemption (0.01s)
+=== RUN   TestR040FlashlightProjections
+--- PASS: TestR040FlashlightProjections (0.19s)
+=== RUN   TestR040FlashlightRandomBatch
+    flashlight_visual_test.go:210: generated=500 alphabet=25 PNG bytes=30637..31151
+--- PASS: TestR040FlashlightRandomBatch (0.85s)
+=== RUN   TestR040FlashlightReadingOrder
+--- PASS: TestR040FlashlightReadingOrder (0.00s)
+=== RUN   TestHoldTimingByLevel
+--- PASS: TestHoldTimingByLevel (0.00s)
+=== RUN   TestHoldVariableSpeedAndDisconnect
+--- PASS: TestHoldVariableSpeedAndDisconnect (0.00s)
+=== RUN   TestResumedHoldFromVisiblePosition
+--- PASS: TestResumedHoldFromVisiblePosition (0.00s)
+=== RUN   TestFirstQuestionFrozen
+--- PASS: TestFirstQuestionFrozen (0.00s)
+=== RUN   TestHoldPublicRoutes
+--- PASS: TestHoldPublicRoutes (0.00s)
+=== RUN   TestFogProfilesRenderBoundedAtlas
+--- PASS: TestFogProfilesRenderBoundedAtlas (1.34s)
+=== RUN   TestNewFogLevelsAreScopedAndRetainExactCase
+--- PASS: TestNewFogLevelsAreScopedAndRetainExactCase (0.01s)
+=== RUN   TestReplaceFogChallengeConsumesOldToken
+--- PASS: TestReplaceFogChallengeConsumesOldToken (0.05s)
+=== RUN   TestSegmentationNameAndTechnique
+--- PASS: TestSegmentationNameAndTechnique (0.00s)
+=== RUN   TestSegmentationAllCharactersAndFrames
+--- PASS: TestSegmentationAllCharactersAndFrames (0.74s)
+=== RUN   TestSegmentationQualityRejectsPixelDamage
+=== RUN   TestSegmentationQualityRejectsPixelDamage/invisible
+=== RUN   TestSegmentationQualityRejectsPixelDamage/critical
+=== RUN   TestSegmentationQualityRejectsPixelDamage/fusion
+=== RUN   TestSegmentationQualityRejectsPixelDamage/order
+=== RUN   TestSegmentationQualityRejectsPixelDamage/fragments
+=== RUN   TestSegmentationQualityRejectsPixelDamage/missing
+--- PASS: TestSegmentationQualityRejectsPixelDamage (0.02s)
+    --- PASS: TestSegmentationQualityRejectsPixelDamage/invisible (0.00s)
+    --- PASS: TestSegmentationQualityRejectsPixelDamage/critical (0.00s)
+    --- PASS: TestSegmentationQualityRejectsPixelDamage/fusion (0.00s)
+    --- PASS: TestSegmentationQualityRejectsPixelDamage/order (0.00s)
+    --- PASS: TestSegmentationQualityRejectsPixelDamage/fragments (0.00s)
+    --- PASS: TestSegmentationQualityRejectsPixelDamage/missing (0.00s)
+=== RUN   TestSegmentationPairedGroupsAndBoundedFallback
+--- PASS: TestSegmentationPairedGroupsAndBoundedFallback (1.62s)
+=== RUN   TestSegmentationAblationsKeepBaseGeometry
+--- PASS: TestSegmentationAblationsKeepBaseGeometry (0.13s)
+=== RUN   TestSegmentationRetainsAllStrokeModes
+--- PASS: TestSegmentationRetainsAllStrokeModes (0.19s)
+=== RUN   TestLetterAtlas
+--- PASS: TestLetterAtlas (0.03s)
+=== RUN   TestLetterOverprintCrossesPaperAndInk
+--- PASS: TestLetterOverprintCrossesPaperAndInk (0.00s)
+=== RUN   TestAll26LetterSilhouettesSurviveAndMove
+--- PASS: TestAll26LetterSilhouettesSurviveAndMove (0.20s)
+=== RUN   TestLettersUseBoundVerifierAndOneAttempt
+--- PASS: TestLettersUseBoundVerifierAndOneAttempt (0.09s)
+=== RUN   TestLettersRoutes
+--- PASS: TestLettersRoutes (0.00s)
+=== RUN   TestLettersPublishedCatalogAndArchiveBoundary
+--- PASS: TestLettersPublishedCatalogAndArchiveBoundary (0.00s)
+=== RUN   TestVeilGlyphsHaveDistinctUnclippedBrushForms
+--- PASS: TestVeilGlyphsHaveDistinctUnclippedBrushForms (0.00s)
+=== RUN   TestVeiledLettersAsset
+--- PASS: TestVeiledLettersAsset (0.35s)
+=== RUN   TestVeiledLettersUsesOneAttempt
+--- PASS: TestVeiledLettersUsesOneAttempt (0.12s)
+=== RUN   TestVeiledLettersRouteAndArchiveBoundary
+--- PASS: TestVeiledLettersRouteAndArchiveBoundary (0.00s)
+=== RUN   TestLibraryAndArtwork
+--- PASS: TestLibraryAndArtwork (0.00s)
+=== RUN   TestVerifySubprocessHelper
+--- PASS: TestVerifySubprocessHelper (0.00s)
+=== RUN   TestResponseReplayRejectedAfterActualProcessExit
+--- PASS: TestResponseReplayRejectedAfterActualProcessExit (0.01s)
+=== RUN   TestDataDirectoryLockIsExclusive
+--- PASS: TestDataDirectoryLockIsExclusive (0.00s)
+=== RUN   TestGeneratedAssetsVaryAndStayBounded
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/count
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/odd
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/match
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/rotate
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/mirror
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/sequence
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/larger
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/overlap
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/orientation
+=== RUN   TestGeneratedAssetsVaryAndStayBounded/missing
+--- PASS: TestGeneratedAssetsVaryAndStayBounded (1.60s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/count (0.13s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/odd (0.14s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/match (0.18s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/rotate (0.18s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/mirror (0.18s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/sequence (0.17s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/larger (0.15s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/overlap (0.17s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/orientation (0.16s)
+    --- PASS: TestGeneratedAssetsVaryAndStayBounded/missing (0.13s)
+=== RUN   TestR032CatalogReliefIdentityAndPolicy
+--- PASS: TestR032CatalogReliefIdentityAndPolicy (0.00s)
+=== RUN   TestR032ModeVersionsPreserveLegacy
+--- PASS: TestR032ModeVersionsPreserveLegacy (0.00s)
+=== RUN   TestR032ReliefRejectsNonHellBeforeSideEffects
+--- PASS: TestR032ReliefRejectsNonHellBeforeSideEffects (0.01s)
+=== RUN   TestR032ReliefCoverageAndQuality
+--- PASS: TestR032ReliefCoverageAndQuality (0.20s)
+=== RUN   TestR032ReliefGuardRejectsDamage
+--- PASS: TestR032ReliefGuardRejectsDamage (0.01s)
+=== RUN   TestR030ExactImageByteAccounting
+--- PASS: TestR030ExactImageByteAccounting (0.00s)
+=== RUN   TestR042TextureSequenceByteAccounting
+--- PASS: TestR042TextureSequenceByteAccounting (0.00s)
+=== RUN   TestR032ResearchNamespace
+--- PASS: TestR032ResearchNamespace (0.00s)
+=== RUN   TestR030ResearchBoundary
+--- PASS: TestR030ResearchBoundary (0.00s)
+=== RUN   TestDefaultPublicOriginMatchesPublishedPreview
+--- PASS: TestDefaultPublicOriginMatchesPublishedPreview (0.00s)
+=== RUN   TestPublicSurface
+=== RUN   TestPublicSurface/GET/
+=== RUN   TestPublicSurface/HEAD/
+=== RUN   TestPublicSurface/GET/app.css
+=== RUN   TestPublicSurface/GET/app.js
+=== RUN   TestPublicSurface/GET/healthz
+=== RUN   TestPublicSurface/GET/api/admin/sites
+=== RUN   TestPublicSurface/GET/siteverify
+=== RUN   TestPublicSurface/GET/docs/DESIGN.md
+=== RUN   TestPublicSurface/GET/../go.mod
+=== RUN   TestPublicSurface/GET/%2e%2e/go.mod
+=== RUN   TestPublicSurface/POST/
+--- PASS: TestPublicSurface (0.00s)
+    --- PASS: TestPublicSurface/GET/ (0.00s)
+    --- PASS: TestPublicSurface/HEAD/ (0.00s)
+    --- PASS: TestPublicSurface/GET/app.css (0.00s)
+    --- PASS: TestPublicSurface/GET/app.js (0.00s)
+    --- PASS: TestPublicSurface/GET/healthz (0.00s)
+    --- PASS: TestPublicSurface/GET/api/admin/sites (0.00s)
+    --- PASS: TestPublicSurface/GET/siteverify (0.00s)
+    --- PASS: TestPublicSurface/GET/docs/DESIGN.md (0.00s)
+    --- PASS: TestPublicSurface/GET/../go.mod (0.00s)
+    --- PASS: TestPublicSurface/GET/%2e%2e/go.mod (0.00s)
+    --- PASS: TestPublicSurface/POST/ (0.00s)
+=== RUN   TestPreviewIdentity
+--- PASS: TestPreviewIdentity (0.00s)
+=== RUN   TestBoundedLimiterConcurrent
+--- PASS: TestBoundedLimiterConcurrent (0.00s)
+=== RUN   TestRateLimitResponse
+--- PASS: TestRateLimitResponse (0.00s)
+=== RUN   TestR039SlideOptInAndRedemption
+--- PASS: TestR039SlideOptInAndRedemption (0.01s)
+=== RUN   TestR039SlidePlates
+--- PASS: TestR039SlidePlates (0.01s)
+=== RUN   TestR033SurfaceCrossesInkAndDisplacesStrokes
+--- PASS: TestR033SurfaceCrossesInkAndDisplacesStrokes (1.13s)
+=== RUN   TestR033StaticBatch
+    surface_test.go:94: questions=500 attempts=500 maximum_png_bytes=5702
+--- PASS: TestR033StaticBatch (1.98s)
+=== RUN   TestTextRecognitionSingleCatalogAndAliases
+--- PASS: TestTextRecognitionSingleCatalogAndAliases (0.03s)
+=== RUN   TestTextRecognitionFullGlyphCoverage
+--- PASS: TestTextRecognitionFullGlyphCoverage (0.00s)
+=== RUN   TestTextRecognitionEveryCharacterRendersAtEveryLevel
+=== RUN   TestTextRecognitionEveryCharacterRendersAtEveryLevel/classic
+=== RUN   TestTextRecognitionEveryCharacterRendersAtEveryLevel/easy
+=== RUN   TestTextRecognitionEveryCharacterRendersAtEveryLevel/standard
+=== RUN   TestTextRecognitionEveryCharacterRendersAtEveryLevel/enhanced
+=== RUN   TestTextRecognitionEveryCharacterRendersAtEveryLevel/hell
+--- PASS: TestTextRecognitionEveryCharacterRendersAtEveryLevel (1.72s)
+    --- PASS: TestTextRecognitionEveryCharacterRendersAtEveryLevel/classic (0.15s)
+    --- PASS: TestTextRecognitionEveryCharacterRendersAtEveryLevel/easy (0.27s)
+    --- PASS: TestTextRecognitionEveryCharacterRendersAtEveryLevel/standard (0.26s)
+    --- PASS: TestTextRecognitionEveryCharacterRendersAtEveryLevel/enhanced (0.27s)
+    --- PASS: TestTextRecognitionEveryCharacterRendersAtEveryLevel/hell (0.78s)
+=== RUN   TestTextRecognitionRandomGeneration
+--- PASS: TestTextRecognitionRandomGeneration (4.34s)
+=== RUN   TestTextRecognitionVersionAndAtomicConsumption
+--- PASS: TestTextRecognitionVersionAndAtomicConsumption (0.05s)
+=== RUN   TestTextRecognitionAliasPoliciesAndReplacement
+--- PASS: TestTextRecognitionAliasPoliciesAndReplacement (0.02s)
+=== RUN   TestTextRecognitionLegacyVerifierCompatibility
+--- PASS: TestTextRecognitionLegacyVerifierCompatibility (0.00s)
+=== RUN   TestR042AlignmentFullPixelEquivalence
+--- PASS: TestR042AlignmentFullPixelEquivalence (0.03s)
+=== RUN   TestR042AlignmentL5
+    texture_alignment_test.go:229: classic-sample-0-reverse-false FAIL delta=17.205716 SNR=2.043395 correlation=0.713676
+    texture_alignment_test.go:229: classic-sample-0-reverse-true FAIL delta=17.350852 SNR=2.077752 correlation=0.719544
+    texture_alignment_test.go:229: classic-sample-1-reverse-false FAIL delta=17.884073 SNR=2.126270 correlation=0.721935
+    texture_alignment_test.go:229: classic-sample-1-reverse-true FAIL delta=18.033145 SNR=2.165370 correlation=0.728520
+    texture_alignment_test.go:229: classic-sample-2-reverse-false FAIL delta=17.737265 SNR=2.127148 correlation=0.705526
+    texture_alignment_test.go:229: classic-sample-2-reverse-true FAIL delta=17.669113 SNR=2.112793 correlation=0.702795
+    texture_alignment_test.go:229: classic-sample-3-reverse-false FAIL delta=17.413902 SNR=2.070834 correlation=0.715936
+    texture_alignment_test.go:229: classic-sample-3-reverse-true FAIL delta=17.522553 SNR=2.099455 correlation=0.720769
+    texture_alignment_test.go:229: classic-sample-4-reverse-false FAIL delta=18.458700 SNR=2.222128 correlation=0.733039
+    texture_alignment_test.go:229: classic-sample-4-reverse-true FAIL delta=18.283545 SNR=2.179662 correlation=0.726258
+    texture_alignment_test.go:229: classic-sample-5-reverse-false FAIL delta=17.834266 SNR=2.135241 correlation=0.721355
+    texture_alignment_test.go:229: classic-sample-5-reverse-true FAIL delta=17.823840 SNR=2.133966 correlation=0.720925
+    texture_alignment_test.go:229: easy-sample-0-reverse-false FAIL delta=17.205716 SNR=2.043395 correlation=0.713676
+    texture_alignment_test.go:229: easy-sample-0-reverse-true FAIL delta=17.350852 SNR=2.077752 correlation=0.719544
+    texture_alignment_test.go:229: easy-sample-1-reverse-false FAIL delta=17.884073 SNR=2.126270 correlation=0.721935
+    texture_alignment_test.go:229: easy-sample-1-reverse-true FAIL delta=18.033145 SNR=2.165370 correlation=0.728520
+    texture_alignment_test.go:229: easy-sample-2-reverse-false FAIL delta=17.737265 SNR=2.127148 correlation=0.705526
+    texture_alignment_test.go:229: easy-sample-2-reverse-true FAIL delta=17.669113 SNR=2.112793 correlation=0.702795
+    texture_alignment_test.go:229: easy-sample-3-reverse-false FAIL delta=17.413902 SNR=2.070834 correlation=0.715936
+    texture_alignment_test.go:229: easy-sample-3-reverse-true FAIL delta=17.522553 SNR=2.099455 correlation=0.720769
+    texture_alignment_test.go:229: easy-sample-4-reverse-false FAIL delta=18.458700 SNR=2.222128 correlation=0.733039
+    texture_alignment_test.go:229: easy-sample-4-reverse-true FAIL delta=18.283545 SNR=2.179662 correlation=0.726258
+    texture_alignment_test.go:229: easy-sample-5-reverse-false FAIL delta=17.834266 SNR=2.135241 correlation=0.721355
+    texture_alignment_test.go:229: easy-sample-5-reverse-true FAIL delta=17.823840 SNR=2.133966 correlation=0.720925
+    texture_alignment_test.go:229: standard-sample-0-reverse-false FAIL delta=17.205716 SNR=2.043395 correlation=0.713676
+    texture_alignment_test.go:229: standard-sample-0-reverse-true FAIL delta=17.350852 SNR=2.077752 correlation=0.719544
+    texture_alignment_test.go:229: standard-sample-1-reverse-false FAIL delta=17.884073 SNR=2.126270 correlation=0.721935
+    texture_alignment_test.go:229: standard-sample-1-reverse-true FAIL delta=18.033145 SNR=2.165370 correlation=0.728520
+    texture_alignment_test.go:229: standard-sample-2-reverse-false FAIL delta=17.737265 SNR=2.127148 correlation=0.705526
+    texture_alignment_test.go:229: standard-sample-2-reverse-true FAIL delta=17.669113 SNR=2.112793 correlation=0.702795
+    texture_alignment_test.go:229: standard-sample-3-reverse-false FAIL delta=17.413902 SNR=2.070834 correlation=0.715936
+    texture_alignment_test.go:229: standard-sample-3-reverse-true FAIL delta=17.522553 SNR=2.099455 correlation=0.720769
+    texture_alignment_test.go:229: standard-sample-4-reverse-false FAIL delta=18.458700 SNR=2.222128 correlation=0.733039
+    texture_alignment_test.go:229: standard-sample-4-reverse-true FAIL delta=18.283545 SNR=2.179662 correlation=0.726258
+    texture_alignment_test.go:229: standard-sample-5-reverse-false FAIL delta=17.834266 SNR=2.135241 correlation=0.721355
+    texture_alignment_test.go:229: standard-sample-5-reverse-true FAIL delta=17.823840 SNR=2.133966 correlation=0.720925
+    texture_alignment_test.go:229: enhanced-sample-0-reverse-false FAIL delta=17.205716 SNR=2.043395 correlation=0.713676
+    texture_alignment_test.go:229: enhanced-sample-0-reverse-true FAIL delta=17.350852 SNR=2.077752 correlation=0.719544
+    texture_alignment_test.go:229: enhanced-sample-1-reverse-false FAIL delta=17.884073 SNR=2.126270 correlation=0.721935
+    texture_alignment_test.go:229: enhanced-sample-1-reverse-true FAIL delta=18.033145 SNR=2.165370 correlation=0.728520
+    texture_alignment_test.go:229: enhanced-sample-2-reverse-false FAIL delta=17.737265 SNR=2.127148 correlation=0.705526
+    texture_alignment_test.go:229: enhanced-sample-2-reverse-true FAIL delta=17.669113 SNR=2.112793 correlation=0.702795
+    texture_alignment_test.go:229: enhanced-sample-3-reverse-false FAIL delta=17.413902 SNR=2.070834 correlation=0.715936
+    texture_alignment_test.go:229: enhanced-sample-3-reverse-true FAIL delta=17.522553 SNR=2.099455 correlation=0.720769
+    texture_alignment_test.go:229: enhanced-sample-4-reverse-false FAIL delta=18.458700 SNR=2.222128 correlation=0.733039
+    texture_alignment_test.go:229: enhanced-sample-4-reverse-true FAIL delta=18.283545 SNR=2.179662 correlation=0.726258
+    texture_alignment_test.go:229: enhanced-sample-5-reverse-false FAIL delta=17.834266 SNR=2.135241 correlation=0.721355
+    texture_alignment_test.go:229: enhanced-sample-5-reverse-true FAIL delta=17.823840 SNR=2.133966 correlation=0.720925
+    texture_alignment_test.go:229: hell-sample-0-reverse-false FAIL delta=17.205716 SNR=2.043395 correlation=0.713676
+    texture_alignment_test.go:229: hell-sample-0-reverse-true FAIL delta=17.350852 SNR=2.077752 correlation=0.719544
+    texture_alignment_test.go:229: hell-sample-1-reverse-false FAIL delta=17.884073 SNR=2.126270 correlation=0.721935
+    texture_alignment_test.go:229: hell-sample-1-reverse-true FAIL delta=18.033145 SNR=2.165370 correlation=0.728520
+    texture_alignment_test.go:229: hell-sample-2-reverse-false FAIL delta=17.737265 SNR=2.127148 correlation=0.705526
+    texture_alignment_test.go:229: hell-sample-2-reverse-true FAIL delta=17.669113 SNR=2.112793 correlation=0.702795
+    texture_alignment_test.go:229: hell-sample-3-reverse-false FAIL delta=17.413902 SNR=2.070834 correlation=0.715936
+    texture_alignment_test.go:229: hell-sample-3-reverse-true FAIL delta=17.522553 SNR=2.099455 correlation=0.720769
+    texture_alignment_test.go:229: hell-sample-4-reverse-false FAIL delta=18.458700 SNR=2.222128 correlation=0.733039
+    texture_alignment_test.go:229: hell-sample-4-reverse-true FAIL delta=18.283545 SNR=2.179662 correlation=0.726258
+    texture_alignment_test.go:229: hell-sample-5-reverse-false FAIL delta=17.834266 SNR=2.135241 correlation=0.721355
+    texture_alignment_test.go:229: hell-sample-5-reverse-true FAIL delta=17.823840 SNR=2.133966 correlation=0.720925
+    texture_alignment_test.go:264: L5 alignment gate FAIL
+--- FAIL: TestR042AlignmentL5 (2.94s)
+=== RUN   TestR042CoherenceConfiguration
+--- PASS: TestR042CoherenceConfiguration (0.00s)
+=== RUN   TestR042L7RejectsBoilingAndFrozen
+    texture_coherence_test.go:52: negative controls: boiling bg/fg [0.4984912096562582 0.5106930693069307]; frozen bg/fg [1 1]
+--- PASS: TestR042L7RejectsBoilingAndFrozen (0.00s)
+=== RUN   TestR042TextureSequenceBoundedAndNonrepeating
+    texture_coherence_test.go:92: 750 unique timeline positions; 47 bounded chunks, 2339632 compressed bytes
+--- PASS: TestR042TextureSequenceBoundedAndNonrepeating (2.15s)
+=== RUN   TestR042CoherenceL7
+    texture_coherence_test.go:170: classic-0 bg 0.71618..0.83766 fg 0.73218..0.81535
+    texture_coherence_test.go:170: classic-1 bg 0.71317..0.84540 fg 0.74080..0.80048
+    texture_coherence_test.go:170: classic-2 bg 0.71802..0.82830 fg 0.74119..0.82859
+    texture_coherence_test.go:170: classic-3 bg 0.71872..0.84211 fg 0.74158..0.81594
+    texture_coherence_test.go:170: classic-4 bg 0.71089..0.83440 fg 0.74707..0.82476
+    texture_coherence_test.go:170: classic-5 bg 0.71078..0.83338 fg 0.73853..0.82875
+    texture_coherence_test.go:170: easy-0 bg 0.71618..0.83766 fg 0.73218..0.81535
+    texture_coherence_test.go:170: easy-1 bg 0.71317..0.84540 fg 0.74080..0.80048
+    texture_coherence_test.go:170: easy-2 bg 0.71802..0.82830 fg 0.74119..0.82859
+    texture_coherence_test.go:170: easy-3 bg 0.71872..0.84211 fg 0.74158..0.81594
+    texture_coherence_test.go:170: easy-4 bg 0.71089..0.83440 fg 0.74707..0.82476
+    texture_coherence_test.go:170: easy-5 bg 0.71078..0.83338 fg 0.73853..0.82875
+    texture_coherence_test.go:170: standard-0 bg 0.71618..0.83766 fg 0.73218..0.81535
+    texture_coherence_test.go:170: standard-1 bg 0.71317..0.84540 fg 0.74080..0.80048
+    texture_coherence_test.go:170: standard-2 bg 0.71802..0.82830 fg 0.74119..0.82859
+    texture_coherence_test.go:170: standard-3 bg 0.71872..0.84211 fg 0.74158..0.81594
+    texture_coherence_test.go:170: standard-4 bg 0.71089..0.83440 fg 0.74707..0.82476
+    texture_coherence_test.go:170: standard-5 bg 0.71078..0.83338 fg 0.73853..0.82875
+    texture_coherence_test.go:170: enhanced-0 bg 0.71618..0.83766 fg 0.73218..0.81535
+    texture_coherence_test.go:170: enhanced-1 bg 0.71317..0.84540 fg 0.74080..0.80048
+    texture_coherence_test.go:170: enhanced-2 bg 0.71802..0.82830 fg 0.74119..0.82859
+    texture_coherence_test.go:170: enhanced-3 bg 0.71872..0.84211 fg 0.74158..0.81594
+    texture_coherence_test.go:170: enhanced-4 bg 0.71089..0.83440 fg 0.74707..0.82476
+    texture_coherence_test.go:170: enhanced-5 bg 0.71078..0.83338 fg 0.73853..0.82875
+    texture_coherence_test.go:170: hell-0 bg 0.71618..0.83766 fg 0.73218..0.81535
+    texture_coherence_test.go:170: hell-1 bg 0.71317..0.84540 fg 0.74080..0.80048
+    texture_coherence_test.go:170: hell-2 bg 0.71802..0.82830 fg 0.74119..0.82859
+    texture_coherence_test.go:170: hell-3 bg 0.71872..0.84211 fg 0.74158..0.81594
+    texture_coherence_test.go:170: hell-4 bg 0.71089..0.83440 fg 0.74707..0.82476
+    texture_coherence_test.go:170: hell-5 bg 0.71078..0.83338 fg 0.73853..0.82875
+    texture_coherence_test.go:185: L7 true-output motion agreement outside 78–90%; delivery gate FAIL
+--- FAIL: TestR042CoherenceL7 (5.05s)
+=== RUN   TestR042RigidMotionAndLifetime
+    texture_coherence_test.go:222: background speed 61.05020..109.77034 px/s, observed material flip 0.12982, countdown event target 13%, mean visible lifetime 256.41ms
+    texture_coherence_test.go:234: 100000 independent material lifetimes: mean 257.3187 ms
+--- PASS: TestR042RigidMotionAndLifetime (0.12s)
+=== RUN   TestR042LiveGlyphGeometry
+    texture_coherence_test.go:277: all alphabet: height 64..64 px, foreground speed 70.0893..99.8597, minimum foreground/background angle 139.8197 degrees
+--- PASS: TestR042LiveGlyphGeometry (2.55s)
+=== RUN   TestR042TraceDiagnostic
+    texture_coherence_test.go:318: 1 [14784 10100] [13513 8642] [14784 10100] [12384 8235]
+    texture_coherence_test.go:318: 2 [14784 10100] [13374 8716] [9345 7521] [10588 7466]
+    texture_coherence_test.go:318: 10 [14784 10100] [13443 8669] [11542 8180] [11195 7562]
+    texture_coherence_test.go:318: 20 [14784 10100] [13396 8683] [11482 8360] [11255 7611]
+    texture_coherence_test.go:318: 30 [14784 10100] [13445 8731] [11534 8317] [11269 7781]
+    texture_coherence_test.go:318: 40 [14784 10100] [13462 8564] [11529 8313] [11369 7646]
+    texture_coherence_test.go:318: 50 [14784 10100] [13417 8720] [11575 8316] [11291 7699]
+    texture_coherence_test.go:318: 60 [14784 10100] [13471 8662] [11623 8376] [11359 7587]
+    texture_coherence_test.go:318: 70 [14784 10100] [13373 8655] [11605 8396] [11147 7719]
+    texture_coherence_test.go:318: 80 [14784 10100] [13360 8645] [11566 8382] [11267 7748]
+    texture_coherence_test.go:318: 90 [14784 10100] [13457 8691] [11537 8394] [11271 7675]
+--- PASS: TestR042TraceDiagnostic (0.23s)
+=== RUN   TestR037TextureAnswerContract
+--- PASS: TestR037TextureAnswerContract (0.00s)
+=== RUN   TestR037TexturePublicAndConsumption
+--- PASS: TestR037TexturePublicAndConsumption (2.27s)
+=== RUN   TestR041TextureLegacyEight
+--- PASS: TestR041TextureLegacyEight (0.00s)
+=== RUN   TestR041TextureGates
+    texture_diagnostics_test.go:340: L1: {Status:FAIL Values:map[max_blurred_mean_delta:2.181198178762827] Limits:map[max_blurred_mean_delta:1.5]}
+    texture_diagnostics_test.go:340: L2: {Status:PASS Values:map[max_local_std_delta:0.22296260947144475] Limits:map[max_local_std_delta:1.5]}
+    texture_diagnostics_test.go:340: L3: {Status:FAIL Values:map[max_checker_demodulation_correlation:0.2654449118212231 max_checker_mask_correlation:0.3037706863220395 max_fft_peak_pair_fraction:0.004995068116194459 max_gabor_mask_correlation:0.0953744859002687 max_gabor_rim_correlation:0.04897361770300739] Limits:map[max_checker_demodulation_correlation:0.15 max_checker_mask_correlation:0.15 max_fft_peak_pair_fraction:0.01 max_gabor_mask_correlation:0.15 max_gabor_rim_correlation:0.15]}
+    texture_diagnostics_test.go:340: L4: {Status:FAIL Values:map[max_binary_probability_delta:0.03910354085184037 max_diff_rate_delta:0.02022353587890935 max_entropy_deficit_bits:0.0020780781783127367 max_grain_lag_correlation:0.06254029658284978 max_ten_frame_mean_delta:1.3698624066607579 max_thirty_frame_mean_delta:0.5595668630463706] Limits:map[max_binary_probability_delta:0.03 max_diff_rate_delta:0.02 max_entropy_deficit_bits:0.02 max_grain_lag_correlation:0.06 max_ten_frame_mean_delta:1.5 max_thirty_frame_mean_delta:1.5]}
+    texture_diagnostics_test.go:351: Texture statistical gate FAIL; see metrics.json; no security/readability approval
+--- FAIL: TestR041TextureGates (32.18s)
+=== RUN   TestR042CurrentTextContract
+=== RUN   TestR042CurrentTextContract/classic
+=== RUN   TestR042CurrentTextContract/easy
+=== RUN   TestR042CurrentTextContract/standard
+=== RUN   TestR042CurrentTextContract/enhanced
+=== RUN   TestR042CurrentTextContract/hell
+--- PASS: TestR042CurrentTextContract (6.28s)
+    --- PASS: TestR042CurrentTextContract/classic (1.36s)
+    --- PASS: TestR042CurrentTextContract/easy (1.38s)
+    --- PASS: TestR042CurrentTextContract/standard (1.23s)
+    --- PASS: TestR042CurrentTextContract/enhanced (1.14s)
+    --- PASS: TestR042CurrentTextContract/hell (1.18s)
+=== RUN   TestR042AllLiveModesUseCleanPool
+--- PASS: TestR042AllLiveModesUseCleanPool (1.19s)
+=== RUN   TestR042CleanVerifierAndExpiry
+--- PASS: TestR042CleanVerifierAndExpiry (1.12s)
+=== RUN   TestR042SwimmingEnvelope
+    texture_r042_test.go:124: classic maximum glyph-center speed 9.482 px/s (fixed fixture)
+    texture_r042_test.go:124: easy maximum glyph-center speed 9.482 px/s (fixed fixture)
+    texture_r042_test.go:124: standard maximum glyph-center speed 9.482 px/s (fixed fixture)
+    texture_r042_test.go:124: enhanced maximum glyph-center speed 9.482 px/s (fixed fixture)
+    texture_r042_test.go:124: hell maximum glyph-center speed 9.482 px/s (fixed fixture)
+--- PASS: TestR042SwimmingEnvelope (0.02s)
+=== RUN   TestR042CleanBaselineResamplesRejectedLayouts
+--- PASS: TestR042CleanBaselineResamplesRejectedLayouts (0.01s)
+=== RUN   TestR041TextureAlphabetGeometry
+--- PASS: TestR041TextureAlphabetGeometry (0.73s)
+=== RUN   TestR041TextureNoiseLifetime
+--- PASS: TestR041TextureNoiseLifetime (0.00s)
+=== RUN   TestR041TextureLive
+--- PASS: TestR041TextureLive (6.05s)
+=== RUN   TestR041TextureDeterminismAndIndependentStatic
+--- PASS: TestR041TextureDeterminismAndIndependentStatic (0.18s)
+=== RUN   TestR042WebGLRealFrames
+    texture_webgl_test.go:79: PASS real Linux WebGL: five levels, 31 frames/level equal to server pixels, buffer discarded, pause hidden, callback FPS measured. Human readability NOT_RUN.
+        
+    texture_webgl_test.go:105: real WebGL L5 classic delta=17.205716 snr=2.043395 correlation=0.713676
+    texture_webgl_test.go:105: real WebGL L5 classic delta=17.350852 snr=2.077752 correlation=0.719544
+    texture_webgl_test.go:105: real WebGL L5 easy delta=17.205716 snr=2.043395 correlation=0.713676
+    texture_webgl_test.go:105: real WebGL L5 easy delta=17.350852 snr=2.077752 correlation=0.719544
+    texture_webgl_test.go:105: real WebGL L5 standard delta=17.205716 snr=2.043395 correlation=0.713676
+    texture_webgl_test.go:105: real WebGL L5 standard delta=17.350852 snr=2.077752 correlation=0.719544
+    texture_webgl_test.go:105: real WebGL L5 enhanced delta=17.205716 snr=2.043395 correlation=0.713676
+    texture_webgl_test.go:105: real WebGL L5 enhanced delta=17.350852 snr=2.077752 correlation=0.719544
+    texture_webgl_test.go:105: real WebGL L5 hell delta=17.205716 snr=2.043395 correlation=0.713676
+    texture_webgl_test.go:105: real WebGL L5 hell delta=17.350852 snr=2.077752 correlation=0.719544
+--- FAIL: TestR042WebGLRealFrames (13.97s)
+=== RUN   TestR029BrowserIntegration
+    visual_browser_test.go:80: PASS Linux browser: three original questions, archive, 19 catalog render/level combinations, adaptive-negative static display conditions, single-mode dropdown, same mode on refresh and wrong answer, real redeem/business verification, classic r027 motion
+        
+--- PASS: TestR029BrowserIntegration (82.31s)
+=== RUN   TestR031RejectCandidatesOutsideHellBeforeSideEffects
+--- PASS: TestR031RejectCandidatesOutsideHellBeforeSideEffects (0.01s)
+=== RUN   TestR033CatalogAndDefaultFollowAuthorizedOrder
+=== RUN   TestR033CatalogAndDefaultFollowAuthorizedOrder/priority
+=== RUN   TestR033CatalogAndDefaultFollowAuthorizedOrder/relief
+=== RUN   TestR033CatalogAndDefaultFollowAuthorizedOrder/historical
+=== RUN   TestR033CatalogAndDefaultFollowAuthorizedOrder/intersection
+=== RUN   TestR033CatalogAndDefaultFollowAuthorizedOrder/site-disabled
+=== RUN   TestR033CatalogAndDefaultFollowAuthorizedOrder/global-disabled
+=== RUN   TestR033CatalogAndDefaultFollowAuthorizedOrder/no-overlap
+--- PASS: TestR033CatalogAndDefaultFollowAuthorizedOrder (1.15s)
+    --- PASS: TestR033CatalogAndDefaultFollowAuthorizedOrder/priority (0.01s)
+    --- PASS: TestR033CatalogAndDefaultFollowAuthorizedOrder/relief (0.01s)
+    --- PASS: TestR033CatalogAndDefaultFollowAuthorizedOrder/historical (0.00s)
+    --- PASS: TestR033CatalogAndDefaultFollowAuthorizedOrder/intersection (1.13s)
+    --- PASS: TestR033CatalogAndDefaultFollowAuthorizedOrder/site-disabled (0.00s)
+    --- PASS: TestR033CatalogAndDefaultFollowAuthorizedOrder/global-disabled (0.00s)
+    --- PASS: TestR033CatalogAndDefaultFollowAuthorizedOrder/no-overlap (0.00s)
+=== RUN   TestR031OriginalDefaultsAndDirectGeneration
+--- PASS: TestR031OriginalDefaultsAndDirectGeneration (0.13s)
+=== RUN   TestR033RejectOriginalAndUnresolvedHell
+--- PASS: TestR033RejectOriginalAndUnresolvedHell (0.00s)
+=== RUN   TestR029LiveMatrixAndPrivateBoundary
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/r027/classic
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/r027/easy
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/r027/standard
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/r027/enhanced
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/negative/hell
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/deconstructed/hell
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/contour/hell
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/fragmented/hell
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/gestalt/hell
+=== RUN   TestR029LiveMatrixAndPrivateBoundary/texture/hell
+--- PASS: TestR029LiveMatrixAndPrivateBoundary (1.27s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/r027/classic (0.01s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/r027/easy (0.02s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/r027/standard (0.02s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/r027/enhanced (0.02s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/negative/hell (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/deconstructed/hell (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/contour/hell (0.01s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/fragmented/hell (0.00s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/gestalt/hell (0.01s)
+    --- PASS: TestR029LiveMatrixAndPrivateBoundary/texture/hell (1.17s)
+=== RUN   TestR029PolicyFailClosedAndReplacement
+--- PASS: TestR029PolicyFailClosedAndReplacement (0.01s)
+=== RUN   TestR029HTTPFailureAndStrictGrading
+--- PASS: TestR029HTTPFailureAndStrictGrading (0.02s)
+=== RUN   TestR029CandidateConcurrencyAndPolicyRevocation
+--- PASS: TestR029CandidateConcurrencyAndPolicyRevocation (1.12s)
+=== RUN   TestR029RuntimeBatch
+    visual_integration_test.go:324: r027 n=20 maximum_png_bytes=47198 p50_us=16111 p95_us=23246 (this host/process only)
+    visual_integration_test.go:324: negative n=5 maximum_png_bytes=5427 p50_us=1511 p95_us=1662 (this host/process only)
+    visual_integration_test.go:324: deconstructed n=5 maximum_png_bytes=5538 p50_us=1518 p95_us=1899 (this host/process only)
+    visual_integration_test.go:324: contour n=5 maximum_png_bytes=18818 p50_us=4376 p95_us=4996 (this host/process only)
+    visual_integration_test.go:324: fragmented n=5 maximum_png_bytes=4600 p50_us=3345 p95_us=3570 (this host/process only)
+    visual_integration_test.go:324: gestalt n=5 maximum_png_bytes=3596 p50_us=1408 p95_us=1752 (this host/process only)
+    visual_integration_test.go:324: texture n=5 maximum_png_bytes=38865 p50_us=1114037 p95_us=1123331 (this host/process only)
+--- PASS: TestR029RuntimeBatch (5.93s)
+=== RUN   TestR029CrossOriginSDK
+    visual_sdk_test.go:65: PASS Linux cross-origin SDK: entry real siteverify + wrong secret/replay; hold, single/multiple text modes, refresh rotation and level changes; invalid options, forged messages, reset/destroy, exact application Origin
+        
+--- PASS: TestR029CrossOriginSDK (11.95s)
+FAIL
+FAIL	epocha.foundation	209.795s
+=== RUN   TestCleanReadingAndCase
+--- PASS: TestCleanReadingAndCase (0.03s)
+=== RUN   TestEmptyMaskCannotMatch
+--- PASS: TestEmptyMaskCannotMatch (0.00s)
+PASS
+ok  	epocha.foundation/experiments/visual-language/recognize	0.029s
+?   	epocha.foundation/experiments/visual-language/serve	[no test files]
+FAIL

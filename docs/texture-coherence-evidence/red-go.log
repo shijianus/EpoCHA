@@ -1,0 +1,15 @@
+=== RUN   TestR042CoherenceConfiguration
+    texture_coherence_test.go:14: classic refresh 0.2000 outside 10–14%
+    texture_coherence_test.go:18: classic redraw interval 166.67ms
+    texture_coherence_test.go:14: easy refresh 0.2200 outside 10–14%
+    texture_coherence_test.go:18: easy redraw interval 151.52ms
+    texture_coherence_test.go:14: standard refresh 0.2400 outside 10–14%
+    texture_coherence_test.go:18: standard redraw interval 138.89ms
+    texture_coherence_test.go:14: enhanced refresh 0.2700 outside 10–14%
+    texture_coherence_test.go:18: enhanced redraw interval 123.46ms
+    texture_coherence_test.go:14: hell refresh 0.3000 outside 10–14%
+    texture_coherence_test.go:18: hell redraw interval 111.11ms
+--- FAIL: TestR042CoherenceConfiguration (0.00s)
+FAIL
+FAIL	epocha.foundation	0.003s
+FAIL

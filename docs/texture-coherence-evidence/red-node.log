@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: Texture WebGL: real shader contract, no interpolation, hidden pause, cleanup
+not ok 1 - Texture WebGL: real shader contract, no interpolation, hidden pause, cleanup
+  ---
+  duration_ms: 2.165916
+  type: 'test'
+  location: '/dev/shm/epocha-coherence.I3IoXW69/src/texture-playback.test.mjs:7:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 60
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 60
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///dev/shm/epocha-coherence.I3IoXW69/src/texture-playback.test.mjs:15:49)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: Texture Canvas 2D compatibility after WebGL unavailable
+ok 2 - Texture Canvas 2D compatibility after WebGL unavailable
+  ---
+  duration_ms: 2.154559
+  type: 'test'
+  ...
+# Subtest: Texture Canvas 2D compatibility after WebGL context-throws
+ok 3 - Texture Canvas 2D compatibility after WebGL context-throws
+  ---
+  duration_ms: 0.524789
+  type: 'test'
+  ...
+# Subtest: Texture Canvas 2D compatibility after WebGL shader
+ok 4 - Texture Canvas 2D compatibility after WebGL shader
+  ---
+  duration_ms: 0.619
+  type: 'test'
+  ...
+# Subtest: Texture Canvas 2D compatibility after WebGL upload
+ok 5 - Texture Canvas 2D compatibility after WebGL upload
+  ---
+  duration_ms: 0.607543
+  type: 'test'
+  ...
+# Subtest: Texture explains failure when neither drawing backend is available
+ok 6 - Texture explains failure when neither drawing backend is available
+  ---
+  duration_ms: 0.620002
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 5
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 62.767418

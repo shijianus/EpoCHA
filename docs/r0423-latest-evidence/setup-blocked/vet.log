@@ -1,0 +1,2 @@
+go: downloading modernc.org/sqlite v1.46.1
+engine.go:21:2: module lookup disabled by GOPROXY=off

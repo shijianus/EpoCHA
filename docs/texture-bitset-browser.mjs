@@ -35,7 +35,40 @@ try {
  })()`);
  const expected=await fetch(base+'/hashes').then(r=>r.json());
  assert.deepEqual(result.hashes,expected);assert.equal(result.loopHash,expected[0]);assert.equal(result.hidden,true);assert.equal(result.disposed,true);
- const report={status:'PASS',platform:process.platform,browser:await call('Browser.getVersion'),...result};
+ await call('Page.addScriptToEvaluateOnNewDocument',{source:`
+  if(location.pathname.endsWith('-frame')){
+   globalThis.loadingLabels=[];
+   new MutationObserver(()=>{const i=document.querySelector('#instruction'),m=document.querySelector('#motion');if(i&&m)loadingLabels.push([i.textContent,m.textContent])}).observe(document,{childList:true,subtree:true,characterData:true});
+  }`});
+ await call('Network.enable');await call('Network.setCacheDisabled',{cacheDisabled:true});
+ await call('Page.navigate',{url:base+'/play/text-recognition?level=hell&render_mode=texture'});
+ await until(()=>evaluate('!!document.querySelector(".epocha-entry")'));
+ await call('Fetch.enable',{patterns:[{urlPattern:base+'/api/challenge',requestStage:'Response'}]});
+ let pauses=0;
+ ws.addEventListener('message',({data})=>{const m=JSON.parse(data);if(m.method==='Fetch.requestPaused'){pauses++;void delay(2000).then(()=>call('Fetch.continueRequest',{requestId:m.params.requestId})).catch(()=>{})}});
+ const start=Date.now();await evaluate('document.querySelector(".epocha-entry").click()');
+ const frame='document.querySelector("iframe")?.contentDocument';
+ await until(()=>evaluate(`!!${frame}?.querySelector('#instruction')`));
+ const loading=await evaluate(`({instruction:${frame}.querySelector('#instruction').textContent,motion:${frame}.querySelector('#motion').textContent})`);
+ assert.equal(loading.instruction,'从左到右输入六位大写字母或数字（不区分大小写）。');assert.notEqual(loading.motion,'动画速度');
+ await until(()=>evaluate(`${frame}?.querySelector('#sample')?.dataset.ready`));
+ const readyMs=Date.now()-start;
+ const labels=await evaluate(`document.querySelector('iframe').contentWindow.loadingLabels`);
+ assert.ok(labels.length>0);assert.ok(labels.every(([i,m])=>i==='从左到右输入六位大写字母或数字（不区分大小写）。'&&m!=='动画速度'),JSON.stringify(labels));
+ await evaluate(`${frame}.querySelector('#motion').click()`);
+ assert.equal(await evaluate(`(()=>{const c=${frame}.querySelector('#sample');return c.getContext('2d').getImageData(0,0,c.width,c.height).data.every(v=>v===0)})()`),true);
+ await evaluate(`${frame}.querySelector('#motion').click()`);
+ await call('Fetch.disable');
+ await delay(2100);const refreshStart=Date.now();await evaluate(`${frame}.querySelector('#refresh').click()`);
+ await until(()=>evaluate(`${frame}?.querySelector('#sample')?.dataset.ready`));
+ const refreshReadyMs=Date.now()-refreshStart;
+ const afterLabels=await evaluate(`document.querySelector('iframe').contentWindow.loadingLabels`);
+ assert.ok(afterLabels.every(([i,m])=>i==='从左到右输入六位大写字母或数字（不区分大小写）。'&&m!=='动画速度'));
+ assert.equal(pauses,1);
+ const shot=await call('Page.captureScreenshot',{format:'png'});await writeFile(join(out,'texture.png'),Buffer.from(shot.data,'base64'));
+ const ui={status:'PASS',loading,labelsObserved:afterLabels.length,injectedResponseDelayMs:2000,readyMs,refreshReadyMs};
+ await writeFile(join(out,'loading-ui.json'),JSON.stringify(ui,null,2));
+ const report={status:'PASS',ui,platform:process.platform,browser:await call('Browser.getVersion'),...result};
  await writeFile(join(out,'pixels.json'),JSON.stringify(report,null,2));
  console.log(JSON.stringify({status:'PASS',frames:60,bytes:result.bytes,backend:result.backend}));
 }finally{ws?.close();if(browser.exitCode===null)browser.kill('SIGTERM');await exited;await rm(profile,{recursive:true,force:true})}

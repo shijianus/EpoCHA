@@ -2,6 +2,7 @@ package main
 
 import (
  "crypto/sha256"
+	"encoding/base64"
  "encoding/hex"
  "encoding/json"
  "fmt"
@@ -23,12 +24,18 @@ func TestR045BitsetBrowserPixels(t *testing.T) {
   h:=sha256.Sum256(rgba);hashes[frame]=hex.EncodeToString(h[:])
  }
  static:=newHandler()
+ e:=testEngine(t)
+ var api http.Handler
+ ready:=make(chan struct{})
  s:=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){switch r.URL.Path{
  case "/fixture":w.Header().Set("Content-Type","text/html");fmt.Fprint(w,`<!doctype html><canvas width="264" height="96"></canvas><script src="/texture-playback.js"></script><script>globalThis.fixtureReady=true</script>`)
  case "/bits":sendTextureBits(w,r,challengeDTO{RenderMode:"texture",RendererVersion:textureVersion,TextureFrames:60,TextureBits:g.textureBits,Mime:g.mime})
  case "/hashes":_ = json.NewEncoder(w).Encode(hashes)
- default:static.ServeHTTP(w,r)
+ default:if len(r.URL.Path)>=5&&r.URL.Path[:5]=="/api/"{<-ready;api.ServeHTTP(w,r)}else{static.ServeHTTP(w,r)}
  }}));defer s.Close()
+ if err=e.configureVisualModes([]string{"texture"});err!=nil{t.Fatal(err)}
+ if err=e.syncSites([]siteConfig{{ID:"test",Digest:base64.RawURLEncoding.EncodeToString(e.digest("secret","test-secret")),Origins:[]string{s.URL},VisualModes:[]string{"texture"}}});err!=nil{t.Fatal(err)}
+ api=newAPIHandler(e,s.URL,"test","test-secret");close(ready)
  log,err:=exec.CommandContext(t.Context(),"node","docs/texture-bitset-browser.mjs",s.URL,out).CombinedOutput()
  _=os.WriteFile(filepath.Join(out,"browser.log"),log,0600)
  if err!=nil{t.Fatalf("Linux bitset browser: %v\n%s",err,log)};t.Log(string(log))

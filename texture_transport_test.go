@@ -138,6 +138,39 @@ func textureTransportTrial(t *testing.T, answer string, seed uint64) ([]*image.P
 				}
 			}
 		}
+		// Coupled flips can escape a one-component local minimum without
+		// changing any transport edge. Work is bounded independently of data.
+		worst := 0.
+		for _, v := range residual {
+			worst = max(worst, math.Abs(v))
+		}
+		if worst > 1.1 {
+			for pair := 0; pair < 4096; pair++ {
+				key := textureHash(seed ^ uint64(pass)*0xd1b54a32d192ed03 ^ uint64(pair))
+				a := int(key % uint64(components))
+				b := int(textureHash(key) % uint64(components))
+				if a == b {
+					continue
+				}
+				va, vb := coefficients[a*textureFrames:(a+1)*textureFrames], coefficients[b*textureFrames:(b+1)*textureFrames]
+				gain := 0.
+				for frame := range residual {
+					before := residual[frame] * residual[frame]
+					after := residual[frame] - 2*(va[frame]+vb[frame])
+					after *= after
+					gain += before*before + .1*before - after*after - .1*after
+				}
+				if gain > 1e-12 {
+					polarity[a] ^= 1
+					polarity[b] ^= 1
+					changed = true
+					for frame := range residual {
+						residual[frame] -= 2 * (va[frame] + vb[frame])
+						va[frame], vb[frame] = -va[frame], -vb[frame]
+					}
+				}
+			}
+		}
 		if !changed {
 			break
 		}

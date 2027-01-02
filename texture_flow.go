@@ -38,17 +38,20 @@ func (s textureScene) drift(frame int) int {
 	return k - 5
 }
 func (s textureScene) pose(_ int, seconds float64) (float64, float64, float64) {
-	return 0, float64(2 * s.drift(int(seconds*textureFPS+.000001))), 0
+	frame := int(seconds*textureFPS + .000001)
+	return float64(2 * max(-4, min(4, s.drift(frame+15)))), float64(2 * s.drift(frame)), 0
 }
 func (s textureScene) masks(seconds float64) candidateFrame {
 	f := candidateFrame{Mode: "texture"}
-	dy := 2 * s.drift(int(seconds*textureFPS+.000001))
+	px, py, _ := s.pose(0, seconds)
+	dx, dy := int(px), int(py)
 	for i, source := range s.base.Glyphs {
 		g := make([]uint8, candidatePixels)
 		for y := 0; y < frameHeight; y++ {
 			sy := y - dy
 			if sy >= 0 && sy < frameHeight {
-				copy(g[y*frameWidth:(y+1)*frameWidth], source[sy*frameWidth:(sy+1)*frameWidth])
+				x0, x1 := max(0, dx), min(frameWidth, frameWidth+dx)
+				copy(g[y*frameWidth+x0:y*frameWidth+x1], source[sy*frameWidth+x0-dx:sy*frameWidth+x1-dx])
 			}
 		}
 		f.Glyphs[i] = g

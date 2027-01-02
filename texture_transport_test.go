@@ -145,10 +145,11 @@ func textureTransportAttempt(t *testing.T, answer string, seed uint64) ([]*image
 	// Choose the initial polarity of whole transport components. A component
 	// flip preserves every temporal equality, including disocclusions and seam.
 	coefficients := make([]float64, components*textureFrames)
-	weights := make(map[int][]float64)
+	weights := make(map[[2]int][]float64)
 	var residual [textureFrames]float64
 	for frame := 0; frame < textureFrames; frame++ {
-		key := f.scene.drift(frame)
+		x, y, _ := f.scene.pose(0, float64(frame)/textureFPS)
+		key := [2]int{int(x), int(y)}
 		w, ok := weights[key]
 		if !ok {
 			coverage := textureCoverage(masks[frame])

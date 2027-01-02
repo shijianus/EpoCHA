@@ -91,16 +91,6 @@ func newAPIHandler(e *engine, base, demoSite, demoSecret string) http.Handler {
 			sendJSON(w, 403, map[string]string{"error": "request-rejected"})
 			return
 		}
-		if r.URL.Path == "/api/challenge" {
-			select {
-			case challengeDeliveries <- struct{}{}:
-				defer func() { <-challengeDeliveries }()
-			default:
-				w.Header().Set("Retry-After", "1")
-				sendJSON(w, 429, map[string]string{"error": "rate-limited"})
-				return
-			}
-		}
 		switch r.URL.Path {
 		case "/api/challenge":
 			var req struct {
@@ -115,6 +105,16 @@ func newAPIHandler(e *engine, base, demoSite, demoSecret string) http.Handler {
 			}
 			if !decode(w, r, &req) {
 				return
+			}
+			if canonicalQuestionType(req.Type) == textRecognitionType.ID {
+				select {
+				case challengeDeliveries <- struct{}{}:
+					defer func() { <-challengeDeliveries }()
+				default:
+					w.Header().Set("Retry-After", "1")
+					sendJSON(w, 429, map[string]string{"error": "rate-limited"})
+					return
+				}
 			}
 			q, err := e.issueVisualReplacing(r.Context(), req.Site, req.Origin, req.Level, req.Type, req.Mode, req.Replace, req.RenderMode, req.Prepare)
 			if err != nil {

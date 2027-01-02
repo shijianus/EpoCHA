@@ -1565,6 +1565,8 @@ CF Worker/DO 仅在 §12 的重新评估结论为"做"时才实施，届时先�
 
 ## 19. 变更日志
 
+- 2027-01-02 **动态Texture边界相干性续修（ADR-050）**：仅r040研发分支改闭合整数输运与二维整格漂移；含遮挡L7改善，L5仍有可辨字形，未验收、不更新公开实例。见[Linux续修收据](https://github.com/shijianus/EpoCHA/blob/codex/texture-flow-r042/docs/TEXTURE-TRANSPORT-VALIDATION.md)。
+
 - 2027-01-02 **动态Texture位流止血候选（ADR-049）**：仅独立r040第三题动态texture改为60帧1-bit二进制/gzip、整数分段运动与加载态锁定；Linux实测题面47.608KB，但L7及更强逐帧对齐L5仍FAIL，禁止更新公开实例。见[本轮未通过验收记录](https://github.com/shijianus/EpoCHA/blob/codex/texture-flow-r042/docs/TEXTURE-BITSET-VALIDATION.md)。
 
 - 2027-01-02：按用户要求将最新 R042.3 独立部署并在指定 Instabox Linux 重新稽核；保留旧 8547/R042.2 与 8546/R043。平台达到 16 个公网入口上限后，经用户明确授权只回收历史 8540 的公网入口，旧进程、源码及数据保留。见 ADR-047 与 [本轮部署、真实退出码及证据](https://github.com/shijianus/EpoCHA/blob/codex/texture-flow-r042/docs/DEPLOYMENT-R0423-2027-01-02.md)；实验部署不表示统计、真人或抗 AI/OCR 验收通过。

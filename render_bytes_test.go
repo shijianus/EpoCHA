@@ -15,9 +15,9 @@ func TestR030ExactImageByteAccounting(t *testing.T) {
 }
 
 func TestR042TextureSequenceByteAccounting(t *testing.T) {
-	g := generated{image: base64.StdEncoding.EncodeToString(make([]byte, 17)), textureImages: []string{base64.StdEncoding.EncodeToString(make([]byte, 23)), base64.StdEncoding.EncodeToString(make([]byte, 31))}}
+	g := generated{image: base64.StdEncoding.EncodeToString(make([]byte, 17)), textureBits: make([]byte, 54)}
 	if got := g.imagePayloadBytes(); got != 71 {
-		t.Fatal("texture chunks omitted from byte accounting", got)
+		t.Fatal("texture bits omitted from byte accounting", got)
 	}
 	if got := (generated{image: base64.StdEncoding.EncodeToString(make([]byte, 17))}).imagePayloadBytes(); got != 17 {
 		t.Fatal("single-image accounting changed", got)

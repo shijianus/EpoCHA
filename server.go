@@ -161,7 +161,7 @@ func newHandler() http.Handler {
 			return
 		}
 		if (path == "/text-recognition-frame" || path == "/letters-frame" || path == "/letters-veil-frame") &&
-			(r.URL.Query().Get("render_mode") == "texture" || (r.URL.Query().Get("render_mode") == "" && r.URL.Query().Get("level") == "hell")) {
+			r.URL.Query().Get("render_mode") == "texture" {
 			v.data = bytes.ReplaceAll(v.data, []byte("从左到右输入六位字符，区分大小写。"), []byte("从左到右输入六位大写字母或数字（不区分大小写）。"))
 			v.data = bytes.ReplaceAll(v.data, []byte(">动画速度<"), []byte(">暂停动态（隐藏）<"))
 		}

@@ -177,7 +177,7 @@
   }
   async function load(message = "", replace = "") {
     const requested = modes[nextMode];
-    loadingTexture = requested === "texture" || (requested === undefined && level === "hell");
+    loadingTexture = requested === "texture";
     clear();
     controller = new AbortController();
     const {signal} = controller;

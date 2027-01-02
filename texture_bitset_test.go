@@ -18,8 +18,8 @@ func TestR045TextureCompactSequence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if g.textureFrames < 60 || g.textureFrames > 75 || g.image != "" || len(g.textureImages) != 0 || g.mime != "application/vnd.epocha.texture-bitset" {
-		t.Fatalf("Texture must use 60–75 bitset frames without PNG/base64: frames=%d mime=%s chunks=%d", g.textureFrames, g.mime, len(g.textureImages))
+	if g.textureFrames < 60 || g.textureFrames > 75 || g.image != "" || g.mime != "application/vnd.epocha.texture-bitset" {
+		t.Fatalf("Texture must use 60–75 bitset frames without PNG/base64: frames=%d mime=%s", g.textureFrames, g.mime)
 	}
 	if n := g.imagePayloadBytes(); n == 0 || n > 90000 {
 		t.Fatal("frame budget", n)
@@ -85,4 +85,14 @@ func TestR045TextureLoadingHTML(t *testing.T) {
 	if !bytes.Contains(w.Body.Bytes(), []byte("从左到右输入六位大写字母或数字（不区分大小写）。")) || strings.Contains(w.Body.String(), ">动画速度<") || strings.Contains(w.Body.String(), "六位字符，区分大小写") {
 		t.Fatal("Texture first HTML paints stale instruction or controls")
 	}
+}
+
+func TestR045TextureLoopAndScope(t *testing.T) {
+ flow,err:=newTextureFlow("AC7DFQ","hell",4201);if err!=nil{t.Fatal(err)}
+ first,_,err:=flow.next(t.Context());if err!=nil{t.Fatal(err)}
+ for frame:=1;frame<=60;frame++{tile,_,err:=flow.next(t.Context());if err!=nil{t.Fatal(err)};if frame==60&&!bytes.Equal(first.Pix,tile.Pix){t.Fatal("loop does not close exactly")}}
+ for _,mode:=range []string{"r027","contour","relief","adaptive"}{
+  r:=httptest.NewRequest("GET","/text-recognition-frame?level=hell&render_mode="+mode,nil);w:=httptest.NewRecorder();newHandler().ServeHTTP(w,r)
+  if !bytes.Contains(w.Body.Bytes(),[]byte("六位字符，区分大小写"))||!bytes.Contains(w.Body.Bytes(),[]byte(">动画速度<")){t.Fatal("other mode initial HTML changed",mode)}
+ }
 }

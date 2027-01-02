@@ -8,18 +8,11 @@ import (
 	"strings"
 )
 
-// Preserve the historical static palette/layout.
+// Dynamic palette; the historical static palette/layout remains separate.
 var textureLivePalette = color.Palette{color.RGBA{80, 88, 96, 255}, color.RGBA{226, 224, 216, 255}}
 
-const textureChunkFrames = 16
-const textureChunkRows = 4
-
 func (g generated) imagePayloadBytes() int {
-	total := pngPayloadBytes(g.image) + len(g.textureBits)
-	for _, chunk := range g.textureImages {
-		total += pngPayloadBytes(chunk)
-	}
-	return total
+	return pngPayloadBytes(g.image) + len(g.textureBits)
 }
 
 func textureLiveMasks(answer string, rng *rand.Rand) (candidateFrame, error) {

@@ -10,7 +10,7 @@ import (
 
 func decodeTexture(t *testing.T, g generated) *image.Paletted {
 	t.Helper()
-	if g.mime != textureBitsetMIME || len(g.textureBits) != 60*textureFrameBytes || g.image != "" || len(g.textureImages) != 0 || !validTextureAnswer(g.answer) {
+	if g.mime != textureBitsetMIME || len(g.textureBits) != 60*textureFrameBytes || g.image != "" || !validTextureAnswer(g.answer) {
 		t.Fatal("invalid Texture bitset")
 	}
 	pal := image.NewPaletted(image.Rect(0, 0, frameWidth*textureColumns, frameHeight*textureRows), textureLivePalette)

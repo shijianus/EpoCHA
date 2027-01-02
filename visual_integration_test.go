@@ -62,24 +62,18 @@ func TestR029LiveMatrixAndPrivateBoundary(t *testing.T) {
 					t.Fatal("fresh mixed character sample missing")
 				}
 				answers[answer] = true
-				raw, err := base64.StdEncoding.DecodeString(q.Image)
-				if err != nil || len(raw) > 65536 {
-					t.Fatal("asset budget")
-				}
-				im, err := png.Decode(bytes.NewReader(raw))
-				if err != nil {
-					t.Fatal(err)
-				}
-				width, height := 264, 96
-				if mode == "r027" {
-					width, height = 1056, 288
-				}
-				if mode == "texture" {
-					width, height = frameWidth*textureColumns, frameHeight*textureChunkRows
-				}
-				if im.Bounds().Dx() != width || im.Bounds().Dy() != height {
-					t.Fatal("presentation dimensions")
-				}
+                var raw []byte
+                if mode == "texture" {
+                    raw = q.TextureBits
+                    if q.Image != "" || q.Mime != textureBitsetMIME || len(raw) != 60*textureFrameBytes || q.TextureFrames != 60 { t.Fatal("Texture bitset budget/format") }
+                } else {
+                    raw,err=base64.StdEncoding.DecodeString(q.Image)
+                    if err!=nil||len(raw)>65536{t.Fatal("asset budget")}
+                    im,err:=png.Decode(bytes.NewReader(raw));if err!=nil{t.Fatal(err)}
+                    width,height:=264,96
+                    if mode=="r027"{width,height=1056,288}
+                    if im.Bounds().Dx()!=width||im.Bounds().Dy()!=height{t.Fatal("presentation dimensions")}
+                }
 				if q.RenderMode != mode || q.Presentation != visualPresentation(mode) {
 					t.Fatal("presentation metadata")
 				}

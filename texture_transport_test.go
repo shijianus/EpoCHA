@@ -25,6 +25,29 @@ func TestR046ServedFlowMatchesValidatedTransport(t *testing.T) {
 	}
 }
 
+func TestR046MaskDriftsInBothIntegerAxes(t *testing.T) {
+	f, err := newTextureFlow("AC7DFQ", "hell", 4201)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seenX := map[int]bool{}
+	px, py := 0., 0.
+	for frame := 0; frame <= textureFrames; frame++ {
+		x, y, angle := f.scene.pose(0, float64(frame)/textureFPS)
+		if angle != 0 || int(x)%2 != 0 || int(y)%2 != 0 || math.Abs(x) > 8 || math.Abs(y) > 10 {
+			t.Fatal("noninteger mask motion")
+		}
+		if frame > 0 && (math.Abs(x-px) > 2 || math.Abs(y-py) > 2 || (frame%3 != 0 && (x != px || y != py))) {
+			t.Fatal("abrupt mask drift")
+		}
+		seenX[int(x)] = true
+		px, py = x, y
+	}
+	if len(seenX) < 8 {
+		t.Fatal("mask still only drifts vertically")
+	}
+}
+
 // Experimental final-pixel transport. Never used to serve a challenge until
 // the spatial and temporal gates pass together. All state stays server-side.
 func textureTransportTrial(t *testing.T, answer string, seed uint64) ([]*image.Paletted, []candidateFrame, [][]uint8) {

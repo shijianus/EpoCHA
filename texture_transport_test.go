@@ -35,8 +35,10 @@ func textureTransportTrial(t *testing.T, answer string, seed uint64) ([]*image.P
 		}
 	}
 	state, values := make([]uint8, nodes), make([]uint8, nodes)
+	component := make([]int, nodes)
+	components := 0
 	flip := func(p int) uint8 {
-		if textureHash(seed ^ uint64(p)*0xd1b54a32d192ed03 ^ 0x7215ba97)%10000 < 300 {
+		if textureHash(seed ^ uint64(p)*0xd1b54a32d192ed03 ^ 0x7215ba97)%10000 < 330 {
 			return 1
 		}
 		return 0
@@ -62,10 +64,13 @@ func textureTransportTrial(t *testing.T, answer string, seed uint64) ([]*image.P
 			anchor := int(textureHash(seed^uint64(p)^0x4635fbd2) % uint64(len(cycle)))
 			root := cycle[anchor]
 			values[root] = uint8(textureHash(seed^uint64(root)^0xa15736d1) & 1)
+			component[root] = components
+			components++
 			state[root] = 2
 			for k := 1; k < len(cycle); k++ {
 				u := cycle[(anchor-k+len(cycle))%len(cycle)]
 				values[u] = values[parent[u]] ^ flip(u)
+				component[u] = component[parent[u]]
 				state[u] = 2
 			}
 		}
@@ -73,9 +78,70 @@ func textureTransportTrial(t *testing.T, answer string, seed uint64) ([]*image.P
 			u := path[i]
 			if state[u] != 2 {
 				values[u] = values[parent[u]] ^ flip(u)
+				component[u] = component[parent[u]]
 				state[u] = 2
 			}
 		}
+	}
+	// Choose the initial polarity of whole transport components. A component
+	// flip preserves every temporal equality, including disocclusions and seam.
+	coefficients := make([]float64, components*textureFrames)
+	weights := make(map[int][]float64)
+	var residual [textureFrames]float64
+	for frame := 0; frame < textureFrames; frame++ {
+		key := f.scene.drift(frame)
+		w, ok := weights[key]
+		if !ok {
+			coverage := textureCoverage(masks[frame])
+			n := 0
+			for _, inside := range coverage {
+				if inside {
+					n++
+				}
+			}
+			w = make([]float64, candidatePixels)
+			for p, inside := range coverage {
+				w[p] = -1 / float64(candidatePixels-n)
+				if inside {
+					w[p] = 1 / float64(n)
+				}
+			}
+			w = textureGaussian(w)
+			weights[key] = w
+		}
+		for p, v := range values[frame*cells : (frame+1)*cells] {
+			x, y := p%textureNoiseWidth*2, p/textureNoiseWidth*2
+			weight := w[y*frameWidth+x] + w[y*frameWidth+x+1] + w[(y+1)*frameWidth+x] + w[(y+1)*frameWidth+x+1]
+			coefficient := (float64(v) - .5) * 138 * weight
+			coefficients[component[frame*cells+p]*textureFrames+frame] += coefficient
+			residual[frame] += coefficient
+		}
+	}
+	polarity := make([]uint8, components)
+	for pass := 0; pass < 8; pass++ {
+		changed := false
+		for c := 0; c < components; c++ {
+			vector := coefficients[c*textureFrames : (c+1)*textureFrames]
+			dot, norm := 0., 0.
+			for frame, coefficient := range vector {
+				dot += coefficient * residual[frame]
+				norm += coefficient * coefficient
+			}
+			if dot > norm+1e-12 {
+				polarity[c] ^= 1
+				changed = true
+				for frame, coefficient := range vector {
+					residual[frame] -= 2 * coefficient
+					vector[frame] = -coefficient
+				}
+			}
+		}
+		if !changed {
+			break
+		}
+	}
+	for p := range values {
+		values[p] ^= polarity[component[p]]
 	}
 	frames := make([]*image.Paletted, textureFrames)
 	for frame := range frames {

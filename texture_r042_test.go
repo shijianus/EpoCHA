@@ -98,16 +98,23 @@ func TestR042CleanVerifierAndExpiry(t *testing.T) {
 }
 
 func TestR042SwimmingEnvelope(t *testing.T) {
- for _,level:=range candidateLevels {
-  scene,err:=newTextureScene("MW9WMQ",level,rand.New(rand.NewPCG(42,43)));if err!=nil{t.Fatal(err)}
-  previous:=scene.drift(0)
-  for frame:=0;frame<120;frame++ {
-   drift:=scene.drift(frame)
-   if drift < -5 || drift > 5 || drift-previous < -1 || drift-previous > 1 || (frame%3!=0&&drift!=previous){t.Fatal("non-integer or abrupt drift",frame,drift,previous)}
-   if reason:=validateTexture(scene.masks(float64(frame)/textureFPS));reason!=""{t.Fatal(level,frame,reason)}
-   previous=drift
-  }
- }
+	for _, level := range candidateLevels {
+		scene, err := newTextureScene("MW9WMQ", level, rand.New(rand.NewPCG(42, 43)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		previous := scene.drift(0)
+		for frame := 0; frame < 120; frame++ {
+			drift := scene.drift(frame)
+			if drift < -5 || drift > 5 || drift-previous < -1 || drift-previous > 1 || (frame%3 != 0 && drift != previous) {
+				t.Fatal("non-integer or abrupt drift", frame, drift, previous)
+			}
+			if reason := validateTexture(scene.masks(float64(frame) / textureFPS)); reason != "" {
+				t.Fatal(level, frame, reason)
+			}
+			previous = drift
+		}
+	}
 }
 
 func TestR042CleanBaselineResamplesRejectedLayouts(t *testing.T) {

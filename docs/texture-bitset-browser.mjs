@@ -35,12 +35,7 @@ try {
  })()`);
  const expected=await fetch(base+'/hashes').then(r=>r.json());
  assert.deepEqual(result.hashes,expected);assert.equal(result.loopHash,expected[0]);assert.equal(result.hidden,true);assert.equal(result.disposed,true);
- await call('Page.addScriptToEvaluateOnNewDocument',{source:`
-  if(location.pathname.endsWith('-frame')){
-   globalThis.loadingLabels=[];
-   new MutationObserver(()=>{const i=document.querySelector('#instruction'),m=document.querySelector('#motion');if(i&&m)loadingLabels.push([i.textContent,m.textContent])}).observe(document,{childList:true,subtree:true,characterData:true});
-  }`});
- await call('Network.enable');await call('Network.setCacheDisabled',{cacheDisabled:true});
+  await call('Network.enable');await call('Network.setCacheDisabled',{cacheDisabled:true});
  await call('Page.navigate',{url:base+'/play/text-recognition?level=hell&render_mode=texture'});
  await until(()=>evaluate('!!document.querySelector(".epocha-entry")'));
  await call('Fetch.enable',{patterns:[{urlPattern:base+'/api/challenge',requestStage:'Response'}]});
@@ -49,6 +44,7 @@ try {
  const start=Date.now();await evaluate('document.querySelector(".epocha-entry").click()');
  const frame='document.querySelector("iframe")?.contentDocument';
  await until(()=>evaluate(`!!${frame}?.querySelector('#instruction')`));
+ await evaluate(`(()=>{const d=${frame},w=d.defaultView;w.loadingLabels=[];const record=()=>w.loadingLabels.push([d.querySelector('#instruction').textContent,d.querySelector('#motion').textContent]);record();new w.MutationObserver(record).observe(d,{childList:true,subtree:true,characterData:true})})()`);
  const loading=await evaluate(`({instruction:${frame}.querySelector('#instruction').textContent,motion:${frame}.querySelector('#motion').textContent})`);
  assert.equal(loading.instruction,'从左到右输入六位大写字母或数字（不区分大小写）。');assert.notEqual(loading.motion,'动画速度');
  await until(()=>evaluate(`${frame}?.querySelector('#sample')?.dataset.ready`));

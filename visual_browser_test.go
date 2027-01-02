@@ -33,6 +33,7 @@ func TestR029BrowserIntegration(t *testing.T) {
 		g, err := generateVisualQuestion(kind, level, mode)
 		if err == nil && isLettersType(kind) {
 			raw, _ := base64.StdEncoding.DecodeString(g.image)
+            if mode == "texture" { raw = g.textureBits }
 			sum := sha256.Sum256(raw)
 			mu.Lock()
 			err = json.NewEncoder(private).Encode(map[string]string{"sha256": hex.EncodeToString(sum[:]), "answer": g.answer})

@@ -258,7 +258,7 @@ try {
     const still=await pixels();
     await stable(true);
     assert.equal(await pixels(),still,'paused Texture stays hidden');
-    assert.ok(await evaluate(`(()=>{const gl=${lookup('#sample')}.getContext('webgl'),a=new Uint8Array(264*96*4);gl.readPixels(0,0,264,96,gl.RGBA,gl.UNSIGNED_BYTE,a);return a.every(v=>v===0)})()`));
+    assert.ok(await evaluate(`(()=>{const c=${lookup('#sample')},a=c.getContext('2d').getImageData(0,0,c.width,c.height).data;return a.every(v=>v===0)})()`));
     await evaluate(lookup('#motion')+'.click()');
     assert.match(await evaluate(lookup('#motion')+'.textContent'),/暂停动态/);
     await until('Texture resumes',async()=>await pixels()!==still);

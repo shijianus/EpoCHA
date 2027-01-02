@@ -122,8 +122,10 @@ func newAPIHandler(e *engine, base, demoSite, demoSecret string) http.Handler {
 				return
 			}
 			if q.RenderMode == "texture" && len(q.TextureBits) > 0 {
-				sendTextureBits(w,r,q)
-			} else { sendJSON(w, 200, q) }
+				sendTextureBits(w, r, q)
+			} else {
+				sendJSON(w, 200, q)
+			}
 		case "/api/challenge/activate":
 			var req struct {
 				Token  string `json:"challenge"`

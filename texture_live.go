@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-		"image/color"
+	"image/color"
 	"math"
 	"math/rand/v2"
 	"strings"
@@ -70,16 +70,24 @@ func textureLiveMasks(answer string, rng *rand.Rand) (candidateFrame, error) {
 
 // Final 1-bit logical cells only; no image codecs, base64, masks or seeds.
 func generateTextureSequence(ctx context.Context, answer, level string, seed uint64) (generated, error) {
- g:=generated{answer:answer,mime:textureBitsetMIME,instruction:textureInstruction,textureFrames:textureFrames}
- f,err:=newTextureFlow(answer,level,seed);if err!=nil{return generated{},err}
- g.textureBits=make([]byte,textureFrames*textureFrameBytes)
- for frame:=0;frame<textureFrames;frame++ {
-  tile,_,err:=f.next(ctx);if err!=nil{return generated{},err}
-  for y:=0;y<textureNoiseHeight;y++ {for x:=0;x<textureNoiseWidth;x++ {
-   bit:=y*textureNoiseWidth+x
-   g.textureBits[frame*textureFrameBytes+bit/8]|=tile.ColorIndexAt(x*2,y*2)<<uint(7-bit%8)
-  }}
- }
- g.renderReport=renderReport{Attempts:1}
- return g,nil
+	g := generated{answer: answer, mime: textureBitsetMIME, instruction: textureInstruction, textureFrames: textureFrames}
+	f, err := newTextureFlow(answer, level, seed)
+	if err != nil {
+		return generated{}, err
+	}
+	g.textureBits = make([]byte, textureFrames*textureFrameBytes)
+	for frame := 0; frame < textureFrames; frame++ {
+		tile, _, err := f.next(ctx)
+		if err != nil {
+			return generated{}, err
+		}
+		for y := 0; y < textureNoiseHeight; y++ {
+			for x := 0; x < textureNoiseWidth; x++ {
+				bit := y*textureNoiseWidth + x
+				g.textureBits[frame*textureFrameBytes+bit/8] |= tile.ColorIndexAt(x*2, y*2) << uint(7-bit%8)
+			}
+		}
+	}
+	g.renderReport = renderReport{Attempts: 1}
+	return g, nil
 }

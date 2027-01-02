@@ -193,16 +193,26 @@ func TestR044TextureLoadingConcurrencyRestartAndPolicy(t *testing.T) {
 }
 
 func TestR044TextureCompositorPreservesEveryPixel(t *testing.T) {
- flow,err:=newTextureFlow("AC7DFQ","hell",4201);if err!=nil{t.Fatal(err)}
- for frame:=0;frame<textureFrames;frame++ {
-  got,_,err:=flow.next(t.Context());if err!=nil{t.Fatal(err)}
-  for y:=0;y<frameHeight;y++ {for x:=0;x<frameWidth;x++ {
-   owner:=int(flow.owners[(y/2)*textureNoiseWidth+x/2])
-   u,v:=flow.motion.material(owner,float64(x/2*2),float64(y/2*2))
-   want:=textureBit(flow.seed,owner,int(u)/2,int(v)/2,frame)
-   if got.ColorIndexAt(x,y)!=want{t.Fatal("integer compositor changed pixels",frame,x,y)}
-  }}
- }
+	flow, err := newTextureFlow("AC7DFQ", "hell", 4201)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for frame := 0; frame < textureFrames; frame++ {
+		got, _, err := flow.next(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		for y := 0; y < frameHeight; y++ {
+			for x := 0; x < frameWidth; x++ {
+				owner := int(flow.owners[(y/2)*textureNoiseWidth+x/2])
+				u, v := flow.motion.material(owner, float64(x/2*2), float64(y/2*2))
+				want := textureBit(flow.seed, owner, int(u)/2, int(v)/2, frame)
+				if got.ColorIndexAt(x, y) != want {
+					t.Fatal("integer compositor changed pixels", frame, x, y)
+				}
+			}
+		}
+	}
 }
 
 func TestR044TextureLoadingBudgetAndSelection(t *testing.T) {

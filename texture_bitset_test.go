@@ -15,29 +15,66 @@ import (
 
 func TestR045TextureCompactSequence(t *testing.T) {
 	g, err := generateTextureSequence(t.Context(), "AC7DFQ", "hell", 4201)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if g.textureFrames < 60 || g.textureFrames > 75 || g.image != "" || len(g.textureImages) != 0 || g.mime != "application/vnd.epocha.texture-bitset" {
 		t.Fatalf("Texture must use 60–75 bitset frames without PNG/base64: frames=%d mime=%s chunks=%d", g.textureFrames, g.mime, len(g.textureImages))
 	}
-	if n := g.imagePayloadBytes(); n == 0 || n > 90000 { t.Fatal("frame budget", n) }
+	if n := g.imagePayloadBytes(); n == 0 || n > 90000 {
+		t.Fatal("frame budget", n)
+	}
 }
 
 func TestR045TextureHTTPBudget(t *testing.T) {
-	e:=testEngine(t);enableVisualTestSite(t,e,[]string{"texture"})
-	for _,encoding:=range []string{"identity","gzip"} {
-		body:=`{"site_key":"test","origin":"https://test.example","type":"text-recognition","mode":"visual","level":"hell","render_mode":"texture","prepare":true}`
-		r:=httptest.NewRequest(http.MethodPost,"/api/challenge",strings.NewReader(body));r.Header.Set("Origin","https://test.example");r.Header.Set("Accept-Encoding",encoding)
-		w:=httptest.NewRecorder();started:=time.Now();newAPIHandler(e,"https://test.example","test","test-secret").ServeHTTP(w,r)
-		elapsed:=time.Since(started)
-		if w.Code!=200 || w.Header().Get("Content-Type")!=textureBitsetMIME || w.Body.Len()>90000 {t.Fatal("binary response",w.Code,w.Body.Len())}
-		raw:=w.Body.Bytes()
-		if encoding=="gzip" {z,err:=gzip.NewReader(bytes.NewReader(raw));if err!=nil{t.Fatal(err)};raw,err=io.ReadAll(io.LimitReader(z,90001));if err!=nil{t.Fatal(err)};if err=z.Close();err!=nil{t.Fatal(err)}}
-		if len(raw)<12||string(raw[:8])!=textureBitsetMagic{t.Fatal("binary header")}
-		n:=int(binary.LittleEndian.Uint32(raw[8:12]));if n>8192||len(raw)!=12+n+60*textureFrameBytes{t.Fatal("binary length",n,len(raw))}
-		var meta map[string]any;if err:=json.Unmarshal(raw[12:12+n],&meta);err!=nil{t.Fatal(err)}
-		for _,key:=range []string{"image","texture_images","texture_bits","answer","seed","mask","verifier"}{if _,ok:=meta[key];ok{t.Fatal("forbidden public field",key)}}
-		if meta["requires_activation"]!=true || meta["texture_frames"]!=float64(60){t.Fatal("activation/frame metadata")}
-		t.Logf("%s response=%d bytes (%.3f decimal KB), decoded=%d, frames=60, handler=%v",encoding,w.Body.Len(),float64(w.Body.Len())/1000,len(raw),elapsed)
+	e := testEngine(t)
+	enableVisualTestSite(t, e, []string{"texture"})
+	for _, encoding := range []string{"identity", "gzip"} {
+		body := `{"site_key":"test","origin":"https://test.example","type":"text-recognition","mode":"visual","level":"hell","render_mode":"texture","prepare":true}`
+		r := httptest.NewRequest(http.MethodPost, "/api/challenge", strings.NewReader(body))
+		r.Header.Set("Origin", "https://test.example")
+		r.Header.Set("Accept-Encoding", encoding)
+		w := httptest.NewRecorder()
+		started := time.Now()
+		newAPIHandler(e, "https://test.example", "test", "test-secret").ServeHTTP(w, r)
+		elapsed := time.Since(started)
+		if w.Code != 200 || w.Header().Get("Content-Type") != textureBitsetMIME || w.Body.Len() > 90000 {
+			t.Fatal("binary response", w.Code, w.Body.Len())
+		}
+		raw := w.Body.Bytes()
+		if encoding == "gzip" {
+			z, err := gzip.NewReader(bytes.NewReader(raw))
+			if err != nil {
+				t.Fatal(err)
+			}
+			raw, err = io.ReadAll(io.LimitReader(z, 90001))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err = z.Close(); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if len(raw) < 12 || string(raw[:8]) != textureBitsetMagic {
+			t.Fatal("binary header")
+		}
+		n := int(binary.LittleEndian.Uint32(raw[8:12]))
+		if n > 8192 || len(raw) != 12+n+60*textureFrameBytes {
+			t.Fatal("binary length", n, len(raw))
+		}
+		var meta map[string]any
+		if err := json.Unmarshal(raw[12:12+n], &meta); err != nil {
+			t.Fatal(err)
+		}
+		for _, key := range []string{"image", "texture_images", "texture_bits", "answer", "seed", "mask", "verifier"} {
+			if _, ok := meta[key]; ok {
+				t.Fatal("forbidden public field", key)
+			}
+		}
+		if meta["requires_activation"] != true || meta["texture_frames"] != float64(60) {
+			t.Fatal("activation/frame metadata")
+		}
+		t.Logf("%s response=%d bytes (%.3f decimal KB), decoded=%d, frames=60, handler=%v", encoding, w.Body.Len(), float64(w.Body.Len())/1000, len(raw), elapsed)
 	}
 }
 

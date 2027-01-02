@@ -25,6 +25,7 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 }
 func newAPIHandler(e *engine, base, demoSite, demoSecret string) http.Handler {
 	materialLimit := newLimiter()
+	challengeDeliveries := make(chan struct{}, 2)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -89,6 +90,16 @@ func newAPIHandler(e *engine, base, demoSite, demoSecret string) http.Handler {
 		if r.URL.Path != "/siteverify" && r.Header.Get("Origin") != base {
 			sendJSON(w, 403, map[string]string{"error": "request-rejected"})
 			return
+		}
+		if r.URL.Path == "/api/challenge" {
+			select {
+			case challengeDeliveries <- struct{}{}:
+				defer func() { <-challengeDeliveries }()
+			default:
+				w.Header().Set("Retry-After", "1")
+				sendJSON(w, 429, map[string]string{"error": "rate-limited"})
+				return
+			}
 		}
 		switch r.URL.Path {
 		case "/api/challenge":

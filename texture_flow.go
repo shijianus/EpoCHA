@@ -128,7 +128,7 @@ type textureFlow struct {
 	frame     int
 	owners    []uint8
 	transport []uint8
-	attempts int
+	attempts  int
 }
 
 func newTextureFlow(answer, level string, seed uint64) (*textureFlow, error) {

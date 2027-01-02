@@ -214,21 +214,22 @@ func TestR041TextureGates(t *testing.T) {
 		if sample >= 6 {
 			level = candidateLevels[sample-6]
 		}
-		atlas, f, err := renderTextureFlow(t.Context(), answer, level, uint64(4100+sample))
+		flow, err := newTextureFlow(answer, level, uint64(4100+sample))
 		if err != nil {
 			t.Fatal(err)
 		}
-		scene, sceneErr := newTextureScene(answer, level, rand.New(rand.NewPCG(uint64(4100+sample), uint64(4100+sample)^0x4201face)))
-		if sceneErr != nil {
-			t.Fatal(sceneErr)
-		}
-		mask := textureCoverage(f)
+		atlas := image.NewPaletted(image.Rect(0, 0, textureColumns*frameWidth, textureRows*frameHeight), textureLivePalette)
+		var mask []bool
 		var previous []float64
 		average := make([]float64, candidatePixels)
 		average30 := make([]float64, candidatePixels)
 		for frame := range 30 {
-			mask = textureCoverage(scene.masks(float64(frame) / textureFPS))
-			im := textureTile(atlas, frame)
+			im, current, err := flow.next(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			texturePutTile(atlas, im, frame)
+			mask = textureCoverage(current)
 			a := textureSignal(im)
 			for p, v := range a {
 				average30[p] += v / 30
@@ -339,7 +340,7 @@ func TestR041TextureGates(t *testing.T) {
 		}
 		t.Logf("%s: %+v", name, *gate)
 	}
-	report := map[string]any{"renderer": textureVersion, "samples": 10, "frames_per_sample": 30, "gates": gates, "human_readability": "NOT_RUN", "ocr_vlm_optical_flow": "NOT_RUN", "visual_absence_of_outlines": "NOT_RUN", "scope": "aggregate diagnostics only; 2px material grains sampled nearest at output resolution; live sequence covers TTL without replay; independent static engine remains historical/offline"}
+	report := map[string]any{"renderer": textureVersion, "samples": 10, "frames_per_sample": 30, "gates": gates, "human_readability": "NOT_RUN", "ocr_vlm_optical_flow": "NOT_RUN", "visual_absence_of_outlines": "NOT_RUN", "scope": "actual accepted composite and masks; 2px grains, 60-frame loop; independent static engine historical/offline"}
 	raw, err := json.MarshalIndent(report, "", "  ")
 	if err != nil {
 		t.Fatal(err)

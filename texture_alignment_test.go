@@ -202,19 +202,22 @@ func TestR042AlignmentL5(t *testing.T) {
 	for _, level := range candidateLevels {
 		for sample, answer := range []string{"AC7DFQ", "H4P7RG", "MW9WMQ", "G9RYPJ", "H6J3K6", "A3MAF9"} {
 			seed := uint64(4201 + sample)
-			atlas, _, err := renderTextureFlow(t.Context(), answer, level, seed)
-			if err != nil {
-				t.Fatal(err)
-			}
-			scene, err := newTextureScene(answer, level, rand.New(rand.NewPCG(seed, seed^0x4201face)))
+			flow, err := newTextureFlow(answer, level, seed)
 			if err != nil {
 				t.Fatal(err)
 			}
 			frames := make([][]float64, 31)
+			var mask []bool
 			for i := range frames {
-				frames[i] = textureSignal(textureTile(atlas, i%textureFrames))
+				tile, current, err := flow.next(t.Context())
+				if err != nil {
+					t.Fatal(err)
+				}
+				frames[i] = textureSignal(tile)
+				if i == 15 {
+					mask = textureCoverage(current)
+				}
 			}
-			mask := textureCoverage(scene.masks(.5))
 			for _, reverse := range []bool{false, true} {
 				name := fmt.Sprintf("%s-sample-%d-reverse-%t", level, sample, reverse)
 				mean, shifts := textureAlignedMean(frames, reverse)

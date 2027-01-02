@@ -380,3 +380,19 @@ func TestR044TextureRandomGenerationReliability(t *testing.T) {
 		}
 	}
 }
+
+func TestR044TextureEveryGlyphAcrossEntireMotionEnvelope(t *testing.T) {
+	for _, char := range textureAlphabet {
+		flow, err := newTextureFlow(strings.Repeat(string(char), 6), "classic", 4201)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for frame := range 900 {
+			flow.frame = frame
+			if _, err := flow.currentMask(); err != nil {
+				t.Errorf("glyph U+%04X, frame %d: %v", char, frame, err)
+				break
+			}
+		}
+	}
+}

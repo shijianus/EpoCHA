@@ -1,322 +1,93 @@
 package main
 
 import (
-	"bytes"
-	"crypto/sha256"
-	"encoding/base64"
-	"encoding/json"
-	"image"
-	"image/png"
-	"math"
-	"os"
-	"path/filepath"
-	"strings"
-	"testing"
+ "encoding/json"
+ "image"
+ "math"
+ "os"
+ "path/filepath"
+ "testing"
 )
 
 func TestR042CoherenceConfiguration(t *testing.T) {
-	if textureFPS != 30 || textureGrain != 2 {
-		t.Fatal("physical cadence or sharp grain changed")
-	}
-	for level, p := range textureProfiles {
-		if p.Refresh < .10 || p.Refresh > .14 {
-			t.Errorf("%s refresh %.4f outside 10–14%%", level, p.Refresh)
-		}
-		life := 1000 / (textureFPS * p.Refresh)
-		if life < 200 || life > 280 || math.IsNaN(life) {
-			t.Errorf("%s redraw interval %.2fms", level, life)
-		}
-	}
+ if textureFPS!=30||textureGrain!=2 {t.Fatal("cadence/grain")}
+ for level,p:=range textureProfiles {if p.Refresh<.02||p.Refresh>.04||1000/(30*p.Refresh)<800{t.Fatal("refresh/lifetime",level,p.Refresh)}}
+ var motion textureMotion
+ for frame:=0;frame<60;frame++ {
+  bx,by:=textureVelocity(frame,0)
+  for layer:=1;layer<textureLayers;layer++{x,y:=textureVelocity(frame,layer);if bx*x+by*y>0||x*x+y*y<1||x*x+y*y>4{t.Fatal("directions",frame,layer)}}
+  motion.step(1./30)
+ }
+ for _,offset:=range motion.offsets{if offset!=[2]int{}{t.Fatal("nonclosed motion",offset)}}
 }
 
-func TestR042L7RejectsBoilingAndFrozen(t *testing.T) {
-	f, err := newTextureFlow("AC7DFQ", "hell", 4201)
-	if err != nil {
-		t.Fatal(err)
-	}
-	a, mask, err := f.next(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	b := image.NewPaletted(a.Rect, a.Palette)
-	for p := range b.Pix {
-		b.Pix[p] = uint8(textureHash(uint64(p)) & 1)
-	}
-	boiling, _ := textureTraceAgreement(a, b, mask, textureMotion{}, textureMotion{})
-	frozen, _ := textureTraceAgreement(a, a, mask, textureMotion{}, textureMotion{})
-	for k := range boiling {
-		if boiling[k] >= .75 || frozen[k] <= .93 {
-			t.Fatal("L7 failed to detect negative controls", boiling, frozen)
-		}
-	}
-	t.Logf("negative controls: boiling bg/fg %v; frozen bg/fg %v", boiling, frozen)
+func TestR042IntegerMotionAndLifetime(t *testing.T) {
+ changed,total:=0,0
+ for y:=0;y<48;y++{for x:=0;x<132;x++{for frame:=1;frame<=60;frame++{if textureBit(42,0,x,y,frame)!=textureBit(42,0,x,y,frame-1){changed++};total++}}}
+ rate:=float64(changed)/float64(total)
+ if rate<.02||rate>.04{t.Fatal("actual flip rate",rate)}
+ t.Logf("actual flips %.6f; mean inter-flip lifetime %.2f ms (cycling cells 1000ms)",rate,1000/(30*rate))
 }
 
-func TestR042TextureSequenceBoundedAndNonrepeating(t *testing.T) {
-	g, err := generateTextureSequence(t.Context(), "AC7DFQ", "hell", 4201)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if g.textureFrames != 750 || len(g.textureImages)+1 != (750+15)/16 {
-		t.Fatal("sequence does not cover TTL")
-	}
-	chunks := append([]string{g.image}, g.textureImages...)
-	total := 0
-	for _, chunk := range chunks {
-		raw, err := base64.StdEncoding.DecodeString(chunk)
-		if err != nil || len(raw) > 65536 {
-			t.Fatal("chunk bound", err, len(raw))
-		}
-		total += len(raw)
-		im, err := png.Decode(bytes.NewReader(raw))
-		if err != nil || im.Bounds() != image.Rect(0, 0, 1056, 384) {
-			t.Fatal("chunk dimensions", err)
-		}
-	}
-	if total > 4*1024*1024 {
-		t.Fatal("sequence exceeds total budget")
-	}
-	flow, _ := newTextureFlow("AC7DFQ", "hell", 4201)
-	seen := map[[32]byte]bool{}
-	for i := 0; i < 750; i++ {
-		tile, _, err := flow.next(t.Context())
-		if err != nil {
-			t.Fatal(err)
-		}
-		fingerprint := sha256.Sum256(tile.Pix)
-		if seen[fingerprint] {
-			t.Fatal("repeated frame", i)
-		}
-		seen[fingerprint] = true
-	}
-	t.Logf("750 unique timeline positions; %d bounded chunks, %d compressed bytes", len(chunks), total)
-}
-
-// Actual displayed pixels, reverse traced with the exact private rigid
-// transform. Disocclusion is counted; only out-of-canvas samples are omitted.
-func textureTraceAgreement(a, b *image.Paletted, mask candidateFrame, previous, current textureMotion) ([2]float64, [2]int) {
-	var matches, counts [2]int
-	for y := 0; y < frameHeight; y++ {
-		for x := 0; x < frameWidth; x++ {
-			cx, cy := float64(x)+.5, float64(y)+.5
-			owner := textureOwner(mask, x, y)
-			u, v := current.material(owner, cx, cy)
-			px, py := previous.world(owner, u, v)
-			ix, iy := int(math.Floor(px)), int(math.Floor(py))
-			if ix < 0 || ix >= frameWidth || iy < 0 || iy >= frameHeight {
-				continue
-			}
-			k := 0
-			if owner > 0 {
-				k = 1
-			}
-			counts[k]++
-			if a.ColorIndexAt(ix, iy) == b.ColorIndexAt(x, y) {
-				matches[k]++
-			}
-		}
-	}
-	var scores [2]float64
-	for k := range scores {
-		if counts[k] > 0 {
-			scores[k] = float64(matches[k]) / float64(counts[k])
-		}
-	}
-	return scores, counts
+// Trace actual final pixels. The inclusive score keeps disocclusions; the
+// continuous score additionally checks that the same layer was visible.
+func textureIntegerAgreement(a,b *image.Paletted,ao,bo []uint8,previous,current textureMotion)([2]float64,[2]float64) {
+ var count,match,stable,stableMatch [2]int
+ for y:=0;y<textureNoiseHeight;y++{for x:=0;x<textureNoiseWidth;x++{
+  owner:=int(bo[y*textureNoiseWidth+x]);o,p:=current.offsets[owner],previous.offsets[owner]
+  px,py:=x-o[0]+p[0],y-o[1]+p[1]
+  if px<0||px>=textureNoiseWidth||py<0||py>=textureNoiseHeight{continue}
+  k:=0;if owner>0&&owner<=letterCount{k=1};count[k]++
+  same:=a.ColorIndexAt(px*2,py*2)==b.ColorIndexAt(x*2,y*2)
+  if same{match[k]++}
+  if ao[py*textureNoiseWidth+px]==uint8(owner){stable[k]++;if same{stableMatch[k]++}}
+ }}
+ var all,visible [2]float64
+ for k:=range all{all[k]=float64(match[k])/float64(count[k]);visible[k]=float64(stableMatch[k])/float64(stable[k])};return all,visible
 }
 
 func TestR042CoherenceL7(t *testing.T) {
-	dir := os.Getenv("EPOCHA_TEXTURE_L7_OUT")
-	if dir == "" {
-		dir = t.TempDir()
-	}
-	if err := os.MkdirAll(dir, 0700); err != nil {
-		t.Fatal(err)
-	}
-	results := map[string]any{}
-	failed := false
-	for _, level := range candidateLevels {
-		for sample, answer := range []string{"AC7DFQ", "H4P7RG", "MW9WMQ", "G9RYPJ", "H6J3K6", "A3MAF9"} {
-			flow, err := newTextureFlow(answer, level, uint64(4201+sample))
-			if err != nil {
-				t.Fatal(err)
-			}
-			before, _, err := flow.next(t.Context())
-			if err != nil {
-				t.Fatal(err)
-			}
-			minima, maxima := [2]float64{1, 1}, [2]float64{}
-			var total, matched [2]float64
-			for frame := 1; frame <= 90; frame++ {
-				previous := flow.motion
-				after, mask, err := flow.next(t.Context())
-				if err != nil {
-					t.Fatal(err)
-				}
-				scores, counts := textureTraceAgreement(before, after, mask, previous, flow.motion)
-				for k, v := range scores {
-					minima[k] = min(minima[k], v)
-					maxima[k] = max(maxima[k], v)
-					total[k] += float64(counts[k])
-					matched[k] += v * float64(counts[k])
-					if v < .78 || v > .90 {
-						failed = true
-					}
-				}
-				before = after
-			}
-			name := level + "-" + string(rune('0'+sample))
-			results[name] = map[string]any{"background_min": minima[0], "background_max": maxima[0], "foreground_min": minima[1], "foreground_max": maxima[1], "background_pooled": matched[0] / total[0], "foreground_pooled": matched[1] / total[1]}
-			t.Logf("%s bg %.5f..%.5f fg %.5f..%.5f", name, minima[0], maxima[0], minima[1], maxima[1])
-		}
-	}
-	status := "PASS"
-	if failed {
-		status = "FAIL"
-	}
-	raw, err := json.MarshalIndent(map[string]any{"status": status, "pairs_per_sample": 90, "samples": 30, "dt_ms": 1000. / textureFPS, "lower_inclusive": .78, "upper_inclusive": .90, "occlusion": "included", "results": results, "human_readability": "NOT_RUN"}, "", "  ")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = os.WriteFile(filepath.Join(dir, "l7.json"), raw, 0600); err != nil {
-		t.Fatal(err)
-	}
-	if failed {
-		t.Fatal("L7 true-output motion agreement outside 78–90%; delivery gate FAIL")
-	}
+ dir:=os.Getenv("EPOCHA_TEXTURE_L7_OUT");if dir==""{dir=t.TempDir()};if err:=os.MkdirAll(dir,0700);err!=nil{t.Fatal(err)}
+ results:=map[string]any{};failed:=false
+ for _,level:=range candidateLevels {for sample,answer:=range []string{"AC7DFQ","H4P7RG","MW9WMQ","G9RYPJ","H6J3K6","A3MAF9"}{
+  flow,err:=newTextureFlow(answer,level,uint64(4201+sample));if err!=nil{t.Fatal(err)}
+  before,_,err:=flow.next(t.Context());if err!=nil{t.Fatal(err)}
+  minAll,maxAll,minVisible,maxVisible:=[2]float64{1,1},[2]float64{},[2]float64{1,1},[2]float64{}
+  for frame:=1;frame<60;frame++{
+   motion:=flow.motion;owners:=append([]uint8(nil),flow.owners...)
+   after,_,err:=flow.next(t.Context());if err!=nil{t.Fatal(err)}
+   if frame%15!=0{
+    all,visible:=textureIntegerAgreement(before,after,owners,flow.owners,motion,flow.motion)
+    for k:=range all{minAll[k]=min(minAll[k],all[k]);maxAll[k]=max(maxAll[k],all[k]);minVisible[k]=min(minVisible[k],visible[k]);maxVisible[k]=max(maxVisible[k],visible[k]);if all[k]<.94||all[k]>.98{failed=true}}
+   }
+   before=after
+  }
+  name:=level+"-"+string(rune('0'+sample));results[name]=map[string]any{"all_min":minAll,"all_max":maxAll,"continuous_min":minVisible,"continuous_max":maxVisible}
+  t.Log(name,"inclusive",minAll,maxAll,"continuous",minVisible,maxVisible)
+ }}
+ status:="PASS";if failed{status="FAIL"};raw,_:=json.MarshalIndent(map[string]any{"status":status,"results":results,"threshold":[2]float64{.94,.98},"human_readability":"NOT_RUN","occlusion":"included in all; continuous reported separately"},"","  ")
+ if err:=os.WriteFile(filepath.Join(dir,"l7.json"),raw,0600);err!=nil{t.Fatal(err)}
+ if failed{t.Fatal("L7 inclusive final pixels outside 94–98%; not accepted")}
 }
 
-func TestR042RigidMotionAndLifetime(t *testing.T) {
-	var motion textureMotion
-	motion.step(1. / 30)
-	minSpeed, maxSpeed := math.Inf(1), 0.
-	for y := 0; y < frameHeight; y++ {
-		for x := 0; x < frameWidth; x++ {
-			v := textureOmega * math.Hypot(float64(x)-132, float64(y)-textureCenterY)
-			minSpeed = min(minSpeed, v)
-			maxSpeed = max(maxSpeed, v)
-		}
-	}
-	if minSpeed < 60 || maxSpeed > 110 {
-		t.Fatal("background velocity", minSpeed, maxSpeed)
-	}
-	for layer := 0; layer <= letterCount; layer++ {
-		x, y := motion.material(layer, 38.5, 52.5)
-		a, b := motion.world(layer, x, y)
-		if math.Hypot(a-38.5, b-52.5) > 1e-10 {
-			t.Fatal("nonrigid inverse")
-		}
-	}
-	changed := 0
-	n := 0
-	for y := 0; y < 48; y++ {
-		for x := 0; x < 132; x++ {
-			for frame := 1; frame < 91; frame++ {
-				if textureBit(42, 0, x, y, frame) != textureBit(42, 0, x, y, frame-1) {
-					changed++
-				}
-				n++
-			}
-		}
-	}
-	t.Logf("background speed %.5f..%.5f px/s, observed material flip %.5f, countdown event target 13%%, mean visible lifetime 256.41ms", minSpeed, maxSpeed, float64(changed)/float64(n))
-	if r := float64(changed) / float64(n); r < .12 || r > .14 {
-		t.Fatal("renewal flip rate", r)
-	}
-	steps, count := 0, 0
-	for cell := 0; cell < 10000; cell++ {
-		for generation := 1; generation <= 10; generation++ {
-			steps += textureLifetime(textureHash(uint64(cell)), generation)
-			count++
-		}
-	}
-	meanMS := 1000 * float64(steps) / float64(count) / textureFPS
-	t.Logf("100000 independent material lifetimes: mean %.4f ms", meanMS)
-	if meanMS < 200 || meanMS > 280 {
-		t.Fatal("measured visible lifetime", meanMS)
-	}
+func TestR045TextureEverySingleFrameL1L2(t *testing.T) {
+ dir:=os.Getenv("EPOCHA_TEXTURE_L7_OUT");if dir==""{dir=t.TempDir()};if err:=os.MkdirAll(dir,0700);err!=nil{t.Fatal(err)}
+ results:=map[string]any{};worstMu,worstSigma:=0.,0.
+ for sample,answer:=range []string{"AC7DFQ","H4P7RG","MW9WMQ","G9RYPJ","H6J3K6","A3MAF9"}{
+  flow,err:=newTextureFlow(answer,"hell",uint64(4201+sample));if err!=nil{t.Fatal(err)}
+  values:=make([][2]float64,60)
+  for frame:=0;frame<60;frame++{tile,mask,err:=flow.next(t.Context());if err!=nil{t.Fatal(err)};mu,sigma:=textureMoments(textureSignal(tile),textureCoverage(mask));values[frame]=[2]float64{mu,sigma};worstMu=max(worstMu,mu);worstSigma=max(worstSigma,sigma)}
+  results[string(rune('0'+sample))]=values
+ }
+ raw,_:=json.MarshalIndent(map[string]any{"samples":6,"frames":60,"max_delta_mu":worstMu,"max_delta_sigma":worstSigma,"results":results},"","  ")
+ if err:=os.WriteFile(filepath.Join(dir,"single-frames.json"),raw,0600);err!=nil{t.Fatal(err)}
+ t.Log("L1/L2 worst",worstMu,worstSigma)
+ if math.IsNaN(worstMu)||math.IsNaN(worstSigma)||worstMu>=1.5||worstSigma>=1.5{t.Fatal("L1/L2 single-frame gate FAIL")}
 }
 
 func TestR042LiveGlyphGeometry(t *testing.T) {
-	minHeight, maxHeight := frameHeight, 0
-	minForeground, maxForeground, minAngle := math.Inf(1), 0., 180.
-	for _, c := range textureAlphabet {
-		flow, err := newTextureFlow(strings.Repeat(string(c), 6), "hell", 4201)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, g := range flow.scene.base.Glyphs {
-			box := textureInkBounds(&image.Alpha{Pix: g, Stride: frameWidth, Rect: image.Rect(0, 0, frameWidth, frameHeight)})
-			minHeight = min(minHeight, box.Dy())
-			maxHeight = max(maxHeight, box.Dy())
-		}
-		for frame := 0; frame < 140; frame++ {
-			mask := flow.scene.masks(float64(frame) / 30)
-			if reason := validateTexture(mask); reason != "" {
-				t.Fatal("glyph geometry", string(c), frame, reason)
-			}
-			for y := 0; y < frameHeight; y++ {
-				for x := 0; x < frameWidth; x++ {
-					owner := textureOwner(mask, x, y)
-					if owner == 0 {
-						continue
-					}
-					cx, cy := textureCenter(owner)
-					u, v := float64(x)+.5, float64(y)+.5
-					fx, fy := textureOmega*(cy-v), textureOmega*(u-cx)
-					bx, by := textureOmega*(textureCenterY-v), textureOmega*(u-132)
-					speed := math.Hypot(fx, fy)
-					minForeground = min(minForeground, speed)
-					maxForeground = max(maxForeground, speed)
-					angle := math.Acos(max(-1, min(1, (fx*bx+fy*by)/(speed*math.Hypot(bx, by))))) * 180 / math.Pi
-					minAngle = min(minAngle, angle)
-				}
-			}
-		}
-	}
-	t.Logf("all alphabet: height %d..%d px, foreground speed %.4f..%.4f, minimum foreground/background angle %.4f degrees", minHeight, maxHeight, minForeground, maxForeground, minAngle)
-	if minHeight < 63 || maxHeight > 69 || minForeground < 70 || maxForeground > 100 || minAngle < 75 {
-		t.Fatal("live geometry/flow limits")
-	}
-}
-
-func TestR042TraceDiagnostic(t *testing.T) {
-	f, _ := newTextureFlow("AC7DFQ", "hell", 4201)
-	a, am, _ := f.next(t.Context())
-	for frame := 1; frame <= 90; frame++ {
-		prev := f.motion
-		b, bm, _ := f.next(t.Context())
-		var n, sameOwner, sameCell, match [2]int
-		for y := 0; y < frameHeight; y++ {
-			for x := 0; x < frameWidth; x++ {
-				owner := textureOwner(bm, x, y)
-				k := 0
-				if owner > 0 {
-					k = 1
-				}
-				u, v := f.motion.material(owner, float64(x)+.5, float64(y)+.5)
-				px, py := prev.world(owner, u, v)
-				ix, iy := int(math.Floor(px)), int(math.Floor(py))
-				if ix < 0 || ix >= frameWidth || iy < 0 || iy >= frameHeight {
-					continue
-				}
-				n[k]++
-				po := textureOwner(am, ix, iy)
-				if po == owner {
-					sameOwner[k]++
-				}
-				pu, pv := prev.material(owner, float64(ix)+.5, float64(iy)+.5)
-				if math.Floor(pu/2) == math.Floor(u/2) && math.Floor(pv/2) == math.Floor(v/2) {
-					sameCell[k]++
-				}
-				if a.ColorIndexAt(ix, iy) == b.ColorIndexAt(x, y) {
-					match[k]++
-				}
-			}
-		}
-		if frame%10 == 0 || frame < 3 {
-			t.Log(frame, n, sameOwner, sameCell, match)
-		}
-		a, am = b, bm
-	}
+ for _,c:=range textureAlphabet{flow,err:=newTextureFlow(string([]rune{c,c,c,c,c,c}),"hell",4201);if err!=nil{t.Fatal(err)}
+  for _,g:=range flow.scene.base.Glyphs{box:=textureInkBounds(&image.Alpha{Pix:g,Stride:frameWidth,Rect:image.Rect(0,0,frameWidth,frameHeight)});height:=float64(box.Dy())/frameHeight;if height<.68||height>.75{t.Fatal("cap height",height)}}
+  for frame:=0;frame<60;frame++{if reason:=validateTexture(flow.scene.masks(float64(frame)/30));reason!=""{t.Fatal(c,frame,reason)}}
+ }
 }

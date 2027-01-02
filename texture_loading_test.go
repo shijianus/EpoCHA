@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"image"
-	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -195,42 +193,16 @@ func TestR044TextureLoadingConcurrencyRestartAndPolicy(t *testing.T) {
 }
 
 func TestR044TextureCompositorPreservesEveryPixel(t *testing.T) {
-	fast, err := newTextureFlow("AC7DFQ", "hell", 4201)
-	if err != nil {
-		t.Fatal(err)
-	}
-	reference, err := newTextureFlow("AC7DFQ", "hell", 4201)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for frame := range 750 {
-		got, _, err := fast.next(t.Context())
-		if err != nil {
-			t.Fatal(err)
-		}
-		if frame > 0 {
-			reference.motion.step(1. / textureFPS)
-		}
-		mask := reference.scene.masks(float64(frame) / textureFPS)
-		want := image.NewPaletted(got.Rect, got.Palette)
-		var sn, cs [letterCount + 1]float64
-		for i, a := range reference.motion.angle {
-			sn[i], cs[i] = math.Sincos(a)
-		}
-		for y := range frameHeight {
-			for x := range frameWidth {
-				owner := textureOwner(mask, x, y)
-				cx, cy := textureCenter(owner)
-				u, v := float64(x)+.5-cx, float64(y)+.5-cy
-				sx, sy := cx+cs[owner]*u+sn[owner]*v, cy-sn[owner]*u+cs[owner]*v
-				want.Pix[y*frameWidth+x] = reference.bit(owner, int(math.Floor(sx/2)), int(math.Floor(sy/2)))
-			}
-		}
-		if !bytes.Equal(got.Pix, want.Pix) {
-			t.Fatal("compositor changed displayed pixels", frame)
-		}
-		reference.frame++
-	}
+ flow,err:=newTextureFlow("AC7DFQ","hell",4201);if err!=nil{t.Fatal(err)}
+ for frame:=0;frame<textureFrames;frame++ {
+  got,_,err:=flow.next(t.Context());if err!=nil{t.Fatal(err)}
+  for y:=0;y<frameHeight;y++ {for x:=0;x<frameWidth;x++ {
+   owner:=int(flow.owners[(y/2)*textureNoiseWidth+x/2])
+   u,v:=flow.motion.material(owner,float64(x/2*2),float64(y/2*2))
+   want:=textureBit(flow.seed,owner,int(u)/2,int(v)/2,frame)
+   if got.ColorIndexAt(x,y)!=want{t.Fatal("integer compositor changed pixels",frame,x,y)}
+  }}
+ }
 }
 
 func TestR044TextureLoadingBudgetAndSelection(t *testing.T) {

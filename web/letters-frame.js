@@ -14,7 +14,7 @@
     if (level !== "hell") return mode === "r027" || mode === "texture";
     return ["adaptive-negative", "relief", "adaptive", "negative", "deconstructed", "contour", "fragmented", "gestalt", "texture", "slide", "flashlight"].includes(mode);
   }
-  let nextMode = 0;
+  let nextMode = 0, loadingTexture = modes[0] === "texture";
   const motion = byID("motion"), preference = matchMedia("(prefers-reduced-motion: reduce)");
   const feedback = byID("feedback");
   const account = byID("account");
@@ -111,7 +111,8 @@
     question = atlas = null;
     elapsed = frame = 0;
     texturePaused = preference.matches;
-    motion.textContent = "动画速度";
+    motion.textContent = loadingTexture ? (texturePaused ? "播放动态噪点" : "暂停动态（隐藏）") : "动画速度";
+    if (loadingTexture) instruction.textContent = "从左到右输入六位大写字母或数字（不区分大小写）。";
     proof = "";
     busy = false;
     input.value = "";
@@ -142,6 +143,19 @@
     const reply = await fetch(path, {method:"POST", credentials, signal,
       headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
     if (!reply.ok) throw Error(String(reply.status));
+    if (reply.headers.get("Content-Type") === "application/vnd.epocha.texture-bitset") {
+      const reader = reply.body.getReader(), chunks = []; let size = 0;
+      for (;;) {
+        const {done,value} = await reader.read(); if (done) break;
+        size += value.byteLength;
+        if (size > 90000) { await reader.cancel(); throw Error("oversize"); }
+        chunks.push(value);
+      }
+      if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+      const raw = new Uint8Array(size); let offset = 0;
+      for (const chunk of chunks) { raw.set(chunk,offset); offset += chunk.byteLength; }
+      return texturePlayback.decode(raw);
+    }
     if (path === "/api/challenge" && reply.body?.getReader) {
       const reader = reply.body.getReader(), decoder = new TextDecoder();
       let text = "", bytes = 0, progress = 0;
@@ -162,6 +176,8 @@
     return reply.json();
   }
   async function load(message = "", replace = "") {
+    const requested = modes[nextMode];
+    loadingTexture = requested === "texture" || (requested === undefined && level === "hell");
     clear();
     controller = new AbortController();
     const {signal} = controller;
@@ -170,7 +186,6 @@
     present();
     loadingTimer = setTimeout(() => unavailable("题面加载超时，请点击换题重试。"), 85000);
     try {
-      const requested = modes[nextMode];
       if (modes.length) nextMode = (nextMode + 1) % modes.length;
       // Without a selection the site's authorization, not the demo catalog, decides the hell default.
       const q = await api("/api/challenge", {type:kind, mode:"visual", site_key:params.get("site"),
@@ -179,44 +194,32 @@
       if (signal.aborted) return;
       if (q.type !== kind || q.mode !== "visual" || q.level !== level ||
           q.case_sensitive === true ||
-          typeof q.challenge !== "string" || !q.challenge || q.mime !== "image/png" || typeof q.image !== "string" ||
-          q.image.length > 87384 || !Number.isSafeInteger(q.expires) || q.expires * 1000 <= Date.now()) throw Error();
+          typeof q.challenge !== "string" || !q.challenge ||
+          (q.render_mode === "texture" ? q.mime !== texturePlayback.mime :
+            q.mime !== "image/png" || typeof q.image !== "string" || q.image.length > 87384) || !Number.isSafeInteger(q.expires) || q.expires * 1000 <= Date.now()) throw Error();
       if (!validMode(q.render_mode) || (requested !== undefined && q.render_mode !== requested)) throw Error();
       const searching = q.render_mode === "flashlight";
       const sliding = q.render_mode === "slide";
       const texture = q.render_mode === "texture";
-	  if (texture && q.requires_activation !== true) throw Error("activation");
-	  let textureImages;
-	  if (texture) {
-	    if (!Array.isArray(q.texture_images) || q.texture_images.length < 1 || q.texture_images.length > 56 ||
-	        !Number.isInteger(q.texture_frames) || q.texture_frames < 750 || q.texture_frames > 900 ||
-	        Math.ceil(q.texture_frames/16) !== q.texture_images.length+1 ||
-	        q.texture_images.some(s => typeof s !== "string" || !s || s.length > 87384) ||
-	        q.image.length+q.texture_images.reduce((n,s)=>n+s.length,0)>5592560) throw Error();
-	  }
+      if (texture && (q.requires_activation !== true || !(q.texture_bits instanceof Uint8Array) ||
+          q.texture_bits.length !== texturePlayback.frameBytes*60 || q.texture_frames !== 60 ||
+          q.image !== undefined || q.texture_images !== undefined)) throw Error("bitset");
       const still = q.render_mode !== "r027" && q.render_mode !== "adaptive" && !texture;
       if (q.presentation !== (searching || sliding ? "interactive" : still ? "static" : "animated")) throw Error();
       if (searching && q.renderer_version !== "r040.1") throw Error();
       if (sliding && q.renderer_version !== "r039.1") throw Error();
       if (texture && q.renderer_version !== texturePlayback.version) throw Error();
-      const image = new Image();
-      feedback.textContent = "正在解码题面…";
-      image.src = "data:image/png;base64," + q.image;
-      await image.decode();
-	  if (texture) {
-	    textureImages = [image];
-	    for (const data of q.texture_images) {
-	      const chunk = new Image();chunk.src="data:image/png;base64,"+data;await chunk.decode();
-	      if (signal.aborted) return;
-	      if (chunk.naturalWidth!==1056 || chunk.naturalHeight!==384) throw Error();
-	      textureImages.push(chunk);
-	      feedback.textContent = `正在准备动画… ${textureImages.length}/${q.texture_images.length+1}`;
-	    }
-	  }
+      let image;
+      if (!texture) {
+        image = new Image();
+        feedback.textContent = "正在解码题面…";
+        image.src = "data:image/png;base64," + q.image;
+        await image.decode();
+        const width = searching ? 672 : (sliding ? 2 : still ? 1 : 4) * canvas.width;
+        const height = searching ? 336 : (still ? 1 : 3) * canvas.height;
+        if (image.naturalWidth !== width || image.naturalHeight !== height) throw Error();
+      }
       if (signal.aborted) return;
-      const width = searching ? 672 : (sliding ? 2 : still ? 1 : 4) * canvas.width;
-      const height = searching ? 336 : (texture ? texturePlayback.rows : still ? 1 : 3) * canvas.height;
-      if (image.naturalWidth !== width || image.naturalHeight !== height) throw Error();
       const flashlight = searching ? await import("/flashlight.js") : null;
       const slide = sliding ? await import("/slide-reveal.js") : null;
       if (signal.aborted) return;
@@ -231,13 +234,13 @@
       }
       clearTimeout(loadingTimer);
       searchLayout(searching);
-      const contextType = texture ? "webgl" : "2d";
+      const contextType = "2d";
       if (canvas.dataset.context && (canvas.dataset.context !== contextType || contextType === "webgl")) {
         const replacement = canvas.cloneNode(false); canvas.replaceWith(replacement); canvas = replacement;
       }
       canvas.dataset.context = contextType;
       if (texture) {
-        ctx = undefined; texturePlayer = texturePlayback.mount(canvas, textureImages, q.texture_frames);
+        ctx = undefined; texturePlayer = texturePlayback.mount(canvas, q.texture_bits, q.texture_frames);
         canvas = texturePlayer.canvas;
         canvas.dataset.context = texturePlayer.backend;
         canvas.dataset.playbackBackend = texturePlayer.backend;
@@ -257,7 +260,7 @@
         instruction.textContent = q.instruction;
         canvas.setAttribute("aria-label", "左右拖动或用下方滑块逐段显字，停下后重新遮住");
       } else {
-        atlas = image;
+        atlas = texture ? q.texture_bits : image;
         instruction.textContent = q.instruction;
         canvas.setAttribute("aria-label", texture ? "从左到右输入六位大写字母或数字，不区分大小写" :
           scanning() ? "从左到右循环显影的六位大写字母或数字，可放慢速度" : "六位大写字母或数字，不区分大小写");

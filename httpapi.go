@@ -121,7 +121,9 @@ func newAPIHandler(e *engine, base, demoSite, demoSecret string) http.Handler {
 				sendJSON(w, 400, map[string]string{"error": "request-rejected"})
 				return
 			}
-			sendJSON(w, 200, q)
+			if q.RenderMode == "texture" && len(q.TextureBits) > 0 {
+				sendTextureBits(w,r,q)
+			} else { sendJSON(w, 200, q) }
 		case "/api/challenge/activate":
 			var req struct {
 				Token  string `json:"challenge"`

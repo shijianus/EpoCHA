@@ -46,6 +46,7 @@ type powSpec struct {
 	Bits  int    `json:"bits"`
 }
 type challengeDTO struct {
+	TextureBits        []byte     `json:"-"`
 	RequiresActivation bool       `json:"requires_activation,omitempty"`
 	TextureImages      []string   `json:"texture_images,omitempty"`
 	TextureFrames      int        `json:"texture_frames,omitempty"`
@@ -414,6 +415,7 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 		if renderMode == "texture" {
 			q.Instruction = textureInstruction
 			q.TextureImages, q.TextureFrames = g.textureImages, g.textureFrames
+			q.TextureBits = g.textureBits
 		}
 		if renderMode == "slide" {
 			q.Instruction = "滑动找齐六位，不区分大小写。"

@@ -2,7 +2,6 @@ package main
 
 import (
 	"image"
-	"math"
 	"math/rand/v2"
 	"strings"
 	"testing"
@@ -99,30 +98,16 @@ func TestR042CleanVerifierAndExpiry(t *testing.T) {
 }
 
 func TestR042SwimmingEnvelope(t *testing.T) {
-	for _, level := range candidateLevels {
-		scene, err := newTextureScene("MW9WMQ", level, rand.New(rand.NewPCG(42, 43)))
-		if err != nil {
-			t.Fatal(err)
-		}
-		maxSpeed := 0.
-		for step := 0; step < 240; step++ {
-			seconds := float64(step) / 120
-			for i := 0; i < letterCount; i++ {
-				x, y, _ := scene.pose(i, seconds)
-				nx, ny, _ := scene.pose(i, seconds+1./120)
-				maxSpeed = max(maxSpeed, 120*math.Hypot(nx-x, ny-y))
-			}
-			if step%15 == 0 {
-				if reason := validateTexture(scene.masks(seconds)); reason != "" {
-					t.Fatal(level, seconds, reason)
-				}
-			}
-		}
-		if maxSpeed < 8 || maxSpeed > 12 {
-			t.Fatal("swimming speed outside envelope", level, maxSpeed)
-		}
-		t.Logf("%s maximum glyph-center speed %.3f px/s (fixed fixture)", level, maxSpeed)
-	}
+ for _,level:=range candidateLevels {
+  scene,err:=newTextureScene("MW9WMQ",level,rand.New(rand.NewPCG(42,43)));if err!=nil{t.Fatal(err)}
+  previous:=scene.drift(0)
+  for frame:=0;frame<120;frame++ {
+   drift:=scene.drift(frame)
+   if drift < -5 || drift > 5 || drift-previous < -1 || drift-previous > 1 || (frame%3!=0&&drift!=previous){t.Fatal("non-integer or abrupt drift",frame,drift,previous)}
+   if reason:=validateTexture(scene.masks(float64(frame)/textureFPS));reason!=""{t.Fatal(level,frame,reason)}
+   previous=drift
+  }
+ }
 }
 
 func TestR042CleanBaselineResamplesRejectedLayouts(t *testing.T) {

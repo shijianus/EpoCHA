@@ -3,32 +3,21 @@ package main
 import (
 	"bytes"
 	"context"
-	"encoding/base64"
 	"errors"
 	"image"
-	"image/png"
 	"testing"
 )
 
 func decodeTexture(t *testing.T, g generated) *image.Paletted {
 	t.Helper()
-	raw, err := base64.StdEncoding.DecodeString(g.image)
-	if err != nil || g.mime != "image/png" || len(raw) > 65536 || !validTextureAnswer(g.answer) {
-		t.Fatal("invalid Texture payload", err)
-	}
-	im, err := png.Decode(bytes.NewReader(raw))
-	if err != nil || im.Bounds() != image.Rect(0, 0, frameWidth*textureColumns, frameHeight*textureChunkRows) {
-		t.Fatal("invalid Texture atlas dimensions", err)
-	}
-	pal, ok := im.(*image.Paletted)
-	if !ok || len(pal.Palette) != len(textureLivePalette) {
-		t.Fatal("invalid Texture palette")
-	}
-	for i, c := range pal.Palette {
-		if c != textureLivePalette[i] {
-			t.Fatal("palette mismatch")
-		}
-	}
+ if g.mime!=textureBitsetMIME || len(g.textureBits)!=60*textureFrameBytes || g.image!="" || len(g.textureImages)!=0 || !validTextureAnswer(g.answer){t.Fatal("invalid Texture bitset")}
+ pal:=image.NewPaletted(image.Rect(0,0,frameWidth*textureColumns,frameHeight*textureRows),textureLivePalette)
+ for frame:=0;frame<60;frame++ {
+  tile:=image.NewPaletted(image.Rect(0,0,frameWidth,frameHeight),textureLivePalette)
+  for y:=0;y<frameHeight;y++{for x:=0;x<frameWidth;x++{bit:=(y/2)*textureNoiseWidth+x/2;tile.SetColorIndex(x,y,(g.textureBits[frame*textureFrameBytes+bit/8]>>uint(7-bit%8))&1)}}
+  texturePutTile(pal,tile,frame)
+ }
+
 	return pal
 }
 
@@ -38,7 +27,7 @@ func TestR041TextureLive(t *testing.T) {
 		t.Fatal(err)
 	}
 	decodeTexture(t, g)
-	if g.instruction != textureInstruction || visualVersion("texture") != "r042.3" || visualPresentation("texture") != "animated" {
+	if g.instruction != textureInstruction || visualVersion("texture") != textureVersion || visualPresentation("texture") != "animated" {
 		t.Fatal("Texture metadata")
 	}
 	for _, level := range []string{"classic", "easy", "standard", "enhanced"} {

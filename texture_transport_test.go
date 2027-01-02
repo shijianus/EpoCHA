@@ -1,0 +1,123 @@
+package main
+
+import (
+	"image"
+	"math"
+	"testing"
+)
+
+// Experimental final-pixel transport. Never used to serve a challenge until
+// the spatial and temporal gates pass together. All state stays server-side.
+func textureTransportTrial(t *testing.T, answer string, seed uint64) ([]*image.Paletted, []candidateFrame, [][]uint8) {
+	t.Helper()
+	f, err := newTextureFlow(answer, "hell", seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const cells = textureNoiseWidth * textureNoiseHeight
+	const nodes = textureFrames * cells
+	parent := make([]int, nodes)
+	owners := make([][]uint8, textureFrames)
+	masks := make([]candidateFrame, textureFrames)
+	for frame := 0; frame < textureFrames; frame++ {
+		f.frame = frame
+		masks[frame], err = f.currentMask()
+		if err != nil {
+			t.Fatal(err)
+		}
+		owners[frame] = append([]uint8(nil), f.owners...)
+		previous := (frame + textureFrames - 1) % textureFrames
+		for p, owner := range f.owners {
+			dx, dy := textureVelocity(previous, int(owner))
+			x := (p%textureNoiseWidth - dx + textureNoiseWidth) % textureNoiseWidth
+			y := (p/textureNoiseWidth - dy + textureNoiseHeight) % textureNoiseHeight
+			parent[frame*cells+p] = previous*cells + y*textureNoiseWidth + x
+		}
+	}
+	state, values := make([]uint8, nodes), make([]uint8, nodes)
+	flip := func(p int) uint8 {
+		if textureHash(seed ^ uint64(p)*0xd1b54a32d192ed03 ^ 0x7215ba97)%10000 < 300 {
+			return 1
+		}
+		return 0
+	}
+	path := make([]int, 0, textureFrames*2)
+	for start := 0; start < nodes; start++ {
+		if state[start] != 0 {
+			continue
+		}
+		path = path[:0]
+		p := start
+		for state[p] == 0 {
+			state[p] = 1
+			path = append(path, p)
+			p = parent[p]
+		}
+		if state[p] == 1 {
+			first := len(path) - 1
+			for path[first] != p {
+				first--
+			}
+			cycle := path[first:]
+			anchor := int(textureHash(seed^uint64(p)^0x4635fbd2) % uint64(len(cycle)))
+			root := cycle[anchor]
+			values[root] = uint8(textureHash(seed^uint64(root)^0xa15736d1) & 1)
+			state[root] = 2
+			for k := 1; k < len(cycle); k++ {
+				u := cycle[(anchor-k+len(cycle))%len(cycle)]
+				values[u] = values[parent[u]] ^ flip(u)
+				state[u] = 2
+			}
+		}
+		for i := len(path) - 1; i >= 0; i-- {
+			u := path[i]
+			if state[u] != 2 {
+				values[u] = values[parent[u]] ^ flip(u)
+				state[u] = 2
+			}
+		}
+	}
+	frames := make([]*image.Paletted, textureFrames)
+	for frame := range frames {
+		im := image.NewPaletted(image.Rect(0, 0, frameWidth, frameHeight), textureLivePalette)
+		for p, v := range values[frame*cells : (frame+1)*cells] {
+			x, y := p%textureNoiseWidth*2, p/textureNoiseWidth*2
+			for yy := 0; yy < 2; yy++ {
+				for xx := 0; xx < 2; xx++ {
+					im.SetColorIndex(x+xx, y+yy, v)
+				}
+			}
+		}
+		frames[frame] = im
+	}
+	return frames, masks, owners
+}
+
+func TestR046TransportSpatialAndTemporalGates(t *testing.T) {
+	failed := false
+	for sample, answer := range []string{"AC7DFQ", "H4P7RG", "MW9WMQ", "G9RYPJ", "H6J3K6", "A3MAF9"} {
+		frames, masks, owners := textureTransportTrial(t, answer, uint64(4201+sample))
+		lo, hi, mu, sigma := 1., 0., 0., 0.
+		for frame, tile := range frames {
+			a, b := textureMoments(textureSignal(tile), textureCoverage(masks[frame]))
+			mu, sigma = max(mu, a), max(sigma, b)
+			previous := (frame + textureFrames - 1) % textureFrames
+			var before, after textureMotion
+			for layer := range after.offsets {
+				x, y := textureVelocity(previous, layer)
+				after.offsets[layer] = [2]int{x, y}
+			}
+			all, _ := textureIntegerAgreement(frames[previous], tile, owners[previous], owners[frame], before, after)
+			for _, v := range all {
+				lo, hi = min(lo, v), max(hi, v)
+			}
+		}
+		t.Logf("sample=%d L7 inclusive incl seam=%.6f..%.6f L1=%.6f L2=%.6f", sample, lo, hi, mu, sigma)
+		if lo < .94 || hi > .98 || mu >= 1.5 || sigma >= 1.5 || math.IsNaN(mu) || math.IsNaN(sigma) {
+			failed = true
+		}
+	}
+	if failed {
+		t.Fatal("experimental transport rejected; do not adopt or publish")
+	}
+}

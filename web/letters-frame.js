@@ -174,7 +174,7 @@
       if (modes.length) nextMode = (nextMode + 1) % modes.length;
       // Without a selection the site's authorization, not the demo catalog, decides the hell default.
       const q = await api("/api/challenge", {type:kind, mode:"visual", site_key:params.get("site"),
-        origin, level, render_mode:requested, ...(requested === "texture" ? {prepare:true} : {}),
+        origin, level, render_mode:requested, prepare:true,
         ...(replace ? {replace_challenge:replace} : {})}, signal);
       if (signal.aborted) return;
       if (q.type !== kind || q.mode !== "visual" || q.level !== level ||

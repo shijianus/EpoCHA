@@ -228,9 +228,10 @@ func (e *engine) issueVisualReplacing(ctx context.Context, site, origin, level, 
 	if !validRenderSelection(kind, level, renderMode) {
 		return q, errRejected
 	}
-	if prepare && (kind != textRecognitionType.ID || renderMode != "texture") {
+	if prepare && kind != textRecognitionType.ID {
 		return q, errRejected
 	}
+	prepare = prepare && renderMode == "texture"
 	bits, validLevel := challengeWork[level]
 	if mode != "visual" || !validLevel || (fogOnlyLevel(level) && kind != textRecognitionType.ID) {
 		return q, errRejected

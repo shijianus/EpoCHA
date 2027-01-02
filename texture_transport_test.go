@@ -118,16 +118,17 @@ func textureTransportTrial(t *testing.T, answer string, seed uint64) ([]*image.P
 		}
 	}
 	polarity := make([]uint8, components)
-	for pass := 0; pass < 8; pass++ {
+	for pass := 0; pass < 32; pass++ {
 		changed := false
 		for c := 0; c < components; c++ {
 			vector := coefficients[c*textureFrames : (c+1)*textureFrames]
-			dot, norm := 0., 0.
+			gain := 0.
 			for frame, coefficient := range vector {
-				dot += coefficient * residual[frame]
-				norm += coefficient * coefficient
+				before := residual[frame] * residual[frame]
+				after := (residual[frame] - 2*coefficient) * (residual[frame] - 2*coefficient)
+				gain += before*before + .1*before - after*after - .1*after
 			}
-			if dot > norm+1e-12 {
+			if gain > 1e-12 {
 				polarity[c] ^= 1
 				changed = true
 				for frame, coefficient := range vector {

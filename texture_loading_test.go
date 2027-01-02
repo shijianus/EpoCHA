@@ -263,3 +263,52 @@ func TestR044TexturePreparationWithImplicitSelection(t *testing.T) {
 		t.Fatal("non-Texture text must retain direct challenge", status)
 	}
 }
+
+type blockedTextureWriter struct {
+	*httptest.ResponseRecorder
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (w blockedTextureWriter) Write(b []byte) (int, error) {
+	close(w.entered)
+	<-w.release
+	return w.ResponseRecorder.Write(b)
+}
+
+func TestR044TextureSlowDeliveryIsBounded(t *testing.T) {
+	e := loadingFixture(t)
+	h := newAPIHandler(e, "https://test.example", "test", "test-secret")
+	body := `{"site_key":"test","origin":"https://test.example","type":"text-recognition","mode":"visual","level":"hell","render_mode":"texture","prepare":true}`
+	request := func() *http.Request {
+		r := httptest.NewRequest("POST", "/api/challenge", strings.NewReader(body))
+		r.Header.Set("Origin", "https://test.example")
+		return r
+	}
+	var wg sync.WaitGroup
+	var releases []chan struct{}
+	t.Cleanup(func() {
+		for _, release := range releases {
+			close(release)
+		}
+		wg.Wait()
+	})
+	for range 2 {
+		w := blockedTextureWriter{httptest.NewRecorder(), make(chan struct{}), make(chan struct{})}
+		releases = append(releases, w.release)
+		wg.Go(func() { h.ServeHTTP(w, request()) })
+		select {
+		case <-w.entered:
+		case <-time.After(2 * time.Second):
+			t.Fatal("fixture did not reach blocked delivery")
+		}
+		if w.Code != 200 {
+			t.Fatal("fixture response", w.Code)
+		}
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, request())
+	if w.Code != 429 || w.Header().Get("Retry-After") != "1" {
+		t.Fatal("slow deliveries did not bound subsequent allocation", w.Code)
+	}
+}

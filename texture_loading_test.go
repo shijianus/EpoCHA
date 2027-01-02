@@ -1,0 +1,179 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+func loadingAPI(t *testing.T, e *engine, path string, body any) (int, map[string]any) {
+	t.Helper()
+	raw, err := json.Marshal(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest("POST", path, bytes.NewReader(raw))
+	r.Header.Set("Origin", "https://test.example")
+	w := httptest.NewRecorder()
+	newAPIHandler(e, "https://test.example", "test", "test-secret").ServeHTTP(w, r)
+	var out map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	return w.Code, out
+}
+
+func loadingFixture(t *testing.T) *engine {
+	t.Helper()
+	e := testEngine(t)
+	enableVisualTestSite(t, e, []string{"texture"})
+	e.generateQuestion = func(_, _, _ string) (generated, error) {
+		return generated{answer: "AC7DFQ", mime: "image/png", image: "AA==", textureFrames: 750}, nil
+	}
+	return e
+}
+
+func prepareFixture(t *testing.T, e *engine) map[string]any {
+	t.Helper()
+	status, q := loadingAPI(t, e, "/api/challenge", map[string]any{"site_key": "test", "origin": "https://test.example", "type": "text-recognition", "mode": "visual", "level": "hell", "render_mode": "texture", "prepare": true})
+	if status != 200 || q["requires_activation"] != true {
+		t.Fatalf("prepare status=%d, requires_activation=%v", status, q["requires_activation"])
+	}
+	return q
+}
+
+func TestR044TextureLoadingActivationAndConsumption(t *testing.T) {
+	e := loadingFixture(t)
+	q := prepareFixture(t, e)
+	loadToken := q["challenge"].(string)
+	c, err := e.parse(loadToken, "texture-load")
+	if err != nil || c.Expires-time.Now().Unix() < 88 || c.Expires-time.Now().Unix() > 90 {
+		t.Fatal("bounded preparation token", err)
+	}
+	if _, err := e.parse(loadToken, "challenge"); err == nil {
+		t.Fatal("preparation accepted as challenge")
+	}
+	var p powSpec
+	raw, _ := json.Marshal(q["pow"])
+	if json.Unmarshal(raw, &p) != nil {
+		t.Fatal("proof spec")
+	}
+	if _, err := e.redeem(t.Context(), loadToken, c.Origin, proof(p), "AC7DFQ"); err == nil {
+		t.Fatal("pending challenge redeemed")
+	}
+	for _, token := range []string{loadToken + "x", e.sign(claims{"texture-load", c.ID, "other", c.Origin, c.Expires, c.Bits})} {
+		if status, _ := loadingAPI(t, e, "/api/challenge/activate", map[string]any{"challenge": token, "origin": c.Origin}); status != 400 {
+			t.Fatal("invalid token accepted", status)
+		}
+	}
+	if status, _ := loadingAPI(t, e, "/api/challenge/activate", map[string]any{"challenge": loadToken, "origin": "https://other.example"}); status != 400 {
+		t.Fatal("origin mismatch accepted")
+	}
+	status, active := loadingAPI(t, e, "/api/challenge/activate", map[string]any{"challenge": loadToken, "origin": c.Origin})
+	if status != http.StatusOK {
+		t.Fatal("activation", status)
+	}
+	start, err := e.parse(active["challenge"].(string), "challenge")
+	if err != nil || start.ID != c.ID || start.Expires-time.Now().Unix() < 24 || start.Expires-time.Now().Unix() > 25 {
+		t.Fatal("fresh answer deadline", err)
+	}
+	if status, _ := loadingAPI(t, e, "/api/challenge/activate", map[string]any{"challenge": loadToken, "origin": c.Origin}); status != 400 {
+		t.Fatal("activation replay extended TTL")
+	}
+	r, err := e.redeem(t.Context(), active["challenge"].(string), c.Origin, proof(p), "ac7dfq")
+	if err != nil {
+		t.Fatal("activated correct answer", err)
+	}
+	if _, err := e.redeem(t.Context(), active["challenge"].(string), c.Origin, proof(p), "AC7DFQ"); err == nil {
+		t.Fatal("challenge replay")
+	}
+	if _, err := e.verify(t.Context(), "wrong-secret", r.Token); err == nil {
+		t.Fatal("wrong secret")
+	}
+	if v, err := e.verify(t.Context(), "test-secret", r.Token); err != nil || !v.Success {
+		t.Fatal("business verification", err)
+	}
+}
+
+func TestR044TextureLoadingConcurrencyRestartAndPolicy(t *testing.T) {
+	e := loadingFixture(t)
+	q := prepareFixture(t, e)
+	other, err := openEngine(e.path, e.master)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer other.db.Close()
+	if err := other.configureVisualModes([]string{"texture"}); err != nil {
+		t.Fatal(err)
+	}
+	statuses := make(chan int, 2)
+	var wg sync.WaitGroup
+	for _, handle := range []*engine{e, other} {
+		wg.Go(func() {
+			status, _ := loadingAPI(t, handle, "/api/challenge/activate", map[string]any{"challenge": q["challenge"], "origin": "https://test.example"})
+			statuses <- status
+		})
+	}
+	wg.Wait()
+	close(statuses)
+	accepted := 0
+	for status := range statuses {
+		if status == 200 {
+			accepted++
+		}
+	}
+	if accepted != 1 {
+		t.Fatal("activation must commit exactly once", accepted)
+	}
+	if err := other.db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	restarted, err := openEngine(e.path, e.master)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer restarted.db.Close()
+	if err := restarted.configureVisualModes([]string{"texture"}); err != nil {
+		t.Fatal(err)
+	}
+	if status, _ := loadingAPI(t, restarted, "/api/challenge/activate", map[string]any{"challenge": q["challenge"], "origin": "https://test.example"}); status != 400 {
+		t.Fatal("reopened handle accepted replay")
+	}
+	for _, mutation := range []string{"UPDATE sites SET enabled=0 WHERE id='test'", "UPDATE visual_policies SET modes='[]' WHERE site='test'", "UPDATE policies SET levels='[\"easy\"]' WHERE site='test'", "UPDATE challenges SET expires=0 WHERE state=2"} {
+		t.Run(mutation, func(t *testing.T) {
+			engine := loadingFixture(t)
+			pending := prepareFixture(t, engine)
+			if _, err := engine.db.Exec(mutation); err != nil {
+				t.Fatal(err)
+			}
+			if status, _ := loadingAPI(t, engine, "/api/challenge/activate", map[string]any{"challenge": pending["challenge"], "origin": "https://test.example"}); status != 400 {
+				t.Fatal("revoked or expired preparation activated", status)
+			}
+		})
+	}
+}
+
+func TestR044TextureLoadingBudgetAndSelection(t *testing.T) {
+	e := loadingFixture(t)
+	for i := range 128 {
+		id := strings.Repeat("x", i+1)
+		if _, err := e.db.Exec("INSERT INTO challenges(id,site,origin,kind,mode,level,expires,issued,verifier,nonce,bits,state) VALUES(?,'test','https://test.example','text-recognition','visual','hell',?,?,?,'nonce',1,2)", id, time.Now().Unix()+90, time.Now().Unix(), []byte{1}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	calls := 0
+	e.generateQuestion = func(_, _, _ string) (generated, error) { calls++; return generated{}, nil }
+	status, _ := loadingAPI(t, e, "/api/challenge", map[string]any{"site_key": "test", "origin": "https://test.example", "type": "text-recognition", "mode": "visual", "level": "hell", "render_mode": "texture", "prepare": true})
+	if status != 400 || calls != 0 {
+		t.Fatal("pending rows bypassed budget", status, calls)
+	}
+	status, _ = loadingAPI(t, e, "/api/challenge", map[string]any{"site_key": "test", "origin": "https://test.example", "type": "hold", "mode": "visual", "level": "easy", "prepare": true})
+	if status != 400 || calls != 0 {
+		t.Fatal("prepare allowed for another question")
+	}
+}

@@ -137,12 +137,37 @@ func TestR045GlobalShiftMatchesPairReference(t *testing.T) {
 }
 
 func TestR045GlobalAttackDetectsVulnerableControl(t *testing.T) {
- flow,err:=newTextureFlow("AC7DFQ","hell",4201);if err!=nil{t.Fatal(err)}
- mask:=textureCoverage(flow.scene.base);frames:=make([][]float64,60)
- for frame:=range frames{a:=make([]float64,candidatePixels);for p:=range a{x,y:=p%frameWidth/2,p/frameWidth/2;v:=textureBit(101,0,x+frame,y,0);if mask[p]{v=textureBit(102,0,x-frame,y,0)};a[p]=float64(textureDark)+float64(v)*(textureLight-textureDark)};frames[frame]=a}
- dx,dy:=textureBestSequenceShift(frames);mean:=make([]float64,candidatePixels)
- for i:=1;i<len(frames);i++{for y:=8;y<frameHeight-8;y++{for x:=8;x<frameWidth-8;x++{p:=y*frameWidth+x;mean[p]+=math.Abs(frames[i][p]-frames[i-1][(y-dy)*frameWidth+x-dx])/59}}}
- delta,snr,corr:=textureCropMetrics(mean,mask)
- if delta<1.5||snr<.3||corr<.15{t.Fatal("global attack failed vulnerable control",dx,dy,delta,snr,corr)}
- t.Log("vulnerable control detected",dx,dy,delta,snr,corr)
+	flow, err := newTextureFlow("AC7DFQ", "hell", 4201)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mask := textureCoverage(flow.scene.base)
+	frames := make([][]float64, 60)
+	for frame := range frames {
+		a := make([]float64, candidatePixels)
+		for p := range a {
+			x, y := p%frameWidth/2, p/frameWidth/2
+			v := textureBit(101, 0, x+frame, y, 0)
+			if mask[p] {
+				v = textureBit(102, 0, x-frame, y, 0)
+			}
+			a[p] = float64(textureDark) + float64(v)*(textureLight-textureDark)
+		}
+		frames[frame] = a
+	}
+	dx, dy := textureBestSequenceShift(frames)
+	mean := make([]float64, candidatePixels)
+	for i := 1; i < len(frames); i++ {
+		for y := 8; y < frameHeight-8; y++ {
+			for x := 8; x < frameWidth-8; x++ {
+				p := y*frameWidth + x
+				mean[p] += math.Abs(frames[i][p]-frames[i-1][(y-dy)*frameWidth+x-dx]) / 59
+			}
+		}
+	}
+	delta, snr, corr := textureCropMetrics(mean, mask)
+	if delta < 1.5 || snr < .3 || corr < .15 {
+		t.Fatal("global attack failed vulnerable control", dx, dy, delta, snr, corr)
+	}
+	t.Log("vulnerable control detected", dx, dy, delta, snr, corr)
 }

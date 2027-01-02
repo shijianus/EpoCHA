@@ -88,11 +88,29 @@ func TestR045TextureLoadingHTML(t *testing.T) {
 }
 
 func TestR045TextureLoopAndScope(t *testing.T) {
- flow,err:=newTextureFlow("AC7DFQ","hell",4201);if err!=nil{t.Fatal(err)}
- first,_,err:=flow.next(t.Context());if err!=nil{t.Fatal(err)}
- for frame:=1;frame<=60;frame++{tile,_,err:=flow.next(t.Context());if err!=nil{t.Fatal(err)};if frame==60&&!bytes.Equal(first.Pix,tile.Pix){t.Fatal("loop does not close exactly")}}
- for _,mode:=range []string{"r027","contour","relief","adaptive"}{
-  r:=httptest.NewRequest("GET","/text-recognition-frame?level=hell&render_mode="+mode,nil);w:=httptest.NewRecorder();newHandler().ServeHTTP(w,r)
-  if !bytes.Contains(w.Body.Bytes(),[]byte("六位字符，区分大小写"))||!bytes.Contains(w.Body.Bytes(),[]byte(">动画速度<")){t.Fatal("other mode initial HTML changed",mode)}
- }
+	flow, err := newTextureFlow("AC7DFQ", "hell", 4201)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, _, err := flow.next(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for frame := 1; frame <= 60; frame++ {
+		tile, _, err := flow.next(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if frame == 60 && !bytes.Equal(first.Pix, tile.Pix) {
+			t.Fatal("loop does not close exactly")
+		}
+	}
+	for _, mode := range []string{"r027", "contour", "relief", "adaptive"} {
+		r := httptest.NewRequest("GET", "/text-recognition-frame?level=hell&render_mode="+mode, nil)
+		w := httptest.NewRecorder()
+		newHandler().ServeHTTP(w, r)
+		if !bytes.Contains(w.Body.Bytes(), []byte("六位字符，区分大小写")) || !bytes.Contains(w.Body.Bytes(), []byte(">动画速度<")) {
+			t.Fatal("other mode initial HTML changed", mode)
+		}
+	}
 }

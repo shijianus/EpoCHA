@@ -212,11 +212,30 @@ func TestR042LiveGlyphGeometry(t *testing.T) {
 }
 
 func TestR045L7RejectsFrozenAndBoiling(t *testing.T) {
- flow,err:=newTextureFlow("AC7DFQ","hell",4201);if err!=nil{t.Fatal(err)}
- a,_,err:=flow.next(t.Context());if err!=nil{t.Fatal(err)}
- b:=image.NewPaletted(a.Rect,a.Palette)
- for y:=0;y<textureNoiseHeight;y++{for x:=0;x<textureNoiseWidth;x++{v:=uint8(textureHash(uint64(y*textureNoiseWidth+x))&1);for dy:=0;dy<2;dy++{for dx:=0;dx<2;dx++{b.SetColorIndex(x*2+dx,y*2+dy,v)}}}}
- frozen,_:=textureIntegerAgreement(a,a,flow.owners,flow.owners,textureMotion{},textureMotion{})
- boiling,_:=textureIntegerAgreement(a,b,flow.owners,flow.owners,textureMotion{},textureMotion{})
- for k:=range frozen{if frozen[k]!=1||boiling[k]<.4||boiling[k]>.6{t.Fatal("L7 negative controls",frozen,boiling)}}
+	flow, err := newTextureFlow("AC7DFQ", "hell", 4201)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, _, err := flow.next(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := image.NewPaletted(a.Rect, a.Palette)
+	for y := 0; y < textureNoiseHeight; y++ {
+		for x := 0; x < textureNoiseWidth; x++ {
+			v := uint8(textureHash(uint64(y*textureNoiseWidth+x)) & 1)
+			for dy := 0; dy < 2; dy++ {
+				for dx := 0; dx < 2; dx++ {
+					b.SetColorIndex(x*2+dx, y*2+dy, v)
+				}
+			}
+		}
+	}
+	frozen, _ := textureIntegerAgreement(a, a, flow.owners, flow.owners, textureMotion{}, textureMotion{})
+	boiling, _ := textureIntegerAgreement(a, b, flow.owners, flow.owners, textureMotion{}, textureMotion{})
+	for k := range frozen {
+		if frozen[k] != 1 || boiling[k] < .4 || boiling[k] > .6 {
+			t.Fatal("L7 negative controls", frozen, boiling)
+		}
+	}
 }

@@ -177,7 +177,7 @@ test('R033 only the same-origin trial parent can use gateway credentials', async
       document, window:new Element('window'), parent:{postMessage() {}, get location() { return parent.location; }},
       location:{origin, search:`?origin=${declared}&channel=frame&site=test&level=hell`},
       AbortController, URL, URLSearchParams, matchMedia:() => new Element('media'), requestAnimationFrame:fn => fn(),
-      clearTimeout() {}, clearInterval() {},
+      setTimeout() {}, clearTimeout() {}, clearInterval() {},
       fetch:async (path, options) => { calls.push([path, options.credentials]); return {ok:false, status:401}; }
     });
     assert.deepEqual(calls, [['/api/challenge', expected]]);

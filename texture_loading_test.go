@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"image"
 	"math"
@@ -99,6 +100,36 @@ func TestR044TextureLoadingActivationAndConsumption(t *testing.T) {
 	}
 	if v, err := e.verify(t.Context(), "test-secret", r.Token); err != nil || !v.Success {
 		t.Fatal("business verification", err)
+	}
+	if _, err := e.verify(t.Context(), "test-secret", r.Token); err == nil {
+		t.Fatal("business token replay")
+	}
+}
+
+func TestR044TextureActivationFailurePreservesPending(t *testing.T) {
+	e := loadingFixture(t)
+	q := prepareFixture(t, e)
+	token := q["challenge"].(string)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := e.activateTexture(ctx, token, "https://test.example"); err == nil {
+		t.Fatal("cancelled activation succeeded")
+	}
+	if _, err := e.db.Exec(`CREATE TRIGGER deny_activation BEFORE UPDATE OF state ON challenges WHEN NEW.state=0 BEGIN SELECT RAISE(ABORT,'fixture'); END`); err != nil {
+		t.Fatal(err)
+	}
+	if status, _ := loadingAPI(t, e, "/api/challenge/activate", map[string]any{"challenge": token, "origin": "https://test.example"}); status != 400 {
+		t.Fatal("failed update accepted")
+	}
+	var state int
+	if err := e.db.QueryRow("SELECT state FROM challenges").Scan(&state); err != nil || state != 2 {
+		t.Fatal("failed activation consumed pending state", state, err)
+	}
+	if _, err := e.db.Exec("DROP TRIGGER deny_activation"); err != nil {
+		t.Fatal(err)
+	}
+	if status, _ := loadingAPI(t, e, "/api/challenge/activate", map[string]any{"challenge": token, "origin": "https://test.example"}); status != 200 {
+		t.Fatal("pending activation could not retry", status)
 	}
 }
 

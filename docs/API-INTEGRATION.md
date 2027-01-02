@@ -1,6 +1,14 @@
 # API 接入
 
-## Texture R037.6 · 2026-12-31
+## Texture R042.4 · 2027-01-02 · 加载与作答分离
+
+同版widget对`texture`发`POST /api/challenge`时加`prepare:true`。响应仍含完整公开合成图集、`pow`，另有`requires_activation:true`；此时`challenge`仅为最长90秒的准备凭证，`expires`表示准备截止时间，不能用于`/api/redeem`。全部图集下载和解码后，POST `/api/challenge/activate`，JSON仅为`{"challenge":"准备凭证","origin":"精确Origin"}`，使用原有Origin头和来源校验。200只返回新的`challenge`、`expires`；用它们替换本地字段，随后开始播放、PoW和原25–30秒作答。重复激活返回400，不得续期。
+
+准备行与活动行共用站点128/全局4096的存量上限；过期、撤权、错误Origin、并发输家一律拒绝。换题仍先传原活动`replace_challenge`，新准备成功才在同事务撤销旧题。未显式请求prepare的旧客户端沿用直接签发；其它模式拒绝prepare。准备窗口也暴露同一公开题面，增加总可观察时间，不构成抗识别改进或生产准入。当前播放器版本、像素与运动保持r042.3。
+
+第三题先显示可取消加载题框，提供下载KB和动画解码进度；超时或接口失败在题框内给出可重试加载提示，不表示网络风控命中。
+
+## Texture R037.6 · 2026-12-31（历史）
 
 仅 `text-recognition / hell / texture` 使用六位 `ACDEFGHJKMNPRTUVWXY346789`，允许重复，不要求混合大小写或同时含数字。题面显示大写；提交时接受同一 ASCII 字母的小写。该模式返回 `renderer_version:"r037.6"`、`presentation:"static"`，`case_sensitive` 为 false（JSON 的 false 零值省略）。请使用同版 `letters-frame.js`，并按响应模式判断输入格式；下方 R026/R027 的全 62 字符与严格大小写说明适用于其它文字模式。旧版本题目继续按各自 verifier 版本判分。
 

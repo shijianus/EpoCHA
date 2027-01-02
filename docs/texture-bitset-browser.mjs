@@ -39,8 +39,12 @@ try {
  await call('Page.navigate',{url:base+'/play/text-recognition?level=hell&render_mode=texture'});
  await until(()=>evaluate('!!document.querySelector(".epocha-entry")'));
  await call('Fetch.enable',{patterns:[{urlPattern:base+'/api/challenge',requestStage:'Response'}]});
- let pauses=0;
- ws.addEventListener('message',({data})=>{const m=JSON.parse(data);if(m.method==='Fetch.requestPaused'){pauses++;void delay(2000).then(()=>call('Fetch.continueRequest',{requestId:m.params.requestId})).catch(()=>{})}});
+ let pauses=0,pauseMode="delay";
+ ws.addEventListener('message',({data})=>{const m=JSON.parse(data);if(m.method==='Fetch.requestPaused'){
+  pauses++;
+  if(pauseMode==='failure')void call('Fetch.fulfillRequest',{requestId:m.params.requestId,responseCode:503,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from('{"error":"unavailable"}').toString('base64')}).catch(()=>{});
+  else void delay(2000).then(()=>call('Fetch.continueRequest',{requestId:m.params.requestId})).catch(()=>{});
+ }});
  const start=Date.now();await evaluate('document.querySelector(".epocha-entry").click()');
  const frame='document.querySelector("iframe")?.contentDocument';
  await until(()=>evaluate(`!!${frame}?.querySelector('#instruction')`));
@@ -58,11 +62,18 @@ try {
  await delay(2100);const refreshStart=Date.now();await evaluate(`${frame}.querySelector('#refresh').click()`);
  await until(()=>evaluate(`${frame}?.querySelector('#sample')?.dataset.ready`));
  const refreshReadyMs=Date.now()-refreshStart;
+ await delay(2100);pauseMode='failure';
+ await call('Fetch.enable',{patterns:[{urlPattern:base+'/api/challenge',requestStage:'Response'}]});
+ await evaluate(`${frame}.querySelector('#refresh').click()`);
+ await until(()=>evaluate(`${frame}?.querySelector('#feedback')?.textContent.includes('暂时无法')`));
+ assert.equal(await evaluate(`${frame}.querySelector('#refresh').disabled`),false);
+ await call('Fetch.disable');await evaluate(`${frame}.querySelector('#refresh').click()`);
+ await until(()=>evaluate(`${frame}?.querySelector('#sample')?.dataset.ready`));
  const afterLabels=await evaluate(`document.querySelector('iframe').contentWindow.loadingLabels`);
  assert.ok(afterLabels.every(([i,m])=>i==='从左到右输入六位大写字母或数字（不区分大小写）。'&&m!=='动画速度'));
- assert.equal(pauses,1);
+ assert.equal(pauses,2);
  const shot=await call('Page.captureScreenshot',{format:'png'});await writeFile(join(out,'texture.png'),Buffer.from(shot.data,'base64'));
- const ui={status:'PASS',loading,labelsObserved:afterLabels.length,injectedResponseDelayMs:2000,readyMs,refreshReadyMs};
+ const ui={status:'PASS',failureRetry:'PASS',loading,labelsObserved:afterLabels.length,injectedResponseDelayMs:2000,readyMs,refreshReadyMs};
  await writeFile(join(out,'loading-ui.json'),JSON.stringify(ui,null,2));
  const report={status:'PASS',ui,platform:process.platform,browser:await call('Browser.getVersion'),...result};
  await writeFile(join(out,'pixels.json'),JSON.stringify(report,null,2));

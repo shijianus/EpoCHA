@@ -1,11 +1,29 @@
 package main
 
 import (
+	"bytes"
 	"image"
 	"math"
 	"math/rand/v2"
 	"testing"
 )
+
+func TestR046ServedFlowMatchesValidatedTransport(t *testing.T) {
+	frames, _, _ := textureTransportTrial(t, "AC7DFQ", 4201)
+	flow, err := newTextureFlow("AC7DFQ", "hell", 4201)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for frame := 0; frame < textureFrames; frame++ {
+		actual, _, err := flow.next(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(actual.Pix, frames[frame].Pix) {
+			t.Fatalf("served frame %d differs from validated transport", frame)
+		}
+	}
+}
 
 // Experimental final-pixel transport. Never used to serve a challenge until
 // the spatial and temporal gates pass together. All state stays server-side.

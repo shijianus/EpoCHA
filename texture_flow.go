@@ -44,9 +44,15 @@ func textureCellSeed(seed uint64,layer,x,y int) uint64 {
  return textureHash(seed^uint64(x)*0x9e3779b97f4a7c15^uint64(y)*0xd1b54a32d192ed03^uint64(layer)*0x94d049bb133111eb)
 }
 // 90% of cells toggle twice per cycle, 30 frames apart: actual flip rate 3%.
-// Fair independent initial bits and a closed flip schedule avoid a loop reset.
+// Balanced 2x2 logical blocks share the same six equiprobable patterns in every
+// material. This limits low-frequency luminance drift without adding colors.
+// Closed flips avoid a loop reset; grain remains exactly 2x2 physical pixels.
 func textureBit(seed uint64,layer,x,y,frame int) uint8 {
- k:=textureCellSeed(seed,layer,x,y);v:=uint8(textureHash(k^0x582fbd39)&1)
+ x=(x%textureNoiseWidth+textureNoiseWidth)%textureNoiseWidth;y=(y%textureNoiseHeight+textureNoiseHeight)%textureNoiseHeight
+ k:=textureCellSeed(seed,layer,x/2,y/2)
+ patterns:=[6]uint8{3,5,6,9,10,12}
+ pattern:=patterns[textureHash(k^0x582fbd39)%6]
+ v:=(pattern>>uint((y%2)*2+x%2))&1
  if textureHash(k^0x42bb061e)%10!=0&&(frame+int(textureHash(k^0x99ec2785)%60))%60<30 {v^=1};return v
 }
 type textureFlow struct {scene textureScene;seed uint64;motion textureMotion;frame int;owners []uint8}

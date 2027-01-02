@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	textureVersion     = "r042.5"
+	textureVersion     = "r042.6"
 	textureDark        = 136
 	textureLight       = 200
 	textureGrain       = 2

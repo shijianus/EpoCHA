@@ -2,7 +2,7 @@
 // Public final composite pixels only. This format is a size optimization,
 // not a barrier to extraction, screenshots or frame analysis.
 globalThis.texturePlayback = Object.freeze({
-  version:"r042.5", mime:"application/vnd.epocha.texture-bitset", frames:60, fps:30, frameBytes:792,
+  version:"r042.6", mime:"application/vnd.epocha.texture-bitset", frames:60, fps:30, frameBytes:792,
   frameAt(ms) { return Math.floor(Math.max(0,ms)*30/1000)%60; },
   decode(raw) {
     if (!(raw instanceof Uint8Array) || raw.length<12 || raw.length>90000 ||
@@ -10,7 +10,7 @@ globalThis.texturePlayback = Object.freeze({
     const n = new DataView(raw.buffer,raw.byteOffset,raw.byteLength).getUint32(8,true);
     if (n>8192 || raw.length!==12+n+60*792) throw Error("bitset length");
     const q = JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw.subarray(12,12+n)));
-    if (q.render_mode!=="texture" || q.renderer_version!=="r042.5" || q.texture_frames!==60 ||
+    if (q.render_mode!=="texture" || q.renderer_version!=="r042.6" || q.texture_frames!==60 ||
         q.mime!==this.mime || "image" in q || "texture_images" in q || "texture_bits" in q) throw Error("bitset metadata");
     q.texture_bits = raw.subarray(12+n);
     return q;

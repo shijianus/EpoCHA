@@ -197,6 +197,10 @@ func TestR044TextureCompositorPreservesEveryPixel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	g, err := generateTextureSequence(t.Context(), "AC7DFQ", "hell", 4201)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for frame := 0; frame < textureFrames; frame++ {
 		got, _, err := flow.next(t.Context())
 		if err != nil {
@@ -204,9 +208,8 @@ func TestR044TextureCompositorPreservesEveryPixel(t *testing.T) {
 		}
 		for y := 0; y < frameHeight; y++ {
 			for x := 0; x < frameWidth; x++ {
-				owner := int(flow.owners[(y/2)*textureNoiseWidth+x/2])
-				u, v := flow.motion.material(owner, float64(x/2*2), float64(y/2*2))
-				want := textureBit(flow.seed, owner, int(u)/2, int(v)/2, frame)
+				bit := (y/2)*textureNoiseWidth + x/2
+				want := (g.textureBits[frame*textureFrameBytes+bit/8] >> uint(7-bit%8)) & 1
 				if got.ColorIndexAt(x, y) != want {
 					t.Fatal("integer compositor changed pixels", frame, x, y)
 				}
@@ -369,7 +372,7 @@ func TestR044TextureEveryGlyphAcrossEntireMotionEnvelope(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for frame := range 900 {
+		for frame := range textureFrames {
 			flow.frame = frame
 			if _, err := flow.currentMask(); err != nil {
 				t.Errorf("glyph U+%04X, frame %d: %v", char, frame, err)

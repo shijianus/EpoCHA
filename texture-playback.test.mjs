@@ -26,7 +26,7 @@ test('Texture bitset: MSB order, exact RGB hard 2x2 pixels, 30FPS, loop, hidden 
 });
 test('Texture rejects malformed/truncated bitstreams and dimensions',()=>{
  const f=fixture();assert.throws(()=>f.playback.decode(new Uint8Array(4)));
- const meta=new TextEncoder().encode(JSON.stringify({render_mode:'texture',renderer_version:'r042.5',texture_frames:60,mime:f.playback.mime}));
+ const meta=new TextEncoder().encode(JSON.stringify({render_mode:'texture',renderer_version:'r042.6',texture_frames:60,mime:f.playback.mime}));
  const bytes=new Uint8Array(12+meta.length+60*792);bytes.set(new TextEncoder().encode('EPTX01\r\n'));
  new DataView(bytes.buffer).setUint32(8,meta.length,true);bytes.set(meta,12);
  assert.equal(f.playback.decode(bytes).texture_bits.length,60*792);

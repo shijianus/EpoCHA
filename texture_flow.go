@@ -19,10 +19,11 @@ type textureScene struct {
 	base    candidateFrame
 	phase   int
 	profile textureProfile
+	answer, level string
 }
 
 func newTextureScene(answer, level string, rng *rand.Rand) (textureScene, error) {
-	s := textureScene{profile: textureProfiles[level], phase: rng.IntN(20)}
+	s := textureScene{profile: textureProfiles[level], phase: rng.IntN(20), answer: answer, level: level}
 	var err error
 	s.base, err = textureLiveMasks(answer, rng)
 	return s, err
@@ -126,6 +127,7 @@ type textureFlow struct {
 	motion textureMotion
 	frame  int
 	owners []uint8
+	transport []uint8
 }
 
 func newTextureFlow(answer, level string, seed uint64) (*textureFlow, error) {
@@ -183,6 +185,11 @@ func (f *textureFlow) next(ctx context.Context) (*image.Paletted, candidateFrame
 	if err := ctx.Err(); err != nil {
 		return nil, candidateFrame{}, err
 	}
+	if f.transport == nil {
+		if err := f.prepareTransport(ctx); err != nil {
+			return nil, candidateFrame{}, err
+		}
+	}
 	if f.frame > 0 {
 		f.motion.step(1. / textureFPS)
 	}
@@ -193,9 +200,7 @@ func (f *textureFlow) next(ctx context.Context) (*image.Paletted, candidateFrame
 	tile := image.NewPaletted(image.Rect(0, 0, frameWidth, frameHeight), textureLivePalette)
 	for y := 0; y < textureNoiseHeight; y++ {
 		for x := 0; x < textureNoiseWidth; x++ {
-			layer := int(f.owners[y*textureNoiseWidth+x])
-			o := f.motion.offsets[layer]
-			v := f.bit(layer, x-o[0], y-o[1])
+			v := f.transport[(f.frame%textureFrames)*textureNoiseWidth*textureNoiseHeight+y*textureNoiseWidth+x]
 			p := 2*y*tile.Stride + 2*x
 			tile.Pix[p] = v
 			tile.Pix[p+1] = v

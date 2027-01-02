@@ -1565,6 +1565,8 @@ CF Worker/DO 仅在 §12 的重新评估结论为"做"时才实施，届时先�
 
 ## 19. 变更日志
 
+- 2027-01-02：按用户要求将最新 R042.3 独立部署并在指定 Instabox Linux 重新稽核；保留旧 8547/R042.2 与 8546/R043。平台达到 16 个公网入口上限后，经用户明确授权只回收历史 8540 的公网入口，旧进程、源码及数据保留。见 ADR-047 与 [本轮部署、真实退出码及证据](https://github.com/shijianus/EpoCHA/blob/codex/texture-flow-r042/docs/DEPLOYMENT-R0423-2027-01-02.md)；实验部署不表示统计、真人或抗 AI/OCR 验收通过。
+
 - 2027-01-01：修复 8547 `hell / texture` 在 WebGL 不可用或初始化失败时整题空白的问题；Canvas 2D 播放同一服务端合成动画，保留原视觉参数及暂停清空语义。设计与记录见 ADR-046、`restart/r040/docs/TEXTURE-COMPAT-FIX-2027-01-01.md`。仅修复兼容性，不改变实验及人工/抗识别验收结论。
 
 - 2027-01-01：按用户要求把线上 R041 原样复制到高难度，与默认原题组成两个下拉选项。独立保存于 `codex/texture-r041-enhanced-copy` / `restart/r041-enhanced`，冻结服务端和播放实现，不修改并行研发中的 R042。见 ADR-044 与该工作树的 `docs/DEPLOYMENT-R043-2027-01-01.md`。

@@ -1,0 +1,10 @@
+file:///dev/shm/epocha-coherence.I3IoXW69/src/docs/r029-browser.mjs:19
+async function until(label,fn,ms=20000){const end=Date.now()+ms;do{const value=await fn();if(value)return value;await delay(60)}while(Date.now()<end);throw Error('Timed out: '+label)}
+                                                                                                                                                            ^
+
+Error: Timed out: decoded classic/texture
+    at until (file:///dev/shm/epocha-coherence.I3IoXW69/src/docs/r029-browser.mjs:19:157)
+    at async expectChallenge (file:///dev/shm/epocha-coherence.I3IoXW69/src/docs/r029-browser.mjs:147:3)
+    at async file:///dev/shm/epocha-coherence.I3IoXW69/src/docs/r029-browser.mjs:227:4
+
+Node.js v22.23.3

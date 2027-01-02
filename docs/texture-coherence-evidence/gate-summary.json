@@ -1,0 +1,106 @@
+{
+  "source": "fc0d827fa362293dcc4d2ea363abcfefb0611e60",
+  "delivery": "FAIL_NOT_DEPLOYED",
+  "L1_L4": {
+    "L1": {
+      "status": "FAIL",
+      "values": {
+        "max_blurred_mean_delta": 2.181198178762827
+      },
+      "upper_limits_exclusive": {
+        "max_blurred_mean_delta": 1.5
+      }
+    },
+    "L2": {
+      "status": "PASS",
+      "values": {
+        "max_local_std_delta": 0.22296260947144475
+      },
+      "upper_limits_exclusive": {
+        "max_local_std_delta": 1.5
+      }
+    },
+    "L3": {
+      "status": "FAIL",
+      "values": {
+        "max_checker_demodulation_correlation": 0.2654449118212231,
+        "max_checker_mask_correlation": 0.3037706863220395,
+        "max_fft_peak_pair_fraction": 0.004995068116194459,
+        "max_gabor_mask_correlation": 0.0953744859002687,
+        "max_gabor_rim_correlation": 0.04897361770300739
+      },
+      "upper_limits_exclusive": {
+        "max_checker_demodulation_correlation": 0.15,
+        "max_checker_mask_correlation": 0.15,
+        "max_fft_peak_pair_fraction": 0.01,
+        "max_gabor_mask_correlation": 0.15,
+        "max_gabor_rim_correlation": 0.15
+      }
+    },
+    "L4": {
+      "status": "FAIL",
+      "values": {
+        "max_binary_probability_delta": 0.03910354085184037,
+        "max_diff_rate_delta": 0.02022353587890935,
+        "max_entropy_deficit_bits": 0.0020780781783127367,
+        "max_grain_lag_correlation": 0.06254029658284978,
+        "max_ten_frame_mean_delta": 1.3698624066607579,
+        "max_thirty_frame_mean_delta": 0.5595668630463706
+      },
+      "upper_limits_exclusive": {
+        "max_binary_probability_delta": 0.03,
+        "max_diff_rate_delta": 0.02,
+        "max_entropy_deficit_bits": 0.02,
+        "max_grain_lag_correlation": 0.06,
+        "max_ten_frame_mean_delta": 1.5,
+        "max_thirty_frame_mean_delta": 1.5
+      }
+    }
+  },
+  "L7": {
+    "status": "FAIL",
+    "samples": 30,
+    "pairs_per_sample": 90,
+    "range": {
+      "background_max": [
+        0.8283023424293648,
+        0.8454034038310902
+      ],
+      "background_min": [
+        0.7107764293025296,
+        0.7187174682490111
+      ],
+      "background_pooled": [
+        0.7549974509646087,
+        0.7629336878001693
+      ],
+      "foreground_max": [
+        0.80047966054792,
+        0.8287524540424772
+      ],
+      "foreground_min": [
+        0.7321782178217822,
+        0.7470676426492636
+      ],
+      "foreground_pooled": [
+        0.7624969504110316,
+        0.7710770023995082
+      ]
+    }
+  },
+  "L5": {
+    "fail": 60,
+    "total": 60,
+    "max": {
+      "mean_gray_delta": 18.45869995522603,
+      "pooled_snr": 2.222127674905169,
+      "mask_correlation": 0.7330393531079771
+    },
+    "control": {
+      "mask_correlation": 0.8538261098453975,
+      "mean_gray_delta": 28.89436539019374,
+      "pooled_snr": 3.8842081821430523,
+      "status": "DETECTED"
+    }
+  }
+}

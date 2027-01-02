@@ -1,0 +1,252 @@
+{
+  "dt_ms": 33.333333333333336,
+  "human_readability": "NOT_RUN",
+  "lower_inclusive": 0.78,
+  "occlusion": "included",
+  "pairs_per_sample": 90,
+  "results": {
+    "classic-0": {
+      "background_max": 0.8376623376623377,
+      "background_min": 0.7161796536796536,
+      "background_pooled": 0.7628539862914863,
+      "foreground_max": 0.8153465346534653,
+      "foreground_min": 0.7321782178217822,
+      "foreground_pooled": 0.7627865786578658
+    },
+    "classic-1": {
+      "background_max": 0.8454034038310902,
+      "background_min": 0.7131667022715944,
+      "background_pooled": 0.7629336878001693,
+      "foreground_max": 0.80047966054792,
+      "foreground_min": 0.7407988192971128,
+      "foreground_pooled": 0.7635888448175138
+    },
+    "classic-2": {
+      "background_max": 0.8283023424293648,
+      "background_min": 0.7180230218143766,
+      "background_pooled": 0.7549974509646087,
+      "foreground_max": 0.8285851857796325,
+      "foreground_min": 0.7411925206644732,
+      "foreground_pooled": 0.7695066384898661
+    },
+    "classic-3": {
+      "background_max": 0.8421125685335554,
+      "background_min": 0.7187174682490111,
+      "background_pooled": 0.7611824399873536,
+      "foreground_max": 0.8159427207637231,
+      "foreground_min": 0.7415751789976134,
+      "foreground_pooled": 0.7624969504110316
+    },
+    "classic-4": {
+      "background_max": 0.8344038390550018,
+      "background_min": 0.710889627168697,
+      "background_pooled": 0.7605373036380788,
+      "foreground_max": 0.8247640885439633,
+      "foreground_min": 0.7470676426492636,
+      "foreground_pooled": 0.7690125525472558
+    },
+    "classic-5": {
+      "background_max": 0.8333820734025442,
+      "background_min": 0.7107764293025296,
+      "background_pooled": 0.7628584425923218,
+      "foreground_max": 0.8287524540424772,
+      "foreground_min": 0.7385329287881492,
+      "foreground_pooled": 0.7710770023995082
+    },
+    "easy-0": {
+      "background_max": 0.8376623376623377,
+      "background_min": 0.7161796536796536,
+      "background_pooled": 0.7628539862914863,
+      "foreground_max": 0.8153465346534653,
+      "foreground_min": 0.7321782178217822,
+      "foreground_pooled": 0.7627865786578658
+    },
+    "easy-1": {
+      "background_max": 0.8454034038310902,
+      "background_min": 0.7131667022715944,
+      "background_pooled": 0.7629336878001693,
+      "foreground_max": 0.80047966054792,
+      "foreground_min": 0.7407988192971128,
+      "foreground_pooled": 0.7635888448175138
+    },
+    "easy-2": {
+      "background_max": 0.8283023424293648,
+      "background_min": 0.7180230218143766,
+      "background_pooled": 0.7549974509646087,
+      "foreground_max": 0.8285851857796325,
+      "foreground_min": 0.7411925206644732,
+      "foreground_pooled": 0.7695066384898661
+    },
+    "easy-3": {
+      "background_max": 0.8421125685335554,
+      "background_min": 0.7187174682490111,
+      "background_pooled": 0.7611824399873536,
+      "foreground_max": 0.8159427207637231,
+      "foreground_min": 0.7415751789976134,
+      "foreground_pooled": 0.7624969504110316
+    },
+    "easy-4": {
+      "background_max": 0.8344038390550018,
+      "background_min": 0.710889627168697,
+      "background_pooled": 0.7605373036380788,
+      "foreground_max": 0.8247640885439633,
+      "foreground_min": 0.7470676426492636,
+      "foreground_pooled": 0.7690125525472558
+    },
+    "easy-5": {
+      "background_max": 0.8333820734025442,
+      "background_min": 0.7107764293025296,
+      "background_pooled": 0.7628584425923218,
+      "foreground_max": 0.8287524540424772,
+      "foreground_min": 0.7385329287881492,
+      "foreground_pooled": 0.7710770023995082
+    },
+    "enhanced-0": {
+      "background_max": 0.8376623376623377,
+      "background_min": 0.7161796536796536,
+      "background_pooled": 0.7628539862914863,
+      "foreground_max": 0.8153465346534653,
+      "foreground_min": 0.7321782178217822,
+      "foreground_pooled": 0.7627865786578658
+    },
+    "enhanced-1": {
+      "background_max": 0.8454034038310902,
+      "background_min": 0.7131667022715944,
+      "background_pooled": 0.7629336878001693,
+      "foreground_max": 0.80047966054792,
+      "foreground_min": 0.7407988192971128,
+      "foreground_pooled": 0.7635888448175138
+    },
+    "enhanced-2": {
+      "background_max": 0.8283023424293648,
+      "background_min": 0.7180230218143766,
+      "background_pooled": 0.7549974509646087,
+      "foreground_max": 0.8285851857796325,
+      "foreground_min": 0.7411925206644732,
+      "foreground_pooled": 0.7695066384898661
+    },
+    "enhanced-3": {
+      "background_max": 0.8421125685335554,
+      "background_min": 0.7187174682490111,
+      "background_pooled": 0.7611824399873536,
+      "foreground_max": 0.8159427207637231,
+      "foreground_min": 0.7415751789976134,
+      "foreground_pooled": 0.7624969504110316
+    },
+    "enhanced-4": {
+      "background_max": 0.8344038390550018,
+      "background_min": 0.710889627168697,
+      "background_pooled": 0.7605373036380788,
+      "foreground_max": 0.8247640885439633,
+      "foreground_min": 0.7470676426492636,
+      "foreground_pooled": 0.7690125525472558
+    },
+    "enhanced-5": {
+      "background_max": 0.8333820734025442,
+      "background_min": 0.7107764293025296,
+      "background_pooled": 0.7628584425923218,
+      "foreground_max": 0.8287524540424772,
+      "foreground_min": 0.7385329287881492,
+      "foreground_pooled": 0.7710770023995082
+    },
+    "hell-0": {
+      "background_max": 0.8376623376623377,
+      "background_min": 0.7161796536796536,
+      "background_pooled": 0.7628539862914863,
+      "foreground_max": 0.8153465346534653,
+      "foreground_min": 0.7321782178217822,
+      "foreground_pooled": 0.7627865786578658
+    },
+    "hell-1": {
+      "background_max": 0.8454034038310902,
+      "background_min": 0.7131667022715944,
+      "background_pooled": 0.7629336878001693,
+      "foreground_max": 0.80047966054792,
+      "foreground_min": 0.7407988192971128,
+      "foreground_pooled": 0.7635888448175138
+    },
+    "hell-2": {
+      "background_max": 0.8283023424293648,
+      "background_min": 0.7180230218143766,
+      "background_pooled": 0.7549974509646087,
+      "foreground_max": 0.8285851857796325,
+      "foreground_min": 0.7411925206644732,
+      "foreground_pooled": 0.7695066384898661
+    },
+    "hell-3": {
+      "background_max": 0.8421125685335554,
+      "background_min": 0.7187174682490111,
+      "background_pooled": 0.7611824399873536,
+      "foreground_max": 0.8159427207637231,
+      "foreground_min": 0.7415751789976134,
+      "foreground_pooled": 0.7624969504110316
+    },
+    "hell-4": {
+      "background_max": 0.8344038390550018,
+      "background_min": 0.710889627168697,
+      "background_pooled": 0.7605373036380788,
+      "foreground_max": 0.8247640885439633,
+      "foreground_min": 0.7470676426492636,
+      "foreground_pooled": 0.7690125525472558
+    },
+    "hell-5": {
+      "background_max": 0.8333820734025442,
+      "background_min": 0.7107764293025296,
+      "background_pooled": 0.7628584425923218,
+      "foreground_max": 0.8287524540424772,
+      "foreground_min": 0.7385329287881492,
+      "foreground_pooled": 0.7710770023995082
+    },
+    "standard-0": {
+      "background_max": 0.8376623376623377,
+      "background_min": 0.7161796536796536,
+      "background_pooled": 0.7628539862914863,
+      "foreground_max": 0.8153465346534653,
+      "foreground_min": 0.7321782178217822,
+      "foreground_pooled": 0.7627865786578658
+    },
+    "standard-1": {
+      "background_max": 0.8454034038310902,
+      "background_min": 0.7131667022715944,
+      "background_pooled": 0.7629336878001693,
+      "foreground_max": 0.80047966054792,
+      "foreground_min": 0.7407988192971128,
+      "foreground_pooled": 0.7635888448175138
+    },
+    "standard-2": {
+      "background_max": 0.8283023424293648,
+      "background_min": 0.7180230218143766,
+      "background_pooled": 0.7549974509646087,
+      "foreground_max": 0.8285851857796325,
+      "foreground_min": 0.7411925206644732,
+      "foreground_pooled": 0.7695066384898661
+    },
+    "standard-3": {
+      "background_max": 0.8421125685335554,
+      "background_min": 0.7187174682490111,
+      "background_pooled": 0.7611824399873536,
+      "foreground_max": 0.8159427207637231,
+      "foreground_min": 0.7415751789976134,
+      "foreground_pooled": 0.7624969504110316
+    },
+    "standard-4": {
+      "background_max": 0.8344038390550018,
+      "background_min": 0.710889627168697,
+      "background_pooled": 0.7605373036380788,
+      "foreground_max": 0.8247640885439633,
+      "foreground_min": 0.7470676426492636,
+      "foreground_pooled": 0.7690125525472558
+    },
+    "standard-5": {
+      "background_max": 0.8333820734025442,
+      "background_min": 0.7107764293025296,
+      "background_pooled": 0.7628584425923218,
+      "foreground_max": 0.8287524540424772,
+      "foreground_min": 0.7385329287881492,
+      "foreground_pooled": 0.7710770023995082
+    }
+  },
+  "samples": 30,
+  "status": "FAIL",
+  "upper_inclusive": 0.9
+}

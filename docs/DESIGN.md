@@ -1,5 +1,7 @@
 # EpoCHA — 从零开始的基础验证框
 
+> 2027-01-02：最新 R042.3 已按用户要求独立部署在 [8548 实验入口](https://8548-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/play/text-recognition?level=hell&render_mode=texture)，运行源码 `78a9c3b`。公开 Linux 浏览器四种绘图场景、750帧像素、19组模式/档位及7种显示条件通过；L1/L3/L4/L5/L7仍FAIL。旧8547/R042.2和8546/R043保留，仅经用户明确授权回收8540公网入口，旧进程及数据不动。[本轮身份、实际命令、完整退出码与稽核](DEPLOYMENT-R0423-2027-01-02.md)。实验部署不授予需求、生产或抗AI/OCR验收。
+
 > R042 · Texture 非均匀流场、游动遮罩、五档参数、短 TTL、WebGL 与 L5/L6，设计先见 [TEXTURE-R042](TEXTURE-R042.md)。历史档案及其它题型冻结，执行数据独立记录。
 
 > 2027-01-01 R041 已部署指定 Instabox Linux：[Texture 公网试玩](https://8544-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/play/text-recognition?level=hell&render_mode=texture)。运行源码 `6c8d8eb`；Linux 公开浏览器 PASS，但 L3/L4 统计门禁 FAIL，完整普通／竞态命令均退出 1。见 [部署收据与实际数据](DEPLOYMENT-R041-2027-01-01.md)。下方 BLOCKED 是前轮历史状态。
@@ -238,5 +240,5 @@
 
 > R042 · 2027-01-01。最新五档 Texture 候选源码 `69b0b99` 已从 GitHub 检出到指定 Linux，独立公开于 8547。公开 Chromium 验证 19 组模式/档位、7 种显示条件通过；L1/L3/L4 仍 FAIL，真人/广义抗 AI/OCR NOT_RUN。旧 R041 与 R043 冻结副本保留。见 [设计](TEXTURE-R042.md)、[统计与工程实测](TEXTURE-R042-VALIDATION.md)及[部署身份、命令与证据](DEPLOYMENT-R042-2027-01-01.md)。
 
-> R042.3 · 2027-01-01。仅当前 Texture 运动相干性修复、非循环帧及 L7 门禁，实施前设计见 [TEXTURE-COHERENCE](TEXTURE-COHERENCE.md)。
+> R042.3 · 2027-01-01历史批次。仅当前 Texture 运动相干性修复、非循环帧及 L7 门禁，实施前设计见 [TEXTURE-COHERENCE](TEXTURE-COHERENCE.md)。当批指定 Linux 上 L5/L7 等门禁仍 FAIL，候选未部署，完整实测见 [失败收据](TEXTURE-COHERENCE-VALIDATION.md)。2027-01-02依新授权独立实验部署和重新稽核见文首，不改写历史结论。
 

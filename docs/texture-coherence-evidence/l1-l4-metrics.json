@@ -1,0 +1,65 @@
+{
+  "frames_per_sample": 30,
+  "gates": {
+    "L1": {
+      "status": "FAIL",
+      "values": {
+        "max_blurred_mean_delta": 2.181198178762827
+      },
+      "upper_limits_exclusive": {
+        "max_blurred_mean_delta": 1.5
+      }
+    },
+    "L2": {
+      "status": "PASS",
+      "values": {
+        "max_local_std_delta": 0.22296260947144475
+      },
+      "upper_limits_exclusive": {
+        "max_local_std_delta": 1.5
+      }
+    },
+    "L3": {
+      "status": "FAIL",
+      "values": {
+        "max_checker_demodulation_correlation": 0.2654449118212231,
+        "max_checker_mask_correlation": 0.3037706863220395,
+        "max_fft_peak_pair_fraction": 0.004995068116194459,
+        "max_gabor_mask_correlation": 0.0953744859002687,
+        "max_gabor_rim_correlation": 0.04897361770300739
+      },
+      "upper_limits_exclusive": {
+        "max_checker_demodulation_correlation": 0.15,
+        "max_checker_mask_correlation": 0.15,
+        "max_fft_peak_pair_fraction": 0.01,
+        "max_gabor_mask_correlation": 0.15,
+        "max_gabor_rim_correlation": 0.15
+      }
+    },
+    "L4": {
+      "status": "FAIL",
+      "values": {
+        "max_binary_probability_delta": 0.03910354085184037,
+        "max_diff_rate_delta": 0.02022353587890935,
+        "max_entropy_deficit_bits": 0.0020780781783127367,
+        "max_grain_lag_correlation": 0.06254029658284978,
+        "max_ten_frame_mean_delta": 1.3698624066607579,
+        "max_thirty_frame_mean_delta": 0.5595668630463706
+      },
+      "upper_limits_exclusive": {
+        "max_binary_probability_delta": 0.03,
+        "max_diff_rate_delta": 0.02,
+        "max_entropy_deficit_bits": 0.02,
+        "max_grain_lag_correlation": 0.06,
+        "max_ten_frame_mean_delta": 1.5,
+        "max_thirty_frame_mean_delta": 1.5
+      }
+    }
+  },
+  "human_readability": "NOT_RUN",
+  "ocr_vlm_optical_flow": "NOT_RUN",
+  "renderer": "r042.3",
+  "samples": 10,
+  "scope": "aggregate diagnostics only; 2px material grains sampled nearest at output resolution; live sequence covers TTL without replay; independent static engine remains historical/offline",
+  "visual_absence_of_outlines": "NOT_RUN"
+}

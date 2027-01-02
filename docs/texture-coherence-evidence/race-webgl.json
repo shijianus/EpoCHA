@@ -1,0 +1,744 @@
+{
+  "platform": "linux",
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/154.0.8037.57",
+    "revision": "@73c14f6228d7cd537c855007e8f88678969cc0eb",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/154.0.0.0 Safari/537.36",
+    "jsVersion": "15.4.80.11"
+  },
+  "levels": {
+    "classic": {
+      "attributes": {
+        "alpha": true,
+        "antialias": false,
+        "depth": false,
+        "desynchronized": false,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": false,
+        "preserveDrawingBuffer": false,
+        "stencil": false,
+        "xrCompatible": false
+      },
+      "frames": [
+        {
+          "index": 0
+        },
+        {
+          "index": 1
+        },
+        {
+          "index": 2
+        },
+        {
+          "index": 3
+        },
+        {
+          "index": 4
+        },
+        {
+          "index": 5
+        },
+        {
+          "index": 6
+        },
+        {
+          "index": 7
+        },
+        {
+          "index": 8
+        },
+        {
+          "index": 9
+        },
+        {
+          "index": 10
+        },
+        {
+          "index": 11
+        },
+        {
+          "index": 12
+        },
+        {
+          "index": 13
+        },
+        {
+          "index": 14
+        },
+        {
+          "index": 15
+        },
+        {
+          "index": 16
+        },
+        {
+          "index": 17
+        },
+        {
+          "index": 18
+        },
+        {
+          "index": 19
+        },
+        {
+          "index": 20
+        },
+        {
+          "index": 21
+        },
+        {
+          "index": 22
+        },
+        {
+          "index": 23
+        },
+        {
+          "index": 24
+        },
+        {
+          "index": 25
+        },
+        {
+          "index": 26
+        },
+        {
+          "index": 27
+        },
+        {
+          "index": 28
+        },
+        {
+          "index": 29
+        },
+        {
+          "index": 30
+        }
+      ],
+      "times": [
+        0,
+        33.400000000000006,
+        83.39999999999998,
+        100.10000000000002,
+        150,
+        183.3,
+        200,
+        250,
+        266.7,
+        300,
+        350,
+        366.70000000000005,
+        400,
+        450,
+        466.70000000000005,
+        500,
+        550,
+        566.7,
+        600,
+        633.4,
+        666.7,
+        700,
+        750,
+        766.7,
+        800,
+        850,
+        866.7,
+        900,
+        950,
+        966.7,
+        1000
+      ],
+      "pausedHidden": true,
+      "callbackFPS": 60.41545973682033,
+      "renderer": "WebKit WebGL",
+      "distinctFrameFPS": 30
+    },
+    "easy": {
+      "attributes": {
+        "alpha": true,
+        "antialias": false,
+        "depth": false,
+        "desynchronized": false,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": false,
+        "preserveDrawingBuffer": false,
+        "stencil": false,
+        "xrCompatible": false
+      },
+      "frames": [
+        {
+          "index": 0
+        },
+        {
+          "index": 1
+        },
+        {
+          "index": 2
+        },
+        {
+          "index": 3
+        },
+        {
+          "index": 4
+        },
+        {
+          "index": 5
+        },
+        {
+          "index": 6
+        },
+        {
+          "index": 7
+        },
+        {
+          "index": 8
+        },
+        {
+          "index": 9
+        },
+        {
+          "index": 10
+        },
+        {
+          "index": 11
+        },
+        {
+          "index": 12
+        },
+        {
+          "index": 13
+        },
+        {
+          "index": 14
+        },
+        {
+          "index": 15
+        },
+        {
+          "index": 16
+        },
+        {
+          "index": 17
+        },
+        {
+          "index": 18
+        },
+        {
+          "index": 19
+        },
+        {
+          "index": 20
+        },
+        {
+          "index": 21
+        },
+        {
+          "index": 22
+        },
+        {
+          "index": 23
+        },
+        {
+          "index": 24
+        },
+        {
+          "index": 25
+        },
+        {
+          "index": 26
+        },
+        {
+          "index": 27
+        },
+        {
+          "index": 28
+        },
+        {
+          "index": 29
+        },
+        {
+          "index": 30
+        }
+      ],
+      "times": [
+        0,
+        50,
+        66.69999999999982,
+        100,
+        150,
+        166.69999999999982,
+        200,
+        250,
+        266.6999999999998,
+        300,
+        350,
+        383.2999999999997,
+        400,
+        433.4000000000001,
+        466.6999999999998,
+        500,
+        533.4000000000001,
+        583.2999999999997,
+        600,
+        650,
+        666.6999999999998,
+        700,
+        750,
+        783.2999999999997,
+        800,
+        849.9000000000001,
+        883.2999999999997,
+        916.6999999999998,
+        950,
+        983.2999999999997,
+        1000
+      ],
+      "pausedHidden": true,
+      "callbackFPS": 60.41545973682033,
+      "renderer": "WebKit WebGL",
+      "distinctFrameFPS": 30
+    },
+    "standard": {
+      "attributes": {
+        "alpha": true,
+        "antialias": false,
+        "depth": false,
+        "desynchronized": false,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": false,
+        "preserveDrawingBuffer": false,
+        "stencil": false,
+        "xrCompatible": false
+      },
+      "frames": [
+        {
+          "index": 0
+        },
+        {
+          "index": 1
+        },
+        {
+          "index": 2
+        },
+        {
+          "index": 3
+        },
+        {
+          "index": 4
+        },
+        {
+          "index": 5
+        },
+        {
+          "index": 6
+        },
+        {
+          "index": 7
+        },
+        {
+          "index": 8
+        },
+        {
+          "index": 9
+        },
+        {
+          "index": 10
+        },
+        {
+          "index": 11
+        },
+        {
+          "index": 12
+        },
+        {
+          "index": 13
+        },
+        {
+          "index": 14
+        },
+        {
+          "index": 15
+        },
+        {
+          "index": 16
+        },
+        {
+          "index": 17
+        },
+        {
+          "index": 18
+        },
+        {
+          "index": 19
+        },
+        {
+          "index": 20
+        },
+        {
+          "index": 21
+        },
+        {
+          "index": 22
+        },
+        {
+          "index": 23
+        },
+        {
+          "index": 24
+        },
+        {
+          "index": 25
+        },
+        {
+          "index": 26
+        },
+        {
+          "index": 27
+        },
+        {
+          "index": 28
+        },
+        {
+          "index": 29
+        },
+        {
+          "index": 30
+        }
+      ],
+      "times": [
+        0,
+        33.400000000000546,
+        66.70000000000073,
+        100.10000000000036,
+        133.40000000000055,
+        166.70000000000073,
+        200,
+        233.40000000000055,
+        266.7000000000007,
+        300,
+        333.40000000000055,
+        366.7000000000007,
+        400.10000000000036,
+        433.40000000000055,
+        466.7000000000007,
+        500,
+        550,
+        566.7000000000007,
+        600,
+        633.4000000000005,
+        666.7000000000007,
+        700.1000000000004,
+        750,
+        766.7000000000007,
+        800,
+        833.4000000000005,
+        866.7000000000007,
+        900,
+        950,
+        966.7000000000007,
+        1000
+      ],
+      "pausedHidden": true,
+      "callbackFPS": 60.416666666666664,
+      "renderer": "WebKit WebGL",
+      "distinctFrameFPS": 30
+    },
+    "enhanced": {
+      "attributes": {
+        "alpha": true,
+        "antialias": false,
+        "depth": false,
+        "desynchronized": false,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": false,
+        "preserveDrawingBuffer": false,
+        "stencil": false,
+        "xrCompatible": false
+      },
+      "frames": [
+        {
+          "index": 0
+        },
+        {
+          "index": 1
+        },
+        {
+          "index": 2
+        },
+        {
+          "index": 3
+        },
+        {
+          "index": 4
+        },
+        {
+          "index": 5
+        },
+        {
+          "index": 6
+        },
+        {
+          "index": 7
+        },
+        {
+          "index": 8
+        },
+        {
+          "index": 9
+        },
+        {
+          "index": 10
+        },
+        {
+          "index": 11
+        },
+        {
+          "index": 12
+        },
+        {
+          "index": 13
+        },
+        {
+          "index": 14
+        },
+        {
+          "index": 15
+        },
+        {
+          "index": 16
+        },
+        {
+          "index": 17
+        },
+        {
+          "index": 18
+        },
+        {
+          "index": 19
+        },
+        {
+          "index": 20
+        },
+        {
+          "index": 21
+        },
+        {
+          "index": 22
+        },
+        {
+          "index": 23
+        },
+        {
+          "index": 24
+        },
+        {
+          "index": 25
+        },
+        {
+          "index": 26
+        },
+        {
+          "index": 27
+        },
+        {
+          "index": 28
+        },
+        {
+          "index": 29
+        },
+        {
+          "index": 30
+        }
+      ],
+      "times": [
+        0,
+        33.400000000001455,
+        66.70000000000073,
+        100,
+        133.40000000000146,
+        166.70000000000073,
+        200.10000000000036,
+        233.40000000000146,
+        266.7000000000007,
+        300,
+        350,
+        366.7000000000007,
+        400,
+        433.40000000000146,
+        483.3000000000011,
+        500,
+        550.1000000000004,
+        583.3000000000011,
+        600.1000000000004,
+        650,
+        666.7000000000007,
+        700,
+        750.1000000000004,
+        766.7000000000007,
+        800.1000000000004,
+        850,
+        866.7000000000007,
+        900,
+        950,
+        966.7000000000007,
+        1000
+      ],
+      "pausedHidden": true,
+      "callbackFPS": 60.412959821243824,
+      "renderer": "WebKit WebGL",
+      "distinctFrameFPS": 30
+    },
+    "hell": {
+      "attributes": {
+        "alpha": true,
+        "antialias": false,
+        "depth": false,
+        "desynchronized": false,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": false,
+        "preserveDrawingBuffer": false,
+        "stencil": false,
+        "xrCompatible": false
+      },
+      "frames": [
+        {
+          "index": 0
+        },
+        {
+          "index": 1
+        },
+        {
+          "index": 2
+        },
+        {
+          "index": 3
+        },
+        {
+          "index": 4
+        },
+        {
+          "index": 5
+        },
+        {
+          "index": 6
+        },
+        {
+          "index": 7
+        },
+        {
+          "index": 8
+        },
+        {
+          "index": 9
+        },
+        {
+          "index": 10
+        },
+        {
+          "index": 11
+        },
+        {
+          "index": 12
+        },
+        {
+          "index": 13
+        },
+        {
+          "index": 14
+        },
+        {
+          "index": 15
+        },
+        {
+          "index": 16
+        },
+        {
+          "index": 17
+        },
+        {
+          "index": 18
+        },
+        {
+          "index": 19
+        },
+        {
+          "index": 20
+        },
+        {
+          "index": 21
+        },
+        {
+          "index": 22
+        },
+        {
+          "index": 23
+        },
+        {
+          "index": 24
+        },
+        {
+          "index": 25
+        },
+        {
+          "index": 26
+        },
+        {
+          "index": 27
+        },
+        {
+          "index": 28
+        },
+        {
+          "index": 29
+        },
+        {
+          "index": 30
+        }
+      ],
+      "times": [
+        0,
+        50,
+        83.39999999999964,
+        100,
+        150,
+        166.70000000000073,
+        200,
+        233.39999999999964,
+        266.7000000000007,
+        300,
+        350,
+        366.7000000000007,
+        400,
+        450,
+        483.3000000000011,
+        516.6000000000004,
+        549.8999999999996,
+        566.7000000000007,
+        600,
+        649.8999999999996,
+        683.3000000000011,
+        700,
+        750,
+        783.3000000000011,
+        800,
+        849.8999999999996,
+        883.3000000000011,
+        916.6000000000004,
+        949.8999999999996,
+        983.3000000000011,
+        1016.7000000000007
+      ],
+      "pausedHidden": true,
+      "callbackFPS": 60.41545973682032,
+      "renderer": "WebKit WebGL",
+      "distinctFrameFPS": 29.507229271171415
+    }
+  },
+  "human_readability": "NOT_RUN",
+  "real_mobile": "NOT_RUN"
+}

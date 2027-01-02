@@ -1,0 +1,77 @@
+{
+  "platform": "linux",
+  "productionReady": false,
+  "profiles": [
+    {
+      "id": "classic",
+      "modes": [
+        "r027",
+        "texture"
+      ]
+    },
+    {
+      "id": "easy",
+      "modes": [
+        "r027",
+        "texture"
+      ]
+    },
+    {
+      "id": "standard",
+      "modes": [
+        "r027",
+        "texture"
+      ]
+    },
+    {
+      "id": "enhanced",
+      "modes": [
+        "r027",
+        "texture"
+      ]
+    },
+    {
+      "id": "hell",
+      "modes": [
+        "adaptive-negative",
+        "relief",
+        "negative",
+        "deconstructed",
+        "contour",
+        "fragmented",
+        "gestalt",
+        "texture",
+        "adaptive",
+        "slide",
+        "flashlight"
+      ]
+    }
+  ],
+  "privatePaths": [
+    {
+      "path": "/config.json",
+      "status": 404
+    },
+    {
+      "path": "/runtime/config.json",
+      "status": 404
+    },
+    {
+      "path": "/api.db",
+      "status": 404
+    },
+    {
+      "path": "/.git/config",
+      "status": 404
+    },
+    {
+      "path": "/engine.go",
+      "status": 404
+    },
+    {
+      "path": "/admin",
+      "status": 404
+    }
+  ],
+  "status": "PASS"
+}

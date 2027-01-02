@@ -1,0 +1,3 @@
+baseline=4372213
+candidate=fc0d827fa362293dcc4d2ea363abcfefb0611e60
+PASS: named frozen source/assets identical Git blob IDs

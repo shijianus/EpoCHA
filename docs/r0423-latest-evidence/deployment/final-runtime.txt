@@ -1,0 +1,5 @@
+2027-01-02T06:12:55Z
+a694b05fbfe7d3cab88eebdd304b6471de1b4c432aa049580a1f2e0e709af4f1  /run/user/1000/epocha-r0423-latest.IcXgQcix/release/epocha-foundation
+a694b05fbfe7d3cab88eebdd304b6471de1b4c432aa049580a1f2e0e709af4f1  /proc/2021543/exe
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                                       
+LISTEN 0      4096       127.0.0.1:8548      0.0.0.0:*    users:(("epocha-foundati",pid=2021543,fd=10))

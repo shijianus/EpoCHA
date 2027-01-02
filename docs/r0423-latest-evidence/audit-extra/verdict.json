@@ -1,0 +1,34 @@
+{
+  "source": "78a9c3bae38b21ea84b413f9e44de2ef47f55e1c",
+  "platform": "linux",
+  "unitFailures": [
+    "TestR042AlignmentL5",
+    "TestR042CoherenceL7",
+    "TestR041TextureGates",
+    "TestR042WebGLRealFrames"
+  ],
+  "raceFailures": [
+    "TestR042AlignmentL5",
+    "TestR042CoherenceL7",
+    "TestR037TexturePublicAndConsumption",
+    "TestR041TextureGates",
+    "TestR042CurrentTextContract",
+    "TestR042AllLiveModesUseCleanPool",
+    "TestR042CleanVerifierAndExpiry",
+    "TestR041TextureLive",
+    "TestR042WebGLRealFrames",
+    "TestR029BrowserIntegration",
+    "TestR033CatalogAndDefaultFollowAuthorizedOrder",
+    "TestR029LiveMatrixAndPrivateBoundary",
+    "TestR029CandidateConcurrencyAndPolicyRevocation",
+    "TestR029RuntimeBatch"
+  ],
+  "dataRaceReported": false,
+  "skips": false,
+  "raceBrowserCompleted": false,
+  "engineering": "FAIL",
+  "visualStatistics": "FAIL",
+  "publicBrowser": "PASS",
+  "humanReadability": "NOT_RUN",
+  "generalAI_OCR": "NOT_RUN"
+}

@@ -1,0 +1,28 @@
+2027-01-02T05:54:06Z	cp -p /run/user/1000/epocha-r0423-latest.IcXgQcix/check-final/epocha-candidate /run/user/1000/epocha-r0423-latest.IcXgQcix/release/epocha-foundation 
+2027-01-02T05:54:06Z	cmp /run/user/1000/epocha-r0423-latest.IcXgQcix/check-final/epocha-candidate /run/user/1000/epocha-r0423-latest.IcXgQcix/release/epocha-foundation 
+2027-01-02T05:54:06Z	node --check /run/user/1000/epocha-r0423-latest.IcXgQcix/src/docs/r0423-public-browser.mjs 
+2027-01-02T05:54:06Z	instabox-port publish 8548 --public --name epocha-r0423-latest-audit --json 
+2027-01-02T05:57:23Z	test /data/home/epocha-r040-public.lAlZBiKQ/epocha-79c1513 = /data/home/epocha-r040-public.lAlZBiKQ/epocha-79c1513 
+2027-01-02T05:57:23Z	instabox-port unpublish 8540 
+2027-01-02T05:57:24Z	instabox-port publish 8548 --public --name epocha-r0423-latest-audit --json 
+2027-01-02T05:57:25Z	node /run/user/1000/epocha-r0423-latest.IcXgQcix/src/docs/r035-init.mjs /run/user/1000/epocha-r0423-latest.IcXgQcix https://8548-agrbyynqio6qojnhjiwwmbvrce.instabox.tech 
+2027-01-02T05:57:25Z	GOMAXPROCS=1 nohup /run/user/1000/epocha-r0423-latest.IcXgQcix/release/epocha-foundation -listen 127.0.0.1:8548 -config /run/user/1000/epocha-r0423-latest.IcXgQcix/runtime/config.json -db /run/user/1000/epocha-r0423-latest.IcXgQcix/runtime/data/api.db -research-dir /data/home/epocha-r032-restored-20261211/runtime/research
+2027-01-02T05:57:25Z	curl -fsS --retry 10 --retry-connrefused --retry-delay 1 --max-time 30 https://8548-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/healthz -o /run/user/1000/epocha-r0423-latest.IcXgQcix/deployment/healthz.txt 
+2027-01-02T05:57:27Z	curl -fsS --max-time 30 https://8548-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/api/catalog -o /run/user/1000/epocha-r0423-latest.IcXgQcix/deployment/catalog.json 
+2027-01-02T05:57:28Z	curl -fsS --max-time 30 https://8548-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/texture-playback.js -o /run/user/1000/epocha-r0423-latest.IcXgQcix/deployment/texture-playback.js 
+2027-01-02T05:57:29Z	cmp /run/user/1000/epocha-r0423-latest.IcXgQcix/src/web/texture-playback.js /run/user/1000/epocha-r0423-latest.IcXgQcix/deployment/texture-playback.js 
+2027-01-02T05:57:29Z	curl -fsS --max-time 30 https://8548-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/letters-frame.js -o /run/user/1000/epocha-r0423-latest.IcXgQcix/deployment/letters-frame.js 
+2027-01-02T05:57:31Z	cmp /run/user/1000/epocha-r0423-latest.IcXgQcix/src/web/letters-frame.js /run/user/1000/epocha-r0423-latest.IcXgQcix/deployment/letters-frame.js 
+2027-01-02T05:57:31Z	curl -fsS --max-time 30 https://8548-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/hold.js -o /run/user/1000/epocha-r0423-latest.IcXgQcix/deployment/hold.js 
+2027-01-02T05:57:33Z	cmp /run/user/1000/epocha-r0423-latest.IcXgQcix/src/web/hold.js /run/user/1000/epocha-r0423-latest.IcXgQcix/deployment/hold.js 
+2027-01-02T05:57:33Z	curl -fsS --max-time 30 https://8548-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/hold-page.js -o /run/user/1000/epocha-r0423-latest.IcXgQcix/deployment/hold-page.js 
+2027-01-02T05:57:34Z	cmp /run/user/1000/epocha-r0423-latest.IcXgQcix/src/web/hold-page.js /run/user/1000/epocha-r0423-latest.IcXgQcix/deployment/hold-page.js 
+2027-01-02T05:57:34Z	test /data/home/epocha-r040-public.lAlZBiKQ/epocha-79c1513 = /data/home/epocha-r040-public.lAlZBiKQ/epocha-79c1513 
+2027-01-02T05:57:34Z	curl -fsS --max-time 10 http://127.0.0.1:8540/healthz -o /run/user/1000/epocha-r0423-latest.IcXgQcix/deployment/old-8540-healthz.txt 
+2027-01-02T05:58:12Z	node /run/user/1000/epocha-r0423-latest.IcXgQcix/src/docs/r0423-public-browser.mjs https://8548-agrbyynqio6qojnhjiwwmbvrce.instabox.tech /run/user/1000/epocha-r0423-latest.IcXgQcix/deployment/public enabled 
+2027-01-02T05:58:33Z	node /run/user/1000/epocha-r0423-latest.IcXgQcix/src/docs/r0423-public-browser.mjs https://8548-agrbyynqio6qojnhjiwwmbvrce.instabox.tech /run/user/1000/epocha-r0423-latest.IcXgQcix/deployment/public disabled 
+2027-01-02T05:58:54Z	node /run/user/1000/epocha-r0423-latest.IcXgQcix/src/docs/r0423-public-browser.mjs https://8548-agrbyynqio6qojnhjiwwmbvrce.instabox.tech /run/user/1000/epocha-r0423-latest.IcXgQcix/deployment/public shader-failure 
+2027-01-02T05:59:15Z	node /run/user/1000/epocha-r0423-latest.IcXgQcix/src/docs/r0423-public-browser.mjs https://8548-agrbyynqio6qojnhjiwwmbvrce.instabox.tech /run/user/1000/epocha-r0423-latest.IcXgQcix/deployment/public upload-failure 
+2027-01-02T05:59:36Z	node /run/user/1000/epocha-r0423-latest.IcXgQcix/src/docs/r029-browser.mjs https://8548-agrbyynqio6qojnhjiwwmbvrce.instabox.tech /run/user/1000/epocha-r0423-latest.IcXgQcix/deployment/browser-public --public-ui 
+2027-01-02T06:02:03Z	node built-in assert/fetch: catalog production flag, five Texture profiles, six private path 404 checks
+2027-01-02T06:02:27Z	node built-in assert/fetch: catalog production flag, five Texture profiles, six private path 404 checks (corrected shell input)

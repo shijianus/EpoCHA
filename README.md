@@ -1,8 +1,8 @@
 # EpoCHA · Foundation 01
 
-当前实验入口：[最新 Texture R042 · Instabox Linux](https://8547-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/play/text-recognition?level=hell&render_mode=texture)。五档均可显式选择 Texture；2027-01-01 Linux 公开浏览器验证通过，L1/L3/L4 统计门禁仍 FAIL。见 [R042 部署收据](docs/DEPLOYMENT-R042-2027-01-01.md)与[完整验证记录](docs/TEXTURE-R042-VALIDATION.md)。
+当前实验入口：[最新 Texture R042.3 · Instabox Linux](https://8548-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/play/text-recognition?level=hell&render_mode=texture)。2027-01-02重新从GitHub检出、构建及稽核；公开Linux浏览器四种绘图场景、750帧像素、19组模式/档位和7种显示条件通过。L1/L3/L4/L5/L7仍FAIL，实验部署不等于需求、生产或抗AI/OCR验收。见 [本轮部署身份、完整退出码与原始证据](docs/DEPLOYMENT-R0423-2027-01-02.md)。
 
-旧版入口独立保留：[R041 地狱档](https://8544-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/play/text-recognition?level=hell&render_mode=texture)、[R043 高难度冻结副本](https://8546-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/play/text-recognition?level=enhanced&render_mode=texture-r041)。见 [R041 收据](docs/DEPLOYMENT-R041-2027-01-01.md)。
+旧版入口独立保留：[R042.2 / 8547](https://8547-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/play/text-recognition?level=hell&render_mode=texture)、[R041 地狱档](https://8544-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/play/text-recognition?level=hell&render_mode=texture)、[R043 高难度冻结副本](https://8546-agrbyynqio6qojnhjiwwmbvrce.instabox.tech/play/text-recognition?level=enhanced&render_mode=texture-r041)。经用户明确授权仅回收历史8540的公网入口，其进程、源码与数据保留。见 [R041 收据](docs/DEPLOYMENT-R041-2027-01-01.md)。
 
 R034.2 · 本地 `hell / adaptive` 把 12 片按六位等分，每位先完整显影再收窄。配套的 Canvas 渲染器也用于采集 OCR 过渡帧。指定 Linux 对这次修改的验收为 **BLOCKED**，待授权推送 WIP 后从 GitHub 检出。下方 `r034.1` 的数字仅用于对照。见[版本与复测记录](docs/DESIGN.md#cold-blue-r034)。
 

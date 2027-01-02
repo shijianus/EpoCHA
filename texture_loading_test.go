@@ -249,3 +249,17 @@ func TestR044TextureLoadingBudgetAndSelection(t *testing.T) {
 		t.Fatal("prepare allowed for another question")
 	}
 }
+
+func TestR044TexturePreparationWithImplicitSelection(t *testing.T) {
+	e := loadingFixture(t)
+	common := map[string]any{"site_key": "test", "origin": "https://test.example", "type": "text-recognition", "mode": "visual", "level": "hell", "prepare": true}
+	status, q := loadingAPI(t, e, "/api/challenge", common)
+	if status != 200 || q["requires_activation"] != true {
+		t.Fatal("site-default Texture did not prepare", status)
+	}
+	common["level"], common["render_mode"] = "easy", "r027"
+	status, q = loadingAPI(t, e, "/api/challenge", common)
+	if status != 200 || q["requires_activation"] == true {
+		t.Fatal("non-Texture text must retain direct challenge", status)
+	}
+}

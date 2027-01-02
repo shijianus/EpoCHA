@@ -81,6 +81,6 @@ func generateTextureSequence(ctx context.Context, answer, level string, seed uin
 			}
 		}
 	}
-	g.renderReport = renderReport{Attempts: 1}
+	g.renderReport = renderReport{Attempts: f.attempts}
 	return g, nil
 }

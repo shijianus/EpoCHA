@@ -37,8 +37,8 @@ run node node --test texture-playback.test.mjs linux-policy.test.mjs
 for flavor in unit race; do
  mkdir "$out/$flavor"
  export EPOCHA_TEXTURE_OUT="$out/$flavor/diagnostics" EPOCHA_TEXTURE_L5_OUT="$out/$flavor/l5" EPOCHA_TEXTURE_L7_OUT="$out/$flavor/l7" EPOCHA_TEXTURE_BROWSER_OUT="$out/$flavor/browser" EPOCHA_R029_BROWSER_OUT="$out/$flavor/integration"
- if [ "$flavor" = race ]; then run race env CGO_ENABLED=1 go test -race -count=1 -json ./...
- else run unit go test -count=1 -json ./...; fi
+ if [ "$flavor" = race ]; then run race env CGO_ENABLED=1 go test -race -count=1 -timeout=20m -json ./...
+ else run unit go test -count=1 -timeout=20m -json ./...; fi
 done
 run build env CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$out/epocha" .
 if [ -f "$out/epocha" ]; then sha256sum "$out/epocha" > "$out/binary.sha256"; fi

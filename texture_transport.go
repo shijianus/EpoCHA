@@ -39,7 +39,7 @@ func textureTransportPixels(ctx context.Context, answer, level string, seed uint
 	component := make([]int, nodes)
 	components := 0
 	flip := func(p int) uint8 {
-		if textureHash(seed ^ uint64(p)*0xd1b54a32d192ed03 ^ 0x7215ba97)%10000 < 330 {
+		if textureHash(seed^uint64(p)*0xd1b54a32d192ed03^0x7215ba97)%10000 < 330 {
 			return 1
 		}
 		return 0
@@ -233,6 +233,7 @@ func (f *textureFlow) prepareTransport(ctx context.Context) error {
 		}
 		if worst < 1.4 {
 			f.transport, f.scene, f.seed = pixels, scene, seed
+			f.attempts = attempt + 1
 			return nil
 		}
 	}

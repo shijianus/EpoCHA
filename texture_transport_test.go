@@ -74,7 +74,7 @@ func textureTransportAttempt(t *testing.T, answer string, seed uint64) ([]*image
 	component := make([]int, nodes)
 	components := 0
 	flip := func(p int) uint8 {
-		if textureHash(seed ^ uint64(p)*0xd1b54a32d192ed03 ^ 0x7215ba97)%10000 < 330 {
+		if textureHash(seed^uint64(p)*0xd1b54a32d192ed03^0x7215ba97)%10000 < 330 {
 			return 1
 		}
 		return 0
@@ -289,9 +289,18 @@ func TestR046TransportHoldout(t *testing.T) {
 		for i := range answer {
 			answer[i] = textureAlphabet[rng.IntN(len(textureAlphabet))]
 		}
-		frames, masks, owners := textureTransportTrial(t, string(answer), rng.Uint64())
+		seed := rng.Uint64()
+		frames, masks, owners := textureTransportTrial(t, string(answer), seed)
+		actual, err := newTextureFlow(string(answer), "hell", seed)
+		if err != nil {
+			t.Fatal(err)
+		}
 		lo, hi, mu, sigma := 1., 0., 0., 0.
 		for frame, tile := range frames {
+			served, _, err := actual.next(t.Context())
+			if err != nil || !bytes.Equal(served.Pix, tile.Pix) {
+				t.Fatalf("holdout=%d frame=%d actual transport differs: %v", sample, frame, err)
+			}
 			a, b := textureMoments(textureSignal(tile), textureCoverage(masks[frame]))
 			mu, sigma = max(mu, a), max(sigma, b)
 			previous := (frame + textureFrames - 1) % textureFrames

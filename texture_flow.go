@@ -12,13 +12,13 @@ type textureProfile struct {
 }
 
 var textureProfiles = map[string]textureProfile{
-	"classic": {8, 1, .03, 30}, "easy": {8, 1, .03, 30}, "standard": {8, 1, .03, 28}, "enhanced": {8, 1, .03, 26}, "hell": {8, 1, .03, 25},
+	"classic": {8, 1, .033, 30}, "easy": {8, 1, .033, 30}, "standard": {8, 1, .033, 28}, "enhanced": {8, 1, .033, 26}, "hell": {8, 1, .033, 25},
 }
 
 type textureScene struct {
-	base    candidateFrame
-	phase   int
-	profile textureProfile
+	base          candidateFrame
+	phase         int
+	profile       textureProfile
 	answer, level string
 }
 
@@ -122,12 +122,13 @@ func textureBit(seed uint64, layer, x, y, frame int) uint8 {
 }
 
 type textureFlow struct {
-	scene  textureScene
-	seed   uint64
-	motion textureMotion
-	frame  int
-	owners []uint8
+	scene     textureScene
+	seed      uint64
+	motion    textureMotion
+	frame     int
+	owners    []uint8
 	transport []uint8
+	attempts int
 }
 
 func newTextureFlow(answer, level string, seed uint64) (*textureFlow, error) {
